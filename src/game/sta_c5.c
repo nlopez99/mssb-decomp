@@ -2070,9 +2070,6 @@ static inline void turnTowardHome(StaC5Draw* draw) {
 }
 
 // .text:0x000F082C size:0x778 mapped:0x8072F8C0
-// 99.97%: the heading angle's negation goes to f30 before the multiply, where the
-// target negates into f1 and writes only the product to f30. K * -x, a local for _AC,
-// a degToRad helper and a helper taking the angle all give the constant's FPR swapped.
 void fn_3_F082C(StaC5Draw* draw) {
     Vec next;
     StaC5Fielder* fielder;
@@ -2112,9 +2109,12 @@ void fn_3_F082C(StaC5Draw* draw) {
         break;
     case 1:
         if (draw->_C7 < 20) {
+            f32 heading;
+
             draw->_C7++;
-            angle = -draw->_AC;
-            angle *= 0.017453292f;
+            heading = draw->_AC;
+            heading = -heading;
+            angle = heading * 0.017453292f;
             c = cos(angle);
             s = sin(angle);
             offsetPos(&next, &draw->_A0, 0.08 * c, 0.0f, 0.08 * s);

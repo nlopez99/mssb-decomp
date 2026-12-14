@@ -5521,8 +5521,6 @@ done:
 }
 
 // .text:0x000433E0 size:0x13E4 mapped:0x80682474
-// 99.99%: only stack slots differ: the target gives the final framesToReach copy's sqrt
-// temporary offset 16, before the inlined fn_3_52F4C copies of the _1DC == 4 and 5 cases.
 void fn_3_433E0(s32 fielder) {
     UnkAC8Fielder* f = &g_Fielders[fielder];
     f32 x;
@@ -5622,13 +5620,9 @@ void fn_3_433E0(s32 fielder) {
         } else if (f->_1DC == 3) {
             fn_3_42BD0(fielder);
         } else if (f->_1DC == 4) {
-            fn_3_52F4C(fielder, g_Ball.physicsSubstruct.futureCoordsAndDist[f->_184].pos.x,
-                       g_Ball.physicsSubstruct.futureCoordsAndDist[f->_184].pos.z);
-            if (f->_184 <= 1) {
-                f->_1DC = 5;
-            }
+            fn_3_42A00(fielder);
         } else if (f->_1DC == 5) {
-            fn_3_52F4C(fielder, g_Ball.AtBat_Contact_BallPos.x, g_Ball.AtBat_Contact_BallPos.z);
+            fn_3_42850(fielder);
         }
     }
     f->_184--;

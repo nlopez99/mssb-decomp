@@ -3102,20 +3102,12 @@ void fn_3_148FD0(PlayerEmitter3880* emitter, Particle3880* p) {
     u8 base = lbl_3_data_26E7C[6];
     u8 span = 0xFF - lbl_3_data_26E7C[6];
     UnkPlayer3880* player = lbl_8036E548._2C50[emitter->player];
-    f32 angle;
-    f32 s;
-    f32 c;
     s32 range;
 
     p->pos.x = 0.0f;
     p->pos.y = -(lbl_3_data_26E7C[5] / 100000.0f + player->_34.y);
     p->pos.z = 0.0f;
-    angle = scaleValue(0.017453292f, scaleValue(15.0f, (lbl_3_data_26E7C[0] / 2 - p->_4A) / (lbl_3_data_26E7C[0] / 2.0f)));
-    s = sinf_kludge(angle);
-    c = cosf_kludge(angle);
-    p->vel.x = s * lbl_3_data_26E7C[1] / 100000.0f;
-    p->vel.y = c * lbl_3_data_26E7C[1] / 100000.0f;
-    p->vel.z = 0.0f;
+    fn_3_148EF0(p, scaleValue(15.0f, (lbl_3_data_26E7C[0] / 2 - p->_4A) / (lbl_3_data_26E7C[0] / 2.0f)));
     p->_1C.x = p->_1C.y = p->_1C.z = 0.0f;
     range = 1000.0f * (lbl_3_data_26E7C[2] / 100000.0f);
     p->_28 = (rand() % range) / 1000.0f;
@@ -3142,7 +3134,6 @@ void fn_3_148EF0(Particle3880* p, f32 angle) {
 }
 
 // .text:0x0014841C size:0xAD4 mapped:0x807874B0
-// 99.96%: the int-to-float temporaries of the inlined fn_3_148FD0 take other stack slots
 BOOL fn_3_14841C(Emitter3880* emitter) {
     PlayerEmitter3880* self = (PlayerEmitter3880*)emitter;
     Particle3880* p = self->base.particles;

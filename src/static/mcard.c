@@ -373,7 +373,6 @@ void fn_800ACCD4(void) {
 }
 
 // .text:0x800ACC6C size:0x68
-// Only the operand order of the final add differs (add r5,r5,r3 against r5,r3,r5).
 s32 fn_800ACC6C(s32 type, s32 a, s32 b) {
     s32 blocks;
 
@@ -388,8 +387,7 @@ s32 fn_800ACC6C(s32 type, s32 a, s32 b) {
         type = 0xE00;
         break;
     }
-    b = a + b;
-    b += type;
+    b = type + a + b;
     blocks = b / 0x2000;
     if (b % 0x2000 != 0) {
         blocks++;
