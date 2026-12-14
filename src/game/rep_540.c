@@ -160,20 +160,14 @@ void fn_3_FF98(void) {
     g_Ball.StaticRandomInt2 = r & 0x7FFF;
 }
 
-// .text:0x0000FF4C size:0x4C mapped:0x8064EFE0
-// 94.5%: same instructions in the same order; the volatile registers differ.
-void fn_3_FF4C(void) {
-    s32 a;
-    s32 b;
-    s32 x = g_Ball.StaticRandomInt1;
-    s32 y = g_Ball.StaticRandomInt2;
+static inline s32 advanceBallRandomValue(s32 value, int shift) {
+    return (value * 8 + (value >> shift) + (value & 0x505)) & 0x7FFF;
+}
 
-    a = x & 0x505;
-    b = y & 0x505;
-    a = (x >> 1) + a;
-    b = (y >> 2) + b;
-    g_Ball.StaticRandomInt1 = (x * 8 + a) & 0x7FFF;
-    g_Ball.StaticRandomInt2 = (y * 8 + b) & 0x7FFF;
+// .text:0x0000FF4C size:0x4C mapped:0x8064EFE0
+void fn_3_FF4C(void) {
+    g_Ball.StaticRandomInt1 = advanceBallRandomValue(g_Ball.StaticRandomInt1, 1);
+    g_Ball.StaticRandomInt2 = advanceBallRandomValue(g_Ball.StaticRandomInt2, 2);
 }
 
 // .text:0x0000FBA8 size:0x3A4 mapped:0x8064EC3C
