@@ -11,6 +11,7 @@ struct UnkSpark1E08;
 struct UnkPanelList1E08;
 struct UnkAnim21F8;
 struct UnkEffect21F8;
+struct _VecXYZ;
 
 void fn_3_BA150(void);
 int fn_3_BA174(const void* a, const void* b);

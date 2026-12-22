@@ -5,6 +5,12 @@
 #include "static/static_80009E94.h"
 #include "Dolphin/mtx.h"
 
+struct RelocHeader;
+struct SpriteDesc;
+struct SpriteKey;
+struct SpritePalette;
+struct SpriteVerts;
+
 void fn_8000A0AC(InterpPoint* out, BezierKey* a, BezierKey* b, f32 t);
 void interpolatePointsBezier_Vec2s(InterpPoint* out, BezierVec2s* p0, BezierVec2s* p1, BezierVec2s* p2, BezierVec2s* p3, u32 mode, f32 t);
 s32 fn_8000A3EC(Mtx out, struct SpriteVerts* verts, struct SpriteKey* key, struct SpriteKey* next, InterpPoint* pt, f32 t, f32 z);

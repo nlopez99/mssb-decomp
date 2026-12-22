@@ -247,6 +247,9 @@ s32 sndVirtualSampleFreeBuffers() {
   }
 
   vs.numBuffers = 0;
+#ifndef __MWERKS__
+  return 0; // No caller uses it.
+#endif
 }
 
 void sndVirtualSampleSetCallback(unsigned long (*callback)(unsigned char,

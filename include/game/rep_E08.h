@@ -3,6 +3,8 @@
 
 #include "mssbTypes.h"
 
+struct UnkE08Actor;
+
 void fn_3_60768(void);
 void fn_3_60804(s32 i, BOOL mode);
 void fn_3_60A98(s32 i, struct UnkE08Actor* actor);

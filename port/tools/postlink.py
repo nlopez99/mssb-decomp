@@ -1,0 +1,253 @@
+#!/usr/bin/env python3
+"""Move guest static data to its reversed host address after linking.
+
+The linker lays out guest data as if memory were ordinary: ascending bytes, with pointers in
+little-endian order. Guest code expects big-endian pointers in reversed memory. This tool swaps
+the pointers, reverses each guest segment and drops the zero runs, which the module does not
+need to carry. The input must be linked with --emit-relocs. See port/README.md#memory.
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+
+GUEST_PREFIX = "guest_"
+# Relocations that store a guest address or a function pointer in data.
+R_WASM_TABLE_INDEX_I32 = 2
+R_WASM_MEMORY_ADDR_I32 = 5
+RELOCATIONS_WITH_ADDEND = {3, 4, 5, 8, 9, 11, 14, 15, 16, 17, 21, 22, 23, 25}
+# A new segment costs about eight bytes, so shorter zero runs stay in place.
+MINIMUM_GAP = 16
+
+
+class PostlinkError(Exception):
+    pass
+
+
+def layout_constants() -> dict[str, int]:
+    """Read the memory layout from the header the compiler pass uses."""
+    text = (Path(__file__).resolve().parent.parent / "include/guest_layout.h").read_text()
+    found = {name: int(value, 16) for name, value in re.findall(r"#define (GUEST_\w+) (0x[0-9A-Fa-f]+)", text)}
+    return {"mask": found["GUEST_SPACE"] - 1, "reach": found["GUEST_REACH"]}
+
+
+def read_uleb(data: bytes, at: int) -> tuple[int, int]:
+    result = shift = 0
+    while True:
+        byte = data[at]
+        at += 1
+        result |= (byte & 0x7F) << shift
+        if byte < 0x80:
+            return result, at
+        shift += 7
+
+
+def read_sleb(data: bytes, at: int) -> tuple[int, int]:
+    result = shift = 0
+    while True:
+        byte = data[at]
+        at += 1
+        result |= (byte & 0x7F) << shift
+        shift += 7
+        if byte < 0x80:
+            return result - (1 << shift) if byte & 0x40 else result, at
+
+
+def uleb(value: int) -> bytes:
+    out = bytearray()
+    while True:
+        byte = value & 0x7F
+        value >>= 7
+        out.append(byte | (0x80 if value else 0))
+        if not value:
+            return bytes(out)
+
+
+def sleb(value: int) -> bytes:
+    out = bytearray()
+    while True:
+        byte = value & 0x7F
+        value >>= 7
+        done = (value == 0 and not byte & 0x40) or (value == -1 and byte & 0x40)
+        out.append(byte | (0 if done else 0x80))
+        if done:
+            return bytes(out)
+
+
+@dataclass
+class Segment:
+    address: int
+    data: bytearray
+    offset: int  # where the payload starts in the data section, for relocations
+    name: str = ""
+
+
+@dataclass
+class Module:
+    sections: list[tuple[int, str, bytes]] = field(default_factory=list)
+
+    @classmethod
+    def parse(cls, image: bytes) -> "Module":
+        if image[:8] != b"\0asm\x01\0\0\0":
+            raise PostlinkError("not a WebAssembly module")
+        module, at = cls(), 8
+        while at < len(image):
+            kind = image[at]
+            size, at = read_uleb(image, at + 1)
+            body, name = image[at : at + size], ""
+            if kind == 0:
+                length, start = read_uleb(body, 0)
+                name = body[start : start + length].decode()
+                body = body[start + length :]
+            module.sections.append((kind, name, body))
+            at += size
+        return module
+
+    def body(self, kind: int, name: str = "") -> bytes | None:
+        return next((body for k, n, body in self.sections if (k, n) == (kind, name)), None)
+
+    def encode(self) -> bytes:
+        out = [b"\0asm\x01\0\0\0"]
+        for kind, name, body in self.sections:
+            if kind == 0:
+                body = uleb(len(name.encode())) + name.encode() + body
+            out += [bytes([kind]), uleb(len(body)), body]
+        return b"".join(out)
+
+
+def parse_segments(data: bytes) -> list[Segment]:
+    count, at = read_uleb(data, 0)
+    segments = []
+    for _ in range(count):
+        flags, at = read_uleb(data, at)
+        if flags != 0 or data[at] != 0x41:
+            raise PostlinkError("expected active data segments with constant addresses")
+        address, at = read_sleb(data, at + 1)
+        if data[at] != 0x0B:
+            raise PostlinkError("unsupported data segment address")
+        size, at = read_uleb(data, at + 1)
+        segments.append(Segment(address, bytearray(data[at : at + size]), at))
+        at += size
+    return segments
+
+
+def name_segments(linking: bytes, segments: list[Segment]) -> None:
+    _, at = read_uleb(linking, 0)
+    while at < len(linking):
+        kind = linking[at]
+        size, at = read_uleb(linking, at + 1)
+        end = at + size
+        if kind == 5:
+            count, at = read_uleb(linking, at)
+            if count != len(segments):
+                raise PostlinkError("segment names do not match the data section")
+            for segment in segments:
+                length, at = read_uleb(linking, at)
+                segment.name = linking[at : at + length].decode()
+                at += length
+                _, at = read_uleb(linking, at)
+                _, at = read_uleb(linking, at)
+        at = end
+
+
+def swap_pointers(relocations: bytes, segments: list[Segment]) -> int:
+    _, at = read_uleb(relocations, 0)
+    count, at = read_uleb(relocations, at)
+    swapped = 0
+    ordered = sorted(segments, key=lambda s: s.offset)
+    current = 0
+    entries = []
+    for _ in range(count):
+        kind, at = read_uleb(relocations, at)
+        offset, at = read_uleb(relocations, at)
+        _, at = read_uleb(relocations, at)
+        if kind in RELOCATIONS_WITH_ADDEND:
+            _, at = read_sleb(relocations, at)
+        entries.append((offset, kind))
+    for offset, kind in sorted(entries):
+        while offset >= ordered[current].offset + len(ordered[current].data):
+            current += 1
+        segment = ordered[current]
+        if not segment.name.startswith(GUEST_PREFIX):
+            continue
+        if kind not in (R_WASM_TABLE_INDEX_I32, R_WASM_MEMORY_ADDR_I32):
+            raise PostlinkError(f"unsupported relocation {kind} in {segment.name}")
+        start = offset - segment.offset
+        segment.data[start : start + 4] = segment.data[start : start + 4][::-1]
+        swapped += 1
+    return swapped
+
+
+def without_zero_runs(address: int, data: bytes) -> list[tuple[int, bytes]]:
+    pieces, at = [], 0
+    for gap in re.finditer(rb"\0{%d,}" % MINIMUM_GAP, data):
+        if gap.start() > at:
+            pieces.append((address + at, data[at : gap.start()]))
+        at = gap.end()
+    if at < len(data):
+        pieces.append((address + at, data[at:]))
+    return pieces
+
+
+def postlink(image: bytes) -> tuple[bytes, dict[str, int]]:
+    module = Module.parse(image)
+    layout = layout_constants()
+    data, linking = module.body(11), module.body(0, "linking")
+    if linking is None:
+        raise PostlinkError("link with --emit-relocs")
+    segments = parse_segments(data) if data else []
+    name_segments(linking, segments)
+    relocations = module.body(0, "reloc.DATA")
+    swapped = swap_pointers(relocations, segments) if relocations else 0
+
+    pieces: list[tuple[int, bytes]] = []
+    host_end, guest_end = 0, 0
+    for segment in segments:
+        size = len(segment.data)
+        if segment.name.startswith(GUEST_PREFIX):
+            guest_end = max(guest_end, segment.address + size)
+            address = (segment.address ^ layout["mask"]) + layout["reach"] + 1 - size
+            pieces += without_zero_runs(address, bytes(segment.data[::-1]))
+        else:
+            host_end = max(host_end, segment.address + size)
+            pieces += without_zero_runs(segment.address, bytes(segment.data))
+    if pieces and max(host_end, guest_end) >= (guest_end ^ layout["mask"]) + layout["reach"]:
+        raise PostlinkError("static data does not fit below the reversed image")
+    pieces.sort()
+    encoded = uleb(len(pieces)) + b"".join(
+        b"\0\x41" + sleb(address) + b"\x0b" + uleb(len(payload)) + payload for address, payload in pieces
+    )
+
+    kept = []
+    for kind, name, body in module.sections:
+        if kind == 0 and (name == "linking" or name.startswith("reloc.")):
+            continue
+        if kind == 12:
+            body = uleb(len(pieces))
+        kept.append((kind, name, encoded if kind == 11 else body))
+    module.sections = kept
+    summary = {"pointers": swapped, "guest_end": guest_end, "segments": len(pieces),
+               "data": sum(len(payload) for _, payload in pieces)}
+    return module.encode(), summary
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("input", type=Path)
+    parser.add_argument("output", type=Path)
+    arguments = parser.parse_args()
+    try:
+        image, summary = postlink(arguments.input.read_bytes())
+    except PostlinkError as error:
+        sys.exit(f"{arguments.input}: {error}")
+    arguments.output.write_bytes(image)
+    print("{output}: {data:,} bytes of data in {segments} segments, {pointers:,} pointers".format(
+        output=arguments.output.name, **summary))
+
+
+if __name__ == "__main__":
+    main()

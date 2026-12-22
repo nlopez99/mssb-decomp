@@ -1679,6 +1679,9 @@ int fn_3_164A8(void) {
         case MINI_GAME_ID_STAR_DASH:
             return 1;
     }
+#ifndef __MWERKS__
+    return 0; // There is no other minigame.
+#endif
 }
 
 // .text:0x00016328 size:0x180 mapped:0x806553BC

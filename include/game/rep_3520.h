@@ -10,6 +10,7 @@ struct Unk3520Obj;
 struct Unk3520Box;
 struct Unk3520Line;
 struct Unk3520Coin;
+struct _VecSrcDst;
 
 void fn_3_132EDC(void* arg0, GXTevStageID* stage, GXTexCoordID* coord, GXTexMapID* map, u8* arg4, u8* arg5);
 void fn_3_1330E4(void);

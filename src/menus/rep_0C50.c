@@ -3737,6 +3737,9 @@ s32 fn_2_73B94(s32 arg0) {
     if (lbl_2_bss_A840 > arg0) {
         return 44;
     }
+#ifndef __MWERKS__
+    return 0; // Not reachable: one of the comparisons above holds.
+#endif
 }
 
 // .text:0x00073B54 size:0x40

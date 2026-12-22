@@ -23,6 +23,10 @@
 #include "static/static_80023B90.h"
 #include "static/dvd_work.h"
 
+#ifndef __MWERKS__
+static inline BOOL loadBenchAnim(void);
+#endif
+
 typedef struct _VecXYZ {
     f32 x, y, z;
 } VecXYZ;

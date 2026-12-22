@@ -1,0 +1,159 @@
+#!/usr/bin/env python3
+"""Build the WebAssembly port. Output goes to build/port.
+
+    python3 port/build.py            # optimized game module and web page
+    python3 port/build.py tests      # also build the test modules
+
+Needs LLVM 18 (clang, opt, llc, wasm-ld and its development headers) and ninja.
+Set LLVM_BIN if they are not in /usr/lib/llvm-18/bin or on PATH. See port/README.md.
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = Path("build/port")
+sys.path.insert(0, str(ROOT))
+
+from tools.ninja_syntax import Writer  # noqa: E402
+
+# The PowerPC front end gives the source its original meaning: big-endian bitfields, signed
+# char, 16-bit wchar_t, 64-bit long double, wrapping integers and no type-based aliasing.
+GUEST_FLAGS = """
+    --target=powerpc-unknown-eabi -O2 -Xclang -disable-llvm-passes -std=gnu11
+    -fshort-wchar -fsigned-char -mlong-double-64 -fwrapv -fno-strict-aliasing
+    -fno-delete-null-pointer-checks -Wno-everything -Werror=implicit-function-declaration
+    -Werror=return-type
+    -DNDEBUG=1 -DVERNUM=0 -DVERSION=0 -DNONMATCHING=0
+    -include port/include/prefix.h -Iport/include -Iinclude -Iinclude/stl -Isrc/static
+""".split()
+GUEST_LAYOUT = "E-m:e-p:32:32-p10:8:8-p20:8:8-i64:64-n32:64-S128-ni:1:10:20"
+HOST_FLAGS = """
+    --target=wasm32-unknown-unknown -O3 -std=gnu11 -ffreestanding -fno-strict-aliasing
+    -mbulk-memory -mnontrapping-fptoint -msign-ext -msimd128 -Wall -Wextra -Werror
+    -Iport/include
+""".split()
+LINK_FLAGS = """
+    --no-entry --emit-relocs --export-dynamic --stack-first -z stack-size=262144
+    --initial-memory=67174400 --max-memory=67174400 --no-growable-memory
+""".split()
+
+# Program modules. The console loaded the last three from disc on demand.
+MODULES = {
+    "main": ["src/static", "src/Unknown", "src/C3", "src/charPipeline", "src/HVQM4", "src/Musyx"],
+    "menus": ["src/menus"],
+    "game": ["src/game"],
+    "challenge": ["src/challenge"],
+}
+
+
+def find_tool(name: str) -> str:
+    folder = os.environ.get("LLVM_BIN", "/usr/lib/llvm-18/bin")
+    path = shutil.which(name, path=folder) or shutil.which(f"{name}-18") or shutil.which(name)
+    if not path:
+        sys.exit(f"{name} not found. Install LLVM 18 or set LLVM_BIN.")
+    return path
+
+
+class Build:
+    def __init__(self, ninja: Writer):
+        self.ninja = ninja
+        self.tools = {name: find_tool(name) for name in ("clang", "clang++", "opt", "llc", "wasm-ld", "llvm-config")}
+        self.plugin = str(OUT / "GuestMemory.so")
+
+    def rules(self) -> None:
+        n, tools = self.ninja, self.tools
+        cxxflags = subprocess.run([tools["llvm-config"], "--cxxflags"], check=True, capture_output=True, text=True).stdout.split()
+        n.rule("plugin", f"{tools['clang++']} -shared -fPIC -O2 {' '.join(cxxflags)} $in -o $out", "PLUGIN $out")
+        n.rule(
+            "guest",
+            f"{tools['clang']} {' '.join(GUEST_FLAGS)} $flags -MMD -MF $out.d -MT $out -emit-llvm -c $in -o $out.bc && "
+            f"{tools['opt']} -mtriple=wasm32-unknown-unknown -data-layout={GUEST_LAYOUT} "
+            f"-load-pass-plugin={self.plugin} -guest-module=$module '-passes=default<O2>' $out.bc -o $out.opt.bc && "
+            f"{tools['llc']} -O2 -filetype=obj $out.opt.bc -o $out",
+            "GUEST $in", depfile="$out.d", deps="gcc",
+        )
+        n.rule("host", f"{tools['clang']} {' '.join(HOST_FLAGS)} $flags -MMD -MF $out.d -c $in -o $out",
+               "HOST $in", depfile="$out.d", deps="gcc")
+        n.rule("link", f"{tools['wasm-ld']} {' '.join(LINK_FLAGS)} $flags @$out.rsp -o $out", "LINK $out",
+               rspfile="$out.rsp", rspfile_content="$in")
+        n.rule("postlink", f"{sys.executable} port/tools/postlink.py $in $out", "POSTLINK $out")
+        n.rule("generate", f"{sys.executable} $script $out", "GENERATE $out")
+        n.rule("copy", "cp $in $out", "COPY $out")
+        n.build(self.plugin, "plugin", "port/pass/GuestMemory.cpp", implicit=["port/include/guest_layout.h"])
+
+    def guest(self, source: str, module: str = "main", flags: str = "") -> str:
+        target = str(OUT / "obj" / Path(source).with_suffix(".o"))
+        self.ninja.build(target, "guest", source, implicit=[self.plugin], order_only=[str(OUT / "generated/musyx_tables.inc")],
+                         variables={"module": module, "flags": flags})
+        return target
+
+    def host(self, source: str, flags: str = "") -> str:
+        target = str(OUT / "obj" / Path(source).with_suffix(".o"))
+        self.ninja.build(target, "host", source, variables={"flags": flags})
+        return target
+
+    def wasm(self, name: str, objects: list[str], flags: str = "") -> str:
+        raw, final = str(OUT / f"{name}.raw.wasm"), str(OUT / f"{name}.wasm")
+        self.ninja.build(raw, "link", objects, variables={"flags": flags})
+        self.ninja.build(final, "postlink", raw, implicit=["port/tools/postlink.py", "port/include/guest_layout.h"])
+        return final
+
+
+def sources(folder: str) -> list[str]:
+    return sorted(str(p.relative_to(ROOT)) for p in (ROOT / folder).rglob("*.c"))
+
+
+def game_objects(build: Build) -> list[str]:
+    from port.sources import EXCLUDED, GUEST_LIBRARIES, UNIT_FLAGS
+
+    def flags(source: str) -> str:
+        return " ".join(value for prefix, value in UNIT_FLAGS.items() if source.startswith(prefix))
+
+    objects = []
+    for module, folders in MODULES.items():
+        for folder in folders:
+            objects += [build.guest(s, module, flags(s)) for s in sources(folder) if s not in EXCLUDED]
+    objects += [build.guest(s, "main", flags(s)) for s in GUEST_LIBRARIES]
+    objects += [build.guest(s) for s in sources("port/src/guest")]
+    objects += [build.host(s) for s in sources("port/src/host")]
+    return objects
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("targets", nargs="*", default=["game"], help="game (default) or tests")
+    parser.add_argument("-j", "--jobs", type=int, default=os.cpu_count())
+    parser.add_argument("-k", "--keep-going", action="store_true")
+    arguments = parser.parse_args()
+
+    os.chdir(ROOT)
+    OUT.mkdir(parents=True, exist_ok=True)
+    with (OUT / "build.ninja").open("w") as output:
+        ninja = Writer(output, width=200)
+        ninja.variable("ninja_required_version", "1.8")
+        build = Build(ninja)
+        build.rules()
+        ninja.build(str(OUT / "generated/musyx_tables.inc"), "generate", implicit=["tools/musyx_tables.py"],
+                    variables={"script": "tools/musyx_tables.py"})
+        final = build.wasm("game", game_objects(build))
+        ninja.build("game", "phony", final)
+        tests = []
+        for test in sorted((ROOT / "port/tests").glob("*.guest.c")):
+            name = test.name.split(".")[0]
+            objects = [build.guest(str(test.relative_to(ROOT)), "test")]
+            tests.append(build.wasm(f"tests/{name}", objects, "--export-all"))
+        ninja.build("tests", "phony", tests)
+        ninja.default("game")
+    command = ["ninja", "-f", str(OUT / "build.ninja"), f"-j{arguments.jobs}"]
+    sys.exit(subprocess.run(command + (["-k0"] if arguments.keep_going else []) + arguments.targets).returncode)
+
+
+if __name__ == "__main__":
+    main()

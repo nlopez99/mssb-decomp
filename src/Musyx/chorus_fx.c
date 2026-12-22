@@ -523,6 +523,55 @@ lbl_803B6FF4:
 }
 #endif // clang-format on
 
+#ifndef __MWERKS__
+// Four-tap interpolation. The table offset takes the top three bits of the position and its
+// low four, which are always clear, so only the first eight phases are used.
+static const f32* chorusTaps(u32 position) {
+  return (const f32*)((const u8*)rsmpTab12khz + ((position << 7 | position >> 25) & 0x7F0));
+}
+
+static u32 chorusWrap(const _SND_CHORUS_SRCINFO* src, u32 position) {
+  return position == src->trigger ? src->target : position;
+}
+
+// Resample one block. `step` is the number of samples to advance besides the carry.
+static void chorusResample(_SND_CHORUS_SRCINFO* src, u32 step) {
+  const s32* samples = src->smpBase;
+  u32 posLo = src->posLo;
+  u32 posHi = src->posHi;
+  f32 s0 = src->old[0];
+  f32 s1 = src->old[1];
+  f32 s2 = src->old[2];
+  f32 s3 = samples[posHi];
+  u32 i;
+
+  for (i = 0; i < 160; ++i) {
+    const f32* taps = chorusTaps(posLo);
+    u32 next = posLo + src->pitchLo;
+    u32 advance = step + (next < posLo);
+
+    src->dest[i] = (s32)(s0 * taps[0] + s1 * taps[1] + s2 * taps[2] + s3 * taps[3]);
+    posLo = next;
+    for (; advance != 0; --advance) {
+      s0 = s1;
+      s1 = s2;
+      s2 = s3;
+      posHi = chorusWrap(src, posHi + 1);
+      s3 = samples[posHi];
+    }
+  }
+
+  src->old[0] = (s32)s0;
+  src->old[1] = (s32)s1;
+  src->old[2] = (s32)s2;
+  src->posLo = posLo;
+  src->posHi = posHi;
+}
+
+static void do_src1(_SND_CHORUS_SRCINFO* src) { chorusResample(src, 0); }
+static void do_src2(_SND_CHORUS_SRCINFO* src) { chorusResample(src, 1); }
+#endif
+
 void sndAuxCallbackChorus(u8 reason, SND_AUX_INFO* info, void* user) {
   SND_AUX_CHORUS* c;
   s32 *leftD, *rightD, *surD, *leftS, *rightS, *surS;

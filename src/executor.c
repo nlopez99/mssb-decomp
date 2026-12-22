@@ -1,8 +1,8 @@
 #include "executor.h"
 
-#include "dolphin/PPCArch.h"
-#include "dolphin/os.h"
-#include "dolphin/os/OSContext.h"
+#include "Dolphin/PPCArch.h"
+#include "Dolphin/os.h"
+#include "Dolphin/OS/OSContext.h"
 // #include "dolphin"
 // #include "main.h"
 

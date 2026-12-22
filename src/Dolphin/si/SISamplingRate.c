@@ -1,5 +1,5 @@
 #include "types.h"
-#include "Dolphin/OS.h"
+#include "Dolphin/os.h"
 #include "Dolphin/vi.h"
 
 extern u32 SISetXY(int x, int y);

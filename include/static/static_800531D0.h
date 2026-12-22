@@ -3,6 +3,8 @@
 
 #include "mssbTypes.h"
 
+struct SpaniTask;
+
 void fn_800531D0(struct SpaniTask* task);
 void fn_80053810(void);
 void fn_80053FE8(void);

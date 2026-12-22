@@ -3,6 +3,8 @@
 
 #include "C3/charPipeline.h"
 
+struct ActorDraw;
+
 void fn_800B2AC8(ActorLayout *layout);
 void fn_800B2B4C(Actor *actor, f32 value);
 void fn_800B2B54(Actor *actor, u16 boneIndex, u8 value);

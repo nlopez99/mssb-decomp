@@ -2737,6 +2737,9 @@ u32 fn_3_109CE8(MinigameRecord* rec) {
         } while (i < 5);
         return i;
     }
+#ifndef __MWERKS__
+    return (u32)rec; // The console left its argument in the return register.
+#endif
 }
 
 // .text:0x0010952C size:0x7BC mapped:0x807485C0

@@ -5,6 +5,10 @@
 #include "Dolphin/mtx.h"
 #include "Dolphin/gx.h"
 
+struct Model;
+struct TextureDesc;
+struct TextureEntry;
+
 void fn_8003A2EC(void);
 void fn_8003A37C(MtxPtr mtx, GXTevStageID* stage, GXTexCoordID* coord, GXTexMapID* map, u8* count, u8* mtxIdx);
 void fn_8003A4C8(void);

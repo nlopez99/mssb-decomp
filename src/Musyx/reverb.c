@@ -137,6 +137,7 @@ static const float value0_3 = 0.3f;
 static const float value0_6 = 0.6f;
 static const double i2fMagic = 4.503601774854144E15;
 
+#ifdef __MWERKS__
 /* clang-format off */
 /* TODO: Properly rework these to use input arguments and cleanup ASM */
 static asm void DoCrossTalk(s32* a, s32* b, f32 start, f32 end) {
@@ -597,6 +598,85 @@ L_00000C6C:
   blr
 }
 /* clang-format on */
+#else
+static void DoCrossTalk(s32* a, s32* b, f32 start, f32 end) {
+  u32 i;
+
+  for (i = 0; i < 160; ++i) {
+    f32 left = a[i];
+    f32 right = b[i];
+    a[i] = (s32)__builtin_rintf(left * end + right * start);
+    b[i] = (s32)__builtin_rintf(left * start + right * end);
+  }
+}
+
+// The points and lengths of a delay line are byte offsets.
+static void delayStep(s32* point, s32 length) {
+  *point += sizeof(f32);
+  if (*point == length) {
+    *point = 0;
+  }
+}
+
+static f32* delayAt(f32* inputs, s32 point) { return (f32*)((u8*)inputs + point); }
+
+static f32 combFilter(_SND_REVHI_DELAYLINE* line, f32 coefficient, f32 input) {
+  *delayAt(line->inputs, line->inPoint) = coefficient * line->lastOutput + input;
+  line->lastOutput = *delayAt(line->inputs, line->outPoint);
+  delayStep(&line->inPoint, line->length);
+  delayStep(&line->outPoint, line->length);
+  return line->lastOutput;
+}
+
+static f32 allPassFilter(_SND_REVHI_DELAYLINE* line, f32 coefficient, f32 input) {
+  f32 stored = coefficient * line->lastOutput + input;
+  f32 output = line->lastOutput - coefficient * stored;
+  *delayAt(line->inputs, line->inPoint) = stored;
+  line->lastOutput = *delayAt(line->inputs, line->outPoint);
+  delayStep(&line->inPoint, line->length);
+  delayStep(&line->outPoint, line->length);
+  return output;
+}
+
+static void HandleReverb(s32* samples, SND_AUX_REVERBHI* rev, s32 channel) {
+  _SND_REVHI_WORK* rv = &rev->rv;
+  _SND_REVHI_DELAYLINE* ap = &rv->AP[channel * 3];
+  _SND_REVHI_DELAYLINE* comb = &rv->C[channel * 3];
+  const f32* coefficients = &rv->combCoef[channel * 3];
+  f32 wet = rv->level * value0_6;
+  f32 dry = value0_6 - wet;
+  u32 i;
+
+  for (i = 0; i < 160; ++i) {
+    f32 input = samples[i];
+    f32 delayed = input;
+    f32 sum;
+
+    if (rv->preDelayTime != 0) {
+      f32* line = rv->preDelayLine[channel];
+      f32* point = rv->preDelayPtr[channel];
+      delayed = *point;
+      *point++ = input;
+      if (point == line + (rv->preDelayTime - 1)) {
+        point = line;
+      }
+      // The original stores the new pointer 0x1B8 bytes into the delay line, not in
+      // preDelayPtr, so the line never advances. Kept so the effect sounds the same.
+      *(f32**)((u8*)line + 0x1B8) = point;
+    }
+
+    sum = combFilter(&comb[0], coefficients[0], delayed);
+    sum += combFilter(&comb[1], coefficients[1], delayed);
+    sum += combFilter(&comb[2], coefficients[2], delayed);
+    sum = allPassFilter(&ap[0], rv->allPassCoeff, sum);
+    sum = allPassFilter(&ap[1], rv->allPassCoeff, sum) * value0_3;
+    sum += rv->damping * rv->lpLastout[channel];
+    rv->lpLastout[channel] = sum;
+    sum = allPassFilter(&ap[2], rv->allPassCoeff, sum);
+    samples[i] = (s32)(wet * sum + dry * input);
+  }
+}
+#endif
 
 void ReverbHICallback(s32 *left, s32 *right, s32 *surround, SND_AUX_REVERBHI *rev)
 {

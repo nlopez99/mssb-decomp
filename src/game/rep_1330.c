@@ -30,6 +30,9 @@ extern struct {
     /* 0x2C74 */ Unk1330Actor* _2C74;
 } lbl_8036E548;
 
+#ifndef __MWERKS__
+#define fn_3_7C194 fn_3_7C194_inline // rep_12D0.h declares the external copy
+#endif
 static inline BOOL fn_3_7C194(void);
 void fn_8001B2D0(void);
 void fn_8001B224(void);

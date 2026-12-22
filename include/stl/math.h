@@ -126,6 +126,7 @@ inline f32 acosf_kludge(f32 __x) { return acos((f64)__x); }
 };
 #endif // ifdef __cplusplus
 
+#ifdef __MWERKS__
 static inline f32 dolsqrtf(f32 x)
 {
 	static const f64 _half  = .5;
@@ -142,6 +143,10 @@ static inline f32 dolsqrtf(f32 x)
 	}
 	return x;
 }
+#else
+// The refinement above converges to the correctly rounded root, which this instruction gives.
+static inline f32 dolsqrtf(f32 x) { return x > 0.0f ? __builtin_sqrtf(x) : x; }
+#endif
 
 #ifndef SQRT2_LINKAGE
 #   define SQRT2_LINKAGE static

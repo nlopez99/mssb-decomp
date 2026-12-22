@@ -6,7 +6,7 @@
 #define REP_HEADER_DATA repHeaderData_3_680
 #include "header_rep_data.h"
 
-#include "static/UnknownHomes_static.h"
+#include "static/UnknownHomes_Static.h"
 #include "game/rep_1838.h"
 #include "game/rep_540.h"
 #include "game/rep_1188.h"

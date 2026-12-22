@@ -6,6 +6,8 @@
 
 struct SoundBankLoad;
 struct SoundGroupData;
+struct FadeParams;
+struct TexBank;
 
 void fn_80069A68(struct SoundBankLoad* load, struct SoundGroupData* data);
 void fn_80069A98(void);

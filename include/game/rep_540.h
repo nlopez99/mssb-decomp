@@ -3,6 +3,8 @@
 
 #include "mssbTypes.h"
 
+struct _VecXYZ;
+
 void fn_3_6530(void);
 void fn_3_65A8(void);
 void fn_3_65C8(void);

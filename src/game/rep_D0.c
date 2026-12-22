@@ -28,7 +28,11 @@ Vec lbl_3_data_21C = { 0.0f, 0.0f, 0.0f };
 // .text:0x000010E0 size:0x3C4 mapped:0x80640174
 BOOL checkTriangleCollisions(TriangleCollisionStruct* collisionData, TriangleGroup* _triangleGroup) {
 #define O_GROUP ((TriangleGroup*)_triangleGroup)
+#ifdef __MWERKS__
 #define O_TRI ((CollisionTriangle*)_triangleGroup)
+#else
+#define O_TRI (*(CollisionTriangle**)&_triangleGroup)
+#endif
 
     Vec tri[3];
     Vec dist[3];
