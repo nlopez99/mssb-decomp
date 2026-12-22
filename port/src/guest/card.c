@@ -105,6 +105,14 @@ s32 __CARDUnlock(s32 channel, u8 flashID[12]) {
     return CARD_RESULT_READY;
 }
 
+// Files belong to the game whose number is on the disc. That is at the start of memory, but the
+// library takes address 0 for "no disc".
+void __CARDSetDiskID(const DVDDiskID* unused) {
+    static DVDDiskID id;
+    id = *DVDGetCurrentDiskID();
+    __CARDBlock[0].diskID = __CARDBlock[1].diskID = &id;
+}
+
 // ---- The expansion interface, as far as the card library uses it ----
 
 static OSSram sram;

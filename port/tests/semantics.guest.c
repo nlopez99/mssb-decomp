@@ -225,6 +225,49 @@ void test_memory_functions(void) {
 
 // ---- Arithmetic ----
 
+// The compiler knows these functions, and may put loads and stores in the place of a call.
+#define COMPARE(size)                                                                                                  \
+    do {                                                                                                               \
+        CHECK(memcmp(one + 1, other + 1, size) == 0);                                                                  \
+        CHECK(memcmp(one, other, size) == 0);                                                                          \
+        other[size] ^= 1;                                                                                              \
+        CHECK(memcmp(one, other, size) == 0);                                                                          \
+        CHECK(memcmp(one + 1, other + 1, size) != 0);                                                                  \
+        other[size] ^= 1;                                                                                              \
+        CHECK(memcmp(TEXT, one, size) == 0);                                                                           \
+        CHECK(memcmp(TEXT "+", one + 1, size) != 0);                                                                   \
+    } while (0)
+
+void test_known_functions(void) {
+    static const char TEXT_[] = "0123456789abcdefghijklmnopqrstuvwxyz";
+#define TEXT "0123456789abcdefghijklmnopqrstuvwxyz"
+    static u8 one[40] ATTRIBUTE_ALIGN(32), other[40] ATTRIBUTE_ALIGN(32);
+    char text[40];
+
+    memcpy(one, TEXT_, sizeof(TEXT_));
+    memcpy(other, TEXT_, sizeof(TEXT_));
+    COMPARE(1);
+    COMPARE(2);
+    COMPARE(3);
+    COMPARE(4);
+    COMPARE(6);
+    COMPARE(8);
+    COMPARE(12);
+    COMPARE(16);
+    COMPARE(32);
+    strcpy(text, "one");
+    strcat(text, " two");
+    CHECK(strlen(text) == 7 && strcmp(text, "one two") == 0 && strncmp(text, "one three", 5) == 0);
+    strncpy(text, "a longer text", 8);
+    CHECK(memcmp(text, "a longer", 8) == 0);
+    sprintf(text, "plain");
+    CHECK(strcmp(text, "plain") == 0 && strchr(text, 'i') == text + 3 && strchr(text, 'x') == NULL);
+    sprintf(text, "%s", (char*)one + 30);
+    CHECK(strcmp(text, "uvwxyz") == 0);
+    sprintf(text, "%c", hide('Q'));
+    CHECK(text[0] == 'Q' && text[1] == 0);
+}
+
 void test_division(void) {
     s32 minimum = (s32)hide(0x80000000);
     // The processor does not trap. The result comes from its documentation and tests on it.

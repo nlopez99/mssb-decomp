@@ -14,10 +14,24 @@ function writeChecksum(view, start, end, to) {
   view.setUint16(to + 2, inverted === 0xFFFF ? 0 : inverted);
 }
 
+// The console's time: 40.5 MHz, since the year 2000.
+const now = () => BigInt(Date.now() - Date.UTC(2000, 0)) * 40500n;
+
 // An empty card, formatted for an American console. See CARDFormat.c. Has room for 59 blocks.
-export function formatCard(megabits = 4) {
+// The game tells cards apart by a number made from the time and the number of the memory chip,
+// and refuses a card where it is 0.
+export function formatCard({ time = now(), chip = crypto.getRandomValues(new Uint8Array(12)), megabits = 4 } = {}) {
   const image = new Uint8Array(megabits * 0x20000).fill(0xFF), view = new DataView(image.buffer);
-  image.fill(0, 0, 0x26); // the card's number, formatted at time 0; device 0; Western text
+  image.fill(0, 0, 0x26); // device 0; Western text
+  let random = BigInt.asIntN(64, time);
+  const next = () => { random = BigInt.asIntN(64, random * 1103515245n + 12345n) >> 16n; };
+  for (let i = 0; i < 12; i++) {
+    next();
+    image[i] = chip[i] + Number(random & 0xFFn);
+    next();
+    random &= 0x7FFFn;
+  }
+  view.setBigUint64(12, BigInt.asUintN(64, time));
   view.setUint16(0x22, megabits);
   writeChecksum(view, 0, 0x1FC, 0x1FC);
   for (const copy of [0, 1]) {

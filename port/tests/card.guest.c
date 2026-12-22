@@ -2,6 +2,7 @@
 #include "check.h"
 
 #include "Dolphin/card.h"
+#include "Dolphin/dvd.h"
 #include "Dolphin/os.h"
 
 static u8 workArea[0xA000] ATTRIBUTE_ALIGN(32);
@@ -26,8 +27,11 @@ static BOOL holds(u32 seed) {
     return TRUE;
 }
 
+static const char* game = "GYQE01"; // the number on the disc
+
 static void init(void) {
     __OSBusClock = BUS_CLOCK; // for the time of a new file
+    memcpy(DVDGetCurrentDiskID(), game, 6);
     CARDInit();
 }
 
@@ -51,6 +55,7 @@ void card_save(u32 seed) {
     CHECK(CARDWrite(&file, data, sizeof(data), 0) == CARD_RESULT_READY);
     CHECK(CARDGetStatus(0, file.fileNo, &stat) == CARD_RESULT_READY);
     CHECK(stat.length == sizeof(data));
+    CHECK(memcmp(stat.gameName, "GYQE", 4) == 0 && memcmp(stat.company, "01", 2) == 0);
     CHECK(CARDClose(&file) == CARD_RESULT_READY);
     CHECK(CARDUnmount(0) == CARD_RESULT_READY);
 }
@@ -62,6 +67,24 @@ void card_load(u32 seed) {
     CHECK(CARDRead(&file, data, sizeof(data), 0) == CARD_RESULT_READY);
     CHECK(holds(seed));
     CARDClose(&file);
+    CARDUnmount(0);
+}
+
+// Another game does not find the file, although it asks for the same name.
+void card_of_another_game(void) {
+    CARDFileInfo file;
+    game = "GALE01";
+    mount();
+    CHECK(CARDOpen(0, "save", &file) == CARD_RESULT_NOFILE);
+    CARDUnmount(0);
+}
+
+// The number that the game knows the card by. It refuses a card with 0.
+void card_number(BOOL any, u32 high, u32 low) {
+    u64 number = 0;
+    mount();
+    CHECK(CARDGetSerialNo(0, &number) == CARD_RESULT_READY);
+    CHECK(any ? number != 0 : number == ((u64)high << 32 | low));
     CARDUnmount(0);
 }
 

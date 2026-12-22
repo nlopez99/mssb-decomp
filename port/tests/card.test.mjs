@@ -22,29 +22,14 @@ test('a new card takes a save and keeps it', () => {
   const image = formatCard();
   insert(image)('card_save', 1234);
   insert(image)('card_load', 1234);
+  insert(image)('card_of_another_game');
 });
 
-test('a card from another console works', () => {
-  // Same as a new card, but with a chip number and a time.
-  const image = formatCard(), view = new DataView(image.buffer), chip = [7, 200, 31, 4, 5, 66, 7, 80, 9, 10, 110, 12];
-  view.setBigUint64(12, 0x0012345678ABCDEFn);
-  let random = view.getBigInt64(12);
-  const next = () => { random = BigInt.asIntN(64, random * 1103515245n + 12345n) >> 16n; };
-  chip.forEach((byte, i) => {
-    next();
-    image[i] = byte + Number(random & 0xFFn);
-    next();
-    random &= 0x7FFFn;
-  });
-  let sum = 0, inverted = 0;
-  for (let at = 0; at < 0x1FC; at += 2) {
-    sum += view.getUint16(at);
-    inverted += view.getUint16(at) ^ 0xFFFF;
-  }
-  view.setUint16(0x1FC, sum);
-  view.setUint16(0x1FE, inverted);
-  insert(image)('card_save', 99);
-  insert(image)('card_load', 99);
+test('cards have different numbers, and never 0', () => {
+  insert(formatCard())('card_number', 1, 0, 0);
+  insert(formatCard({ time: 0x0012345678ABCDEFn, chip: [7, 200, 31, 4, 5, 66, 7, 80, 9, 10, 110, 12] }))('card_number', 1, 0, 0);
+  // The library makes the number from 32 bytes, most of which are 0 here.
+  insert(formatCard({ time: 0n, chip: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] }))('card_number', 0, 0x08080808, 0x05060708);
 });
 
 test('no card', () => insert(null)('card_missing'));

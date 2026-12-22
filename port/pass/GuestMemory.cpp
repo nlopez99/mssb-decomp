@@ -717,6 +717,12 @@ struct ReverseMemory : PassInfoMixin<ReverseMemory> {
                 if (!pipeStore(i)) {
                     work.push_back(&i);
                 }
+            } else if (auto *call = dyn_cast<CallInst>(&i); call && !isa<IntrinsicInst>(call)) {
+                // The compiler knows functions like memcmp by name. From here on it must not put
+                // direct accesses in their place, because those would not be reversed.
+                if (any_of(call->args(), [](Value *v) { return v->getType()->isPointerTy(); })) {
+                    call->addFnAttr(Attribute::NoBuiltin);
+                }
             }
         }
         for (Instruction *i : work) {

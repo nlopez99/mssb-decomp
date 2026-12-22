@@ -17,7 +17,7 @@
   const every = Number(parameters.get('draw') ?? 1);
   const compile = (name) => WebAssembly.compileStreaming(fetch(`/build/port/${name}.wasm`));
   const canvas = document.getElementById('screen');
-  const log = [], sound = { samples: 0, loudest: 0 }, recent = [], card = formatCard();
+  const log = [], sound = { samples: 0, loudest: 0 }, recent = [], card = formatCard({ time: 1n, chip: new Uint8Array(12) });
   let game;
 
   window.start = async (tables) => {

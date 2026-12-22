@@ -138,6 +138,29 @@ test('the game', { skip: available ? false : 'Playwright is not installed', conc
     assert.equal(log.filter((line) => line.includes('Load dll. (0)')).length, 2);
   });
 
-  await Promise.all([menus, match, complete, reset]);
+  const saving = t.test('a save on a new memory card', async () => {
+    const { page, run } = await start('?draw=30');
+    const message = [['u8', addresses.lbl_803C50E8 + 0x3F]], ASK = 11, SAVE = 12, LOAD = 16;
+    // From the start past the title, and then A for every question. Returns the messages that the
+    // game shows about the memory card.
+    const answer = async (first) => {
+      const presses = { [first + 200]: START, [first + 760]: START };
+      for (let frame = first + 860; frame < first + 1300; frame += 45) {
+        presses[frame] = A;
+      }
+      await run(first + 850, hold(presses));
+      const { watched } = await run(first + 1300, hold(presses), message);
+      return new Set(watched.flat());
+    };
+    const before = await answer(0);
+    assert.ok(before.has(ASK) && before.has(SAVE) && !before.has(LOAD), `messages ${[...before]}`);
+    const owner = await page.evaluate(() => String.fromCharCode(...window.card.slice(0x2000, 0x2006), ...window.card.slice(0x2008, 0x2015)));
+    assert.equal(owner, 'GYQE01MarioBaseball');
+    await page.evaluate(() => window.game.start());
+    const after = await answer(1300);
+    assert.ok(after.has(LOAD) && !after.has(ASK) && !after.has(SAVE), `messages ${[...after]}`);
+  });
+
+  await Promise.all([menus, match, complete, reset, saving]);
   assert.equal(states.complete, states[2300], 'the game is the same with and without skipped pictures');
 });
