@@ -71,6 +71,28 @@ cl::list<std::string> looseCalls("guest-loose-call", cl::CommaSeparated,
                                  cl::desc("Functions that some callers declare with the wrong signature"));
 cl::opt<bool> replaceable("guest-replaceable",
                           cl::desc("Let port code define its own version of any function in this file"));
+cl::opt<std::string> signatureFile("guest-signatures", cl::desc("Write the types of shared functions to this file"));
+
+// For port/tools/check_calls.py, which compares them with the other files.
+void writeSignatures(Module &m) {
+    std::error_code error;
+    raw_fd_ostream out(signatureFile, error);
+    if (error) {
+        fail("cannot write " + signatureFile + ": " + error.message());
+    }
+    for (Function &f : m) {
+        if (!f.hasLocalLinkage() && !f.isIntrinsic()) {
+            out << (f.isDeclaration() ? "uses " : "defines ") << f.getName() << ' ' << *f.getFunctionType() << '\n';
+        }
+        for (Instruction &i : instructions(f)) {
+            auto *call = dyn_cast<CallInst>(&i);
+            auto *callee = call ? dyn_cast<Function>(call->getCalledOperand()) : nullptr;
+            if (callee && callee->getFunctionType() != call->getFunctionType()) {
+                out << "uses " << callee->getName() << ' ' << *call->getFunctionType() << '\n';
+            }
+        }
+    }
+}
 
 // Pass parameters and results of the chosen types as 32-bit integers. Whoever receives one turns
 // it back into the type that it knows, so the two sides may disagree.
@@ -1021,6 +1043,9 @@ struct ReverseMemory : PassInfoMixin<ReverseMemory> {
             }
         }
         passAsWords(m, [](Type *type) { return type->isPointerTy(); });
+        if (!signatureFile.empty()) {
+            writeSignatures(m);
+        }
         std::string description = layout->getStringRepresentation();
         description[0] = 'e';
         m.setDataLayout(description);

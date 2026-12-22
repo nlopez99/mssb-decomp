@@ -4,7 +4,7 @@
     python3 port/build.py            # the game and its page, in build/port/web
     python3 port/build.py tests      # what the tests in port/tests need
 
-Needs LLVM 18 (clang, opt, llc, wasm-ld and its development headers) and ninja.
+Needs LLVM 18 (clang, opt, wasm-ld and its development headers) and ninja.
 Set LLVM_BIN if they are not in /usr/lib/llvm-18/bin or on PATH. See port/README.md.
 """
 
@@ -45,6 +45,10 @@ HOST_FLAGS = """
 LINK_FLAGS = "-O0 --no-entry --error-limit=0 --stack-first --fatal-warnings --export=__heap_base".split()
 # The console's 24 MB, its 16 MB of auxiliary memory and the port's own buffers.
 GAME_LINK_FLAGS = "--emit-relocs -z stack-size=262144 --initial-memory=67174400 --max-memory=67174400"
+# Guest objects hold LLVM bitcode. The linker copies functions of up to 30 instructions into
+# their callers in other files and optimizes again. A higher limit adds more size than speed.
+OPTIMIZE_FLAGS = ("--lto-O2 -mllvm -import-instr-limit=30 --thinlto-jobs=all "
+                  f"--thinlto-cache-dir={OUT}/cache --thinlto-cache-policy=cache_size_bytes=500m")
 
 # Lets port/src/guest define its own version of any function in the unit.
 REPLACE = "-guest-replaceable"
@@ -72,8 +76,9 @@ def find_tool(name: str) -> str:
 class Build:
     def __init__(self, ninja: Writer):
         self.ninja = ninja
-        self.tools = {name: find_tool(name) for name in ("clang", "clang++", "opt", "llc", "wasm-ld", "llvm-config", "llvm-nm")}
+        self.tools = {name: find_tool(name) for name in ("clang", "clang++", "opt", "wasm-ld", "llvm-config", "llvm-nm")}
         self.plugin = str(OUT / "GuestMemory.so")
+        self.guests: set[str] = set()
 
     def rules(self) -> None:
         n, tools = self.ninja, self.tools
@@ -83,8 +88,8 @@ class Build:
             "guest",
             f"{tools['clang']} {' '.join(GUEST_FLAGS)} $flags -MMD -MF $out.d -MT $out -emit-llvm -c $in -o $out.bc && "
             f"{tools['opt']} -mtriple=wasm32-unknown-unknown -data-layout={GUEST_LAYOUT} "
-            f"-load-pass-plugin={self.plugin} -guest-loose-call={','.join(LOOSE_CALLS)} -guest-module=$module $passflags '-passes=default<O2>' $out.bc -o $out.opt.bc && "
-            f"{tools['llc']} -O2 -filetype=obj $out.opt.bc -o $out",
+            f"-load-pass-plugin={self.plugin} -guest-loose-call={','.join(LOOSE_CALLS)} -guest-module=$module "
+            f"-guest-signatures=$out.types $passflags '-passes=default<O2>' -module-summary -module-hash $out.bc -o $out",
             "GUEST $in", depfile="$out.d", deps="gcc",
         )
         # The linker would connect these names to the game's own functions, which take guest
@@ -93,7 +98,11 @@ class Build:
         n.rule("host", f"{tools['clang']} {' '.join(HOST_FLAGS)} $flags -MMD -MF $out.d -c $in -o $out && "
                        f"! {tools['llvm-nm']} -u $out | grep -E ' ({forbidden})$$'",
                "HOST $in", depfile="$out.d", deps="gcc")
+        # One link at a time, because each uses all processors and may find finished work in the cache.
+        n.pool("link", 1)
         n.rule("link", f"{tools['wasm-ld']} {' '.join(LINK_FLAGS)} $flags @$out.rsp -Map=$out.map -o $out", "LINK $out",
+               rspfile="$out.rsp", rspfile_content="$in", pool="link")
+        n.rule("check", f"{sys.executable} port/tools/check_calls.py $out.rsp {OUT}/obj $out", "CHECK $out",
                rspfile="$out.rsp", rspfile_content="$in")
         n.rule("postlink", f"{sys.executable} port/tools/postlink.py $in $out", "POSTLINK $out")
         n.rule("generate", f"{sys.executable} $script $out", "GENERATE $out")
@@ -104,6 +113,7 @@ class Build:
         target = str(OUT / "obj" / Path(source).with_suffix(".o"))
         self.ninja.build(target, "guest", source, implicit=[self.plugin], order_only=[str(OUT / "generated/musyx_tables.inc")],
                          variables={"module": module, "flags": flags, "passflags": passflags})
+        self.guests.add(target)
         return target
 
     def host(self, source: str, flags: str = "") -> str:
@@ -112,11 +122,12 @@ class Build:
         return target
 
     def wasm(self, name: str, objects: list[str], flags: str = "") -> str:
-        raw, final = str(OUT / f"{name}.raw.wasm"), str(OUT / f"{name}.wasm")
-        self.ninja.build(raw, "link", objects, variables={"flags": f"{GAME_LINK_FLAGS} {flags}"})
+        checked, raw, final = (str(OUT / f"{name}{suffix}") for suffix in (".checked", ".raw.wasm", ".wasm"))
+        self.ninja.build(checked, "check", [o for o in objects if o in self.guests], implicit=["port/tools/check_calls.py"])
+        self.ninja.build(raw, "link", objects, implicit=[checked],
+                         variables={"flags": f"{GAME_LINK_FLAGS} {OPTIMIZE_FLAGS} {flags}"})
         self.ninja.build(final, "postlink", raw, implicit=["port/tools/postlink.py", "port/include/guest_layout.h"])
         return final
-
 
     def unpacker(self) -> str:
         target = str(OUT / "unpack.wasm")
