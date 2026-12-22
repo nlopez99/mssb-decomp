@@ -1064,11 +1064,23 @@ static inline void getAnimPosition(s32 id, Vec* pos) {
     }
 }
 
+// The next function copies a Vec from &out where it means out. This stores the pointer, and the start of
+// pos, which follows it on the stack.
+#ifdef __MWERKS__
+#define COPY_STACK(to) memcpy(to, &out, sizeof(Vec))
+#else
+#define COPY_STACK(to) (*(Vec**)&(to)->x = out, (to)->y = pos.x, (to)->z = pos.y)
+#endif
+
 // .text:0x00106270 size:0x71C mapped:0x80745304
 void fn_3_106270(Vec* out) {
     g_Stats_s* stats = &g_Stats;
     s16 id = lbl_3_common_bss_DE94._0000->_0946;
+#ifdef __MWERKS__
     Vec pos;
+#else
+    Vec pos = { 0.0f, 0.0f, 0.0f };
+#endif
     InMemRunnerType* runner;
 
     if (id < 9 && id >= 0) {
@@ -1114,7 +1126,7 @@ void fn_3_106270(Vec* out) {
                 }
             }
         } else {
-            memcpy(&lbl_3_common_bss_DE94._0000->_00DC, &out, sizeof(Vec));
+            COPY_STACK(&lbl_3_common_bss_DE94._0000->_00DC);
         }
         lbl_3_common_bss_DE94._0000->_094E = g_Fielders[id]._17A;
     } else if (id < 13 && id >= 0) {
@@ -1151,7 +1163,7 @@ void fn_3_106270(Vec* out) {
             }
             lbl_3_common_bss_DE94._0000->_094E = runner->charID;
         }
-        memcpy(&lbl_3_common_bss_DE94._0000->_00DC, &out, sizeof(Vec));
+        COPY_STACK(&lbl_3_common_bss_DE94._0000->_00DC);
     } else if (id == 13) {
         memcpy(out, &g_Ball, sizeof(Vec));
         memcpy(&lbl_3_common_bss_DE94._0000->_00DC, &g_Ball, sizeof(Vec));
