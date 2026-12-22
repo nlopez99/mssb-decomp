@@ -206,11 +206,12 @@ function fileTable(files) {
 // `tables` are the entries [constants, flag and size, offset, packed size] of the game's own
 // lists of files, `music` the names and sizes of the files next to the archives, `sprites` says
 // which animations place others, and `match` where the files of a match are. See tables.mjs.
-export function makeDisc({ tables, music = [], sprites = {}, texts: menus = [], match = {} }) {
+// With `heavy`, players and stadiums are as large as the real ones.
+export function makeDisc({ tables, music = [], sprites = {}, texts: menus = [], match = {} }, { heavy = false } = {}) {
   const parts = []; // { offset, bytes() }
   const PROGRAMS = 0x100000, DATA = 0x300000, DATA_SIZE = 0x1AE00000;
   const { programs, data } = contents(), silence = sounds();
-  Object.assign(data, matchFiles(match), Object.fromEntries(menus.map(([, , offset]) => [offset, texts])));
+  Object.assign(data, matchFiles(match, heavy), Object.fromEntries(menus.map(([, , offset]) => [offset, texts])));
   const add = (base, own) => {
     for (const [constants, size, offset, packedSize] of tables) {
       const packed = size >>> 30 !== 0, length = size & 0xFFFFFFF;

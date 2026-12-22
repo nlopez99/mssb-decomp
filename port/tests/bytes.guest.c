@@ -2,6 +2,13 @@
 // data for a list of texts and merge equal ones, which would tear the tables apart.
 #include "check.h"
 
+// semantics.guest.c declares these functions with other types.
+s32 takes_byte(u8 value) { return value; }
+s32 takes_signed_byte(s8 value) { return value; }
+s32 takes_half(s16 value) { return value == 5 ? 1000 : value; }
+u32 gives_word(u32 value) { return value; }
+u8 gives_byte(u32 value) { return value; }
+
 void test_tables_of_bytes(void) {
     CHECK(strlen("text") == hide(4));
     {

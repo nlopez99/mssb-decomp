@@ -35,10 +35,10 @@ void PSVECCrossProduct(const Vec* a, const Vec* b, Vec* out) {
 
 // A zero vector becomes NaN here and on the console.
 void PSVECNormalize(const Vec* a, Vec* out) {
-    PSVECScale(a, 1.0f / __builtin_sqrtf(PSVECDotProduct(a, a)), out);
+    PSVECScale(a, 1.0f / __builtin_elementwise_sqrt(PSVECDotProduct(a, a)), out);
 }
 
-f32 PSVECMag(const Vec* a) { return __builtin_sqrtf(PSVECDotProduct(a, a)); }
+f32 PSVECMag(const Vec* a) { return __builtin_elementwise_sqrt(PSVECDotProduct(a, a)); }
 
 f32 PSVECSquareDistance(const Vec* a, const Vec* b) {
     Vec difference;
@@ -46,7 +46,7 @@ f32 PSVECSquareDistance(const Vec* a, const Vec* b) {
     return PSVECDotProduct(&difference, &difference);
 }
 
-f32 PSVECDistance(const Vec* a, const Vec* b) { return __builtin_sqrtf(PSVECSquareDistance(a, b)); }
+f32 PSVECDistance(const Vec* a, const Vec* b) { return __builtin_elementwise_sqrt(PSVECSquareDistance(a, b)); }
 
 static void set_rows(Mtx m, f32 m00, f32 m01, f32 m02, f32 m03, f32 m10, f32 m11, f32 m12, f32 m13, f32 m20, f32 m21,
                      f32 m22, f32 m23) {
@@ -269,5 +269,5 @@ void PSQUATMultiply(const Quaternion* a, const Quaternion* b, Quaternion* out) {
 
 void PSQUATNormalize(const Quaternion* a, Quaternion* out) {
     f32 square = PSQUATDotProduct(a, a);
-    PSQUATScale(a, square >= 0.00001f ? 1.0f / __builtin_sqrtf(square) : 0.0f, out);
+    PSQUATScale(a, square >= 0.00001f ? 1.0f / __builtin_elementwise_sqrt(square) : 0.0f, out);
 }

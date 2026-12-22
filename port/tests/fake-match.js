@@ -25,7 +25,8 @@ function textureStates() {
 
 // ---- Stadiums, see StadiumFile and fn_3_5EC0 ----
 
-function stadium() {
+// `more` objects stand around the field.
+function stadium(more = 0) {
   // Home plate is at the origin, and z points to the outfield.
   const lawn = plane(0, 0, 50, 260, 260, 32, 32), infield = plane(0, 0.02, 20, 36, 36, 12, 8);
   const walls = [box(0, 3, 120, 200, 6, 1, 6), box(-100, 3, 50, 1, 6, 140, 6), box(100, 3, 50, 1, 6, 140, 6), box(0, 3, -25, 200, 6, 1, 6)];
@@ -33,6 +34,7 @@ function stadium() {
   const objects = [
     { shape: lawn, texture: 6, shift: 7 }, { shape: infield, texture: 7 }, { shape: merge(...walls), texture: 8, shift: 7 },
     ...stands.map((shape, i) => ({ shape, texture: 9 + i, shift: 7 })),
+    ...Array.from({ length: more }, (_, i) => ({ shape: box((i % 40 - 19.5) * 5, 3, 105 - Math.floor(i / 40) * 5, 2, 6, 2, 4), texture: i % 6 + 6, shift: 7 })),
   ];
   const sky = geometry([{ shape: box(0, 50, 50, 500, 300, 500), texture: 11, shift: 5 }]);
   // The shadows of the stadium are drawn into one of these pictures, which has to be large.
@@ -87,8 +89,9 @@ function parts(kinds) {
 
 // ---- Players, see fn_80017814 ----
 
-// A skinned model of boxes. `bones` are { parent, at, id, size? }, see skeleton.
-function creature(bones, texture) {
+// A skinned model of boxes. `bones` are { parent, at, id, size? }, see skeleton. `steps` divides
+// the sides of the boxes.
+function creature(bones, texture, steps = 1) {
   const places = [], pieces = [];
   bones.forEach(({ parent, at, size }, i) => {
     places.push(at.map((value, axis) => value + (parent === undefined ? 0 : places[parent][axis])));
@@ -98,7 +101,7 @@ function creature(bones, texture) {
     const [x, y, z] = places[i];
     const chain = [i, parent, bones[parent]?.parent].filter((bone) => bone !== undefined);
     // Most points follow one bone, some are between two, and a few between three.
-    pieces.push({ shape: box(x, y, z, ...size), bones: chain.slice(0, i % 13 === 12 ? 3 : i % 3 === 2 ? 2 : 1) });
+    pieces.push({ shape: box(x, y, z, ...size, steps), bones: chain.slice(0, i % 13 === 12 ? 3 : i % 3 === 2 ? 2 : 1) });
   });
   pieces.sort((a, b) => a.bones.length - b.bones.length);
   return {
@@ -137,10 +140,10 @@ const PLAYER_BONES = PLAYER.map(({ id }) => id);
 
 // There is a detailed model of every player and a simple one, which has no small parts.
 const SMALL = [1, 2, 8, 9, 10, 11, 12, 13, 14, 15, 20, 21, 26, 27, 31, 35, 36, 37, 38];
-function player(number, simple, moves = null) {
+function player(number, simple, moves = null, steps = 1) {
   const all = simple ? PLAYER.map((bone) => (SMALL.includes(bone.id) ? { ...bone, size: undefined } : bone)) : PLAYER;
-  const { bones, shape, skinning } = creature(all, number % 4);
-  return bundle(textureFile(simple ? tiles(4, 16, 16) : tiles(8, 32, 32)), bones, shape, skinning, moves);
+  const { bones, shape, skinning } = creature(all, number % 4, steps);
+  return bundle(textureFile(simple || steps > 1 ? tiles(4, 16, 16) : tiles(8, 32, 32)), bones, shape, skinning, moves);
 }
 
 // ---- What all matches share ----
@@ -251,8 +254,9 @@ function abilities() {
   return data.bytes;
 }
 
-// All files by their place in the archive. `lists` are the game's own lists, see tables.mjs.
-export function matchFiles(lists) {
+// All files by their place in the archive. `lists` are the game's own lists, see tables.mjs. With
+// `heavy`, players and stadiums have as many triangles as fit into files of the real size.
+export function matchFiles(lists, heavy = false) {
   const files = { [ABILITIES]: abilities() }, made = new Map();
   const animationsOf = (size) => animations(Math.min(255, Math.floor((size - 0x1000) / 0x40)), PLAYER_BONES, { different: size > 0x10000 ? 3 : 1 });
   const add = (list = [], make) => list.forEach(([, , offset], i) => { files[offset] ??= (size) => make(size, i); });
@@ -262,7 +266,10 @@ export function matchFiles(lists) {
     }
     return made.get(name);
   };
-  add(lists.stadiums, once('stadium', stadium));
+  add(lists.stadiums, (size) => {
+    const more = heavy ? Math.min(120, Math.floor((size - 800000) / 4400)) : 0;
+    return once(`stadium ${more}`, () => stadium(more))();
+  });
   add(lists.extras, (size, i) => parts(EXTRAS[i]));
   add(lists.things, once('things', things));
   add(lists.effects, effects);
@@ -276,6 +283,12 @@ export function matchFiles(lists) {
   // A player has 19 files: a detailed and a simple model, then animations.
   add(lists.players, (size, i) => {
     const kind = i % 19, number = Math.floor(i / 19) % 4;
+    if (kind < 2 && heavy) {
+      const larger = once(`${number} ${kind} heavy`, () => player(number, kind === 1, null, 2))();
+      if (larger.length <= size) {
+        return larger;
+      }
+    }
     return once(`${kind < 2 ? `${number} ${kind}` : size}`, () => (kind < 2 ? player(number, kind === 1)
       : kind === 14 ? animations(8, PLAYER_BONES, { different: 1, keys: 2 }) : animationsOf(size)))();
   });

@@ -72,6 +72,94 @@ cl::list<std::string> looseCalls("guest-loose-call", cl::CommaSeparated,
 cl::opt<bool> replaceable("guest-replaceable",
                           cl::desc("Let port code define its own version of any function in this file"));
 
+// Pass parameters and results of the chosen types as 32-bit integers. Whoever receives one turns
+// it back into the type that it knows, so the two sides may disagree.
+void passAsWords(Module &m, function_ref<bool(Type *)> chosen) {
+    Type *word = Type::getInt32Ty(m.getContext());
+    auto signature = [&](FunctionType *type) {
+        SmallVector<Type *, 8> params;
+        for (Type *param : type->params()) {
+            params.push_back(chosen(param) ? word : param);
+        }
+        Type *result = type->getReturnType();
+        return FunctionType::get(chosen(result) ? word : result, params, type->isVarArg());
+    };
+    auto pack = [&](IRBuilder<> &b, Value *value, bool isSigned) {
+        Type *type = value->getType();
+        return !chosen(type)            ? value
+               : type->isPointerTy()    ? b.CreatePtrToInt(value, word)
+               : isSigned               ? b.CreateSExt(value, word)
+                                        : b.CreateZExt(value, word);
+    };
+    auto unpack = [&](IRBuilder<> &b, Value *value, Type *type) {
+        return !chosen(type) ? value : type->isPointerTy() ? b.CreateIntToPtr(value, type) : b.CreateTrunc(value, type);
+    };
+    // What was promised about a value no longer fits its new type.
+    auto attributes = [&](AttributeList list, FunctionType *type) {
+        if (chosen(type->getReturnType())) {
+            list = list.removeAttributesAtIndex(m.getContext(), AttributeList::ReturnIndex);
+        }
+        for (unsigned n = 0; n < type->getNumParams(); n++) {
+            if (chosen(type->getParamType(n))) {
+                list = list.removeParamAttributes(m.getContext(), n);
+            }
+        }
+        return list;
+    };
+    for (Function &f : make_early_inc_range(m)) {
+        if (f.isIntrinsic()) {
+            continue;
+        }
+        for (Instruction &i : make_early_inc_range(instructions(f))) {
+            auto *call = dyn_cast<CallInst>(&i);
+            if (!call || isa<IntrinsicInst>(call) || call->isInlineAsm()) {
+                continue;
+            }
+            FunctionType *type = signature(call->getFunctionType());
+            if (type == call->getFunctionType()) {
+                continue;
+            }
+            IRBuilder<> b(call);
+            SmallVector<Value *, 8> args;
+            for (unsigned n = 0; n < call->arg_size(); n++) {
+                args.push_back(pack(b, call->getArgOperand(n), call->paramHasAttr(n, Attribute::SExt)));
+            }
+            CallInst *plain = b.CreateCall(type, call->getCalledOperand(), args);
+            plain->setAttributes(attributes(call->getAttributes(), call->getFunctionType()));
+            plain->setCallingConv(call->getCallingConv());
+            plain->setTailCallKind(call->getTailCallKind());
+            if (!call->getType()->isVoidTy()) {
+                call->replaceAllUsesWith(unpack(b, plain, call->getType()));
+            }
+            call->eraseFromParent();
+        }
+        FunctionType *type = signature(f.getFunctionType());
+        if (type == f.getFunctionType()) {
+            continue;
+        }
+        auto *plain = Function::Create(type, f.getLinkage(), f.getAddressSpace());
+        m.getFunctionList().insert(f.getIterator(), plain);
+        plain->copyAttributesFrom(&f);
+        plain->setAttributes(attributes(f.getAttributes(), f.getFunctionType()));
+        plain->takeName(&f);
+        if (!f.isDeclaration()) {
+            plain->splice(plain->begin(), &f);
+            IRBuilder<> b(&*plain->getEntryBlock().getFirstInsertionPt());
+            for (unsigned n = 0; n < f.arg_size(); n++) {
+                f.getArg(n)->replaceAllUsesWith(unpack(b, plain->getArg(n), f.getArg(n)->getType()));
+            }
+            for (BasicBlock &block : *plain) {
+                if (auto *end = dyn_cast<ReturnInst>(block.getTerminator()); end && end->getReturnValue()) {
+                    b.SetInsertPoint(end);
+                    end->setOperand(0, pack(b, end->getReturnValue(), f.hasRetAttribute(Attribute::SExt)));
+                }
+            }
+        }
+        f.replaceAllUsesWith(plain);
+        f.eraseFromParent();
+    }
+}
+
 // ---------------------------------------------------------------------------------------
 // Part 1: console semantics
 // ---------------------------------------------------------------------------------------
@@ -540,6 +628,9 @@ struct ConsoleSemantics : PassInfoMixin<ConsoleSemantics> {
                 a.removeAttr(Attribute::ByVal);
             }
         }
+        // The game's files often disagree about the size of a small parameter or result. The
+        // original compiler cut such values off on both sides, while Clang trusts the other one.
+        passAsWords(m, [](Type *type) { return type->isIntegerTy() && type->getIntegerBitWidth() < 32; });
         indirectCalls(m);
         for (Function &f : m) {
             if (!f.isDeclaration()) {
@@ -915,6 +1006,21 @@ struct ReverseMemory : PassInfoMixin<ReverseMemory> {
                 commandPipe(f);
             }
         }
+        // Files also disagree about pointers, and calls across files are only optimized if the types
+        // agree. A function that "only accesses memory through its pointers" has none after this.
+        auto widen = [](auto &where) { where.setMemoryEffects(MemoryEffects(where.getMemoryEffects().getModRef())); };
+        for (Function &f : m) {
+            if (f.isIntrinsic()) {
+                continue;
+            }
+            widen(f);
+            for (Instruction &i : instructions(f)) {
+                if (auto *call = dyn_cast<CallInst>(&i); call && !isa<IntrinsicInst>(call)) {
+                    widen(*call);
+                }
+            }
+        }
+        passAsWords(m, [](Type *type) { return type->isPointerTy(); });
         std::string description = layout->getStringRepresentation();
         description[0] = 'e';
         m.setDataLayout(description);

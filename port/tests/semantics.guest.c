@@ -4,6 +4,8 @@
 
 #include <stdarg.h>
 
+#include "math.h"
+
 // ---- Byte order ----
 
 void test_byte_order(void) {
@@ -111,6 +113,30 @@ void test_static_data(void) {
     CHECK(sum == 0);
     CHECK(strcmp(names[hide(3)], "three") == 0 && names[hide(2)] == NULL);
     CHECK(table[hide(2)][hide(1)] == 6 && (&table[0][0])[hide(5)] == 6);
+}
+
+extern f32 sqrtf(f32 value);
+
+void test_square_roots(void) {
+    f64 root = sqrt(hide_double(-4.0));
+    f32 length = sqrtf(hide_float(-4.0f));
+    CHECK(root != root && length != length);
+    CHECK(sqrt(hide_double(6.25)) == 2.5 && sqrtf(hide_float(6.25f)) == 2.5f && sqrt(hide_double(0.0)) == 0.0);
+}
+
+// The game's files often disagree about the sizes of a function's parameters and result. On the
+// console, whoever receives such a value cuts it off. These are in bytes.guest.c.
+extern s32 takes_byte(s32 value);
+extern s32 takes_signed_byte(u32 value);
+extern s32 takes_half(s32 value);
+extern u8 gives_word(u32 value);
+extern s32 gives_byte(u32 value);
+
+void test_different_declarations(void) {
+    CHECK(takes_byte(hide(0x1FF)) == 0xFF && takes_byte(hide(-2)) == 0xFE);
+    CHECK(takes_signed_byte(hide(0x180)) == -128 && takes_signed_byte(hide(0x17F)) == 127);
+    CHECK(takes_half(hide(0x10005)) == 1000 && takes_half(hide(0x18000)) == -0x8000);
+    CHECK(gives_word(hide(0x1234)) == 0x34 && gives_byte(hide(0x1234)) == 0x34);
 }
 
 typedef struct {

@@ -124,12 +124,13 @@ size_t fwrite(const void* data, size_t size, size_t count, FILE* stream) {
 void __begin_critical_region(int region) {}
 void __end_critical_region(int region) {}
 
+// __builtin_sqrt would call sqrt itself to report errors.
 float sqrtf(float x) {
-    return __builtin_sqrtf(x);
+    return __builtin_elementwise_sqrt(x);
 }
 
 double sqrt(double x) {
-    return __builtin_sqrt(x);
+    return __builtin_elementwise_sqrt(x);
 }
 
 // The compiler makes this of pow(2, x), so it must not call pow itself.

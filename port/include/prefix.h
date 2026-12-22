@@ -12,7 +12,7 @@ static inline double __fnabs(double x) { return -__builtin_fabs(x); }
 static inline float __fnabsf(float x) { return -__builtin_fabsf(x); }
 static inline double __fsel(double test, double a, double b) { return test >= 0.0 ? a : b; }
 static inline float __fsels(float test, float a, float b) { return test >= 0.0f ? a : b; }
-static inline double __frsqrte(double x) { return 1.0 / __builtin_sqrt(x); }
+static inline double __frsqrte(double x) { return 1.0 / __builtin_elementwise_sqrt(x); }
 static inline float __fres(float x) { return 1.0f / x; }
 
 // Rotate `value` left and insert it under the mask that runs from bit `first` to bit `last`,

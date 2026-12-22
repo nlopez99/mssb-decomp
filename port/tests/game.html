@@ -7,8 +7,8 @@
   // same result, because reading the disc always takes one frame and the clock always starts at
   // the same time. The game gets its random numbers from the clock, so ?clock=1 shows another
   // stadium. ?scale=2 draws in a higher resolution, ?draw=4 draws only every fourth frame like the
-  // page does on slow devices, and ?reads lists what the game reads. Used by
-  // port/tests/game.test.mjs.
+  // page does on slow devices, ?heavy makes players and stadiums as large as the real ones, and
+  // ?reads lists what the game reads. Used by port/tests/game.test.mjs and speed.mjs.
   import { formatCard } from '/port/web/card.js';
   import { Game } from '/port/web/game.js';
   import { makeDisc, toFile } from '/port/tests/fake-disc.js';
@@ -22,7 +22,7 @@
 
   window.start = async (tables) => {
     const [module, unpacker] = await Promise.all([compile('game'), compile('unpack')]);
-    const contents = makeDisc(tables), file = toFile(contents);
+    const contents = makeDisc(tables, { heavy: parameters.has('heavy') }), file = toFile(contents);
     const clock = () => Date.UTC(2005, 7, 29) + Number(parameters.get('clock') ?? 0) * 1000;
     game = new Game({ module, unpacker, file, canvas, card, clock, scale: Number(parameters.get('scale') ?? 1) }, {
       sound: (samples) => {

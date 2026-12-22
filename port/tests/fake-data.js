@@ -93,5 +93,5 @@ export function pack(data, constants) {
     }
   }
   words.push(word);
-  return new Data(words.length * 4).u32(0, ...words).bytes;
+  return new Data(words.length * 4).put('setUint32', 4, 0, words).bytes; // too many for u32
 }
