@@ -189,7 +189,11 @@ void fn_3_8A1D8(void) {
 // .text:0x000899BC size:0x81C mapped:0x806C8A50
 // dest[i + 1] for the runner on third writes past dest, as the target's 0x30-byte frame shows
 void fn_3_899BC(void) {
+#ifdef __MWERKS__
     int dest[4];
+#else
+    int dest[5];
+#endif
     int i;
 
     if (g_d_GameSettings.GameModeSelected == 2 && g_Strikes.outs >= 3) {
