@@ -11,6 +11,9 @@ static GXDrawSyncCallback syncCallback;
 static GXDrawDoneCallback doneCallback;
 static u16 syncToken;
 
+// Stands in for the chip's registers. See port/include/gx_port.h.
+u32 port_gx_registers[64];
+
 // ---- The command buffer ----
 
 void __GXFifoInit(void) {}

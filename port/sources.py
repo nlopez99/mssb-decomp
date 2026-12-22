@@ -68,6 +68,7 @@ UNIT_FLAGS = {
     # These definitions lack their parameters. port/src/guest has complete ones.
     "src/Dolphin/card/CARDOpen.c": "-D__CARDIsOpened=unused_CARDIsOpened",
     "src/Dolphin/MSL_C/PPC_EABI/math_ppc.c": "-Dexp2=unused_exp2 -Dsqrtf=unused_sqrtf",
+    "src/Dolphin/gx/GXInit.c": "-include port/include/gx_port.h",
     # The SDK redeclares some functions as static and leaves the bodies of unused ones empty.
     "src/Dolphin/card": "-include port/include/card_port.h",
     "src/Dolphin": "-include port/include/library_port.h -fms-extensions -Wno-error=return-type",
