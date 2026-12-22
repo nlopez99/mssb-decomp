@@ -4,6 +4,7 @@
 #include "stdio.h"
 #include "string.h"
 
+#include "guest_addresses.h"
 #include "platform.h"
 
 extern int vsprintf(char* to, const char* format, va_list arguments);
@@ -277,46 +278,34 @@ void PPCMtwpar(u32 value) {}
 
 // The console loaded menus.rel, game.rel and challenge.rel from the disc. Here their code is
 // part of the program. Loading one still has to reset its variables.
-#define DECLARE_MODULE(name)                                                                                           \
-    extern u8 __start_guest_##name##_data[], __stop_guest_##name##_data[];                                             \
-    extern u8 __start_guest_##name##_bss[], __stop_guest_##name##_bss[];                                               \
-    void name##_prolog(void);                                                                                          \
-    void name##_epilog(void);
-#define MODULE(name)                                                                                                   \
-    {                                                                                                                  \
-        __start_guest_##name##_data, __stop_guest_##name##_data, __start_guest_##name##_bss,                           \
-            __stop_guest_##name##_bss, name##_prolog, name##_epilog,                                                   \
-    }
-
-DECLARE_MODULE(main)
-DECLARE_MODULE(challenge)
-DECLARE_MODULE(menus)
-DECLARE_MODULE(game)
+void challenge_prolog(void);
+void challenge_epilog(void);
+void menus_prolog(void);
+void menus_epilog(void);
+void game_prolog(void);
+void game_epilog(void);
 
 // In the order of the original module numbers, which start at 1.
 static const struct {
-    u8* data;
-    u8* dataEnd;
-    u8* bss;
-    u8* bssEnd;
+    u32 data;
+    u32 dataSize;
+    u32 bss;
+    u32 bssSize;
     void (*prolog)(void);
     void (*epilog)(void);
-} modules[] = { MODULE(challenge), MODULE(menus), MODULE(game) };
-
-u8* port_static_end(void) {
-    u8* end = __stop_guest_main_data > __stop_guest_main_bss ? __stop_guest_main_data : __stop_guest_main_bss;
-    u32 i;
-    for (i = 0; i < ARRAY_COUNT(modules); i++) {
-        end = modules[i].dataEnd > end ? modules[i].dataEnd : end;
-        end = modules[i].bssEnd > end ? modules[i].bssEnd : end;
-    }
-    return end;
-}
+} modules[] = {
+    { CHALLENGE_DATA_START, CHALLENGE_DATA_END - CHALLENGE_DATA_START, CHALLENGE_BSS_START,
+      CHALLENGE_BSS_END - CHALLENGE_BSS_START, challenge_prolog, challenge_epilog },
+    { MENUS_DATA_START, MENUS_DATA_END - MENUS_DATA_START, MENUS_BSS_START, MENUS_BSS_END - MENUS_BSS_START,
+      menus_prolog, menus_epilog },
+    { GAME_DATA_START, GAME_DATA_END - GAME_DATA_START, GAME_BSS_START, GAME_BSS_END - GAME_BSS_START, game_prolog,
+      game_epilog },
+};
 
 void port_modules_init(void) {
     u32 i;
     for (i = 0; i < ARRAY_COUNT(modules); i++) {
-        port_module_save(i, modules[i].data, modules[i].dataEnd - modules[i].data);
+        port_module_save(i, (u8*)modules[i].data, modules[i].dataSize);
     }
 }
 
@@ -327,8 +316,8 @@ BOOL OSLink(OSModuleInfo* info, void* bss) {
     if (i >= ARRAY_COUNT(modules)) {
         OSPanic("os.c", __LINE__, "unknown program module %d\n", info->id);
     }
-    port_module_restore(i, modules[i].data, modules[i].dataEnd - modules[i].data);
-    memset(modules[i].bss, 0, modules[i].bssEnd - modules[i].bss);
+    port_module_restore(i, (u8*)modules[i].data, modules[i].dataSize);
+    memset((u8*)modules[i].bss, 0, modules[i].bssSize);
     header->prolog = (u32)modules[i].prolog;
     header->epilog = (u32)modules[i].epilog;
     return TRUE;

@@ -1,5 +1,6 @@
 // The game's main loop, cut into calls that the browser makes. This file contains the original
 // unit, because the loop uses its private functions.
+#include "guest_addresses.h"
 #include "guest_layout.h"
 #include "platform.h"
 
@@ -23,7 +24,7 @@ static BOOL quitting;
 // Lay out memory like the console's boot program. The page passes the disc's file table.
 static void init_memory(u32 discHeader, u32 fileTable, u32 fileTableSize) {
     OSBootInfo* boot = (OSBootInfo*)OSPhysicalToCached(0);
-    u8* low = (u8*)OSRoundUp32B(port_static_end());
+    u8* low = (u8*)OSRoundUp32B(FIXED_END);
     u8* high = low + GUEST_ARENA_SIZE;
 
     __OSBusClock = BUS_CLOCK;

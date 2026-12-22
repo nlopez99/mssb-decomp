@@ -7,15 +7,13 @@ const root = fileURLToPath(new URL('../../', import.meta.url));
 
 // Where the game's variables are in the console's memory: { name: address }.
 export function readAddresses() {
-  const map = readFileSync(`${root}build/port/game.raw.wasm.map`, 'latin1');
-  // Each line has an address, the place in the file, the size and a name.
-  const found = map.matchAll(/^ *([0-9a-f]+) +[0-9a-f]+ +[0-9a-f]+ +(lbl_\w+|g_\w+)$/gm);
-  return Object.fromEntries([...found].map(([, address, name]) => [name, parseInt(address, 16)]));
+  const lines = readFileSync(`${root}build/port/generated/addresses.txt`, 'latin1').trim().split('\n');
+  return Object.fromEntries(lines.map((line) => line.split(' ')).map(([address, , , , , name]) => [name, parseInt(address, 16)]));
 }
 
-// The game's static data as the linker placed it: ascending guest addresses, big-endian numbers.
+// The game's static data, from the finished module: ascending guest addresses, big-endian numbers.
 function readData() {
-  const image = readFileSync(`${root}build/port/game.raw.wasm`);
+  const image = readFileSync(`${root}build/port/game.wasm`);
   const memory = Buffer.alloc(0x1000000), symbols = new Map(Object.entries(readAddresses()));
   let at = 8;
   const number = () => {
@@ -34,8 +32,10 @@ function readData() {
         at += 2; // an active segment, with a constant address
         const address = number();
         at += 1;
-        const length = number();
-        image.copy(memory, address, at, at + length);
+        const length = number(), last = 0x400FFFF - address; // see port/include/guest_layout.h
+        for (let i = 0; i < length && last < memory.length; i++) {
+          memory[last - i] = image[at + i];
+        }
         at += length;
       }
     }

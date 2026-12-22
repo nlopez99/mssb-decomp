@@ -15,14 +15,20 @@
 //    already in little-endian order, so nothing is ever byte-swapped. One XOR per base
 //    pointer remains, and the fields of a structure share it.
 //
-// Static data is emitted as big-endian bytes. Pointers inside it are written by the linker in
-// little-endian order, so port/tools/postlink.py swaps those and reverses the guest segments.
-// See port/README.md#memory.
+// The game's variables keep their console addresses, because some of its code reads past the end
+// of one variable into the next. To the optimizer they are ordinary variables; afterwards numbers
+// take their place, which also makes the code smaller.
+//
+// Static data is emitted as big-endian bytes. Function pointers inside it are written by the
+// linker in little-endian order, so port/tools/postlink.py swaps those. It also moves the data to
+// its reversed address. See port/README.md#memory.
 
 #include "llvm/ADT/MapVector.h"
 #include "llvm/ADT/STLExtras.h"
 #include "llvm/ADT/SmallVector.h"
+#include "llvm/ADT/StringExtras.h"
 #include "llvm/ADT/StringSet.h"
+#include "llvm/Analysis/ConstantFolding.h"
 #include "llvm/IR/Constants.h"
 #include "llvm/IR/DataLayout.h"
 #include "llvm/IR/IRBuilder.h"
@@ -35,6 +41,8 @@
 #include "llvm/Passes/PassBuilder.h"
 #include "llvm/Passes/PassPlugin.h"
 #include "llvm/Support/CommandLine.h"
+#include "llvm/Support/LineIterator.h"
+#include "llvm/Support/MemoryBuffer.h"
 #include "llvm/Support/raw_ostream.h"
 #include "llvm/Transforms/InstCombine/InstCombine.h"
 #include "llvm/Transforms/Scalar/ADCE.h"
@@ -42,6 +50,9 @@
 #include "llvm/Transforms/Scalar/GVN.h"
 #include "llvm/Transforms/Scalar/LICM.h"
 #include "llvm/Transforms/Scalar/LoopPassManager.h"
+#include "llvm/Transforms/Utils/ModuleUtils.h"
+
+#include <map>
 
 #include "../include/guest_layout.h"
 
@@ -65,21 +76,24 @@ const uint32_t COMMAND_PIPE = 0xCC008000;
 
 const char GUEST_FEATURES[] = "+bulk-memory,+mutable-globals,+nontrapping-fptoint,+sign-ext,+simd128";
 
-cl::opt<std::string> moduleName("guest-module", cl::init("main"),
-                                cl::desc("Program module that owns this file's static data"));
+cl::opt<std::string> addressFile("guest-addresses",
+                                 cl::desc("Where the console kept each variable, from port/tools/addresses.py"));
+cl::opt<std::string> includedUnit("guest-unit", cl::desc("Original source file that this file includes"));
 cl::list<std::string> looseCalls("guest-loose-call", cl::CommaSeparated,
                                  cl::desc("Functions that some callers declare with the wrong signature"));
 cl::opt<bool> replaceable("guest-replaceable",
                           cl::desc("Let port code define its own version of any function in this file"));
-cl::opt<std::string> signatureFile("guest-signatures", cl::desc("Write the types of shared functions to this file"));
+cl::opt<std::string> signatureFile("guest-signatures",
+                                   cl::desc("Write the types of shared functions and the shared variables to this file"));
 
 // For port/tools/check_calls.py, which compares them with the other files.
-void writeSignatures(Module &m) {
+void writeSignatures(Module &m, StringRef variables) {
     std::error_code error;
     raw_fd_ostream out(signatureFile, error);
     if (error) {
         fail("cannot write " + signatureFile + ": " + error.message());
     }
+    out << variables;
     for (Function &f : m) {
         if (!f.hasLocalLinkage() && !f.isIntrinsic()) {
             out << (f.isDeclaration() ? "uses " : "defines ") << f.getName() << ' ' << *f.getFunctionType() << '\n';
@@ -669,6 +683,98 @@ struct ConsoleSemantics : PassInfoMixin<ConsoleSemantics> {
 };
 
 // ---------------------------------------------------------------------------------------
+// Addresses of the game's variables
+// ---------------------------------------------------------------------------------------
+
+const char ADDRESS[] = "guest-address"; // attribute of a variable with a known address
+
+struct ConsoleAddresses : PassInfoMixin<ConsoleAddresses> {
+    static bool isRequired() { return true; }
+
+    struct Place {
+        uint32_t address, room;
+        bool here, local;
+    };
+    StringMap<SmallVector<Place, 1>> places;
+    // The original compiler numbered the static variables of functions: name$123.
+    StringMap<std::map<unsigned, Place>> numbered;
+
+    void read(StringRef source) {
+        auto text = MemoryBuffer::getFile(addressFile);
+        if (!text) {
+            fail("cannot read " + addressFile + ": " + text.getError().message());
+        }
+        for (line_iterator line(**text); !line.is_at_eof(); ++line) {
+            SmallVector<StringRef, 6> fields; // address, size, room, file, scope, name
+            line->split(fields, ' ');
+            Place place{0, 0, fields[3] == source || fields[3] == includedUnit, fields[4] == "local"};
+            fields[0].getAsInteger(16, place.address);
+            fields[2].getAsInteger(16, place.room);
+            places[fields[5]].push_back(place);
+            auto [name, digits] = fields[5].split('$');
+            if (unsigned number; place.here && !digits.getAsInteger(10, number)) {
+                numbered[name][number] = place;
+            }
+        }
+    }
+
+    // All files have to come to the same result for a shared variable.
+    const Place *find(const GlobalVariable &g) {
+        if (!g.hasLocalLinkage()) {
+            auto &found = places[g.getName()];
+            auto shared = make_filter_range(found, [&](const Place &p) { return found.size() == 1 || !p.local; });
+            return hasSingleElement(shared) ? &*shared.begin() : nullptr;
+        }
+        for (const Place &place : places[g.getName()]) {
+            if (place.here) {
+                return &place;
+            }
+        }
+        // Clang calls the static variables of functions function.name or function.name.123. Both
+        // compilers keep the order in which they appear.
+        SmallVector<StringRef, 3> parts;
+        g.getName().split(parts, '.');
+        if (parts.size() < 2 || parts[0].empty()) {
+            return nullptr;
+        }
+        auto &rest = numbered[parts[1]];
+        if (rest.empty()) {
+            return nullptr;
+        }
+        Place first = rest.begin()->second;
+        rest.erase(rest.begin());
+        return &places[g.getName()].emplace_back(first);
+    }
+
+    PreservedAnalyses run(Module &m, ModuleAnalysisManager &) {
+        const DataLayout &layout = m.getDataLayout();
+        read(m.getSourceFileName());
+        for (GlobalVariable &g : m.globals()) {
+            const Place *place = g.getName().starts_with("llvm.") ? nullptr : find(g);
+            if (!place) {
+                continue;
+            }
+            if (g.hasInitializer() && layout.getTypeAllocSize(g.getValueType()) > place->room) {
+                if (g.hasLocalLinkage()) {
+                    continue; // The port has its own version, which nobody else has to find.
+                }
+                fail("a variable is larger than the space to the next one", &g);
+            }
+            g.addAttribute(ADDRESS, utostr(place->address));
+            g.setAlignment(Align(uint64_t(1) << std::min(countr_zero(place->address), 5)));
+            // The optimizer would split or remove a variable that only this file knows, but the
+            // one before it may reach into it.
+            if (g.hasLocalLinkage()) {
+                g.setName(g.getName() + "@" + utohexstr(place->address));
+                g.setLinkage(GlobalValue::ExternalLinkage);
+                g.setVisibility(GlobalValue::HiddenVisibility);
+            }
+        }
+        return PreservedAnalyses::none();
+    }
+};
+
+// ---------------------------------------------------------------------------------------
 // Part 2: reversed memory
 // ---------------------------------------------------------------------------------------
 
@@ -677,6 +783,12 @@ struct ReverseMemory : PassInfoMixin<ReverseMemory> {
 
     IntegerType *word = nullptr;
     const DataLayout *layout = nullptr;
+
+    // The number that took the place of a variable.
+    static ConstantInt *knownAddress(Value *pointer) {
+        auto *cast = dyn_cast<ConstantExpr>(pointer);
+        return cast && cast->getOpcode() == Instruction::IntToPtr ? dyn_cast<ConstantInt>(cast->getOperand(0)) : nullptr;
+    }
 
     // The reversed address of a guest pointer, and the constant distance to subtract from it.
     //
@@ -694,7 +806,8 @@ struct ReverseMemory : PassInfoMixin<ReverseMemory> {
             terms.push_back(std::move(variable));
             pointer = step->getPointerOperand();
         }
-        Value *reversed = b.CreateXor(b.CreatePtrToInt(pointer, word), b.getInt32(GUEST_MASK));
+        Value *address = knownAddress(pointer);
+        Value *reversed = b.CreateXor(address ? address : b.CreatePtrToInt(pointer, word), b.getInt32(GUEST_MASK));
         // Terms nearest the root change least often, so subtract them first.
         for (auto &level : llvm::reverse(terms)) {
             for (auto &[index, scale] : level) {
@@ -945,8 +1058,13 @@ struct ReverseMemory : PassInfoMixin<ReverseMemory> {
             }
         } else if (type->isPointerTy() || type->isIntegerTy(32)) {
             // An address, or an address converted to a word.
-            pointers.push_back({start, value});
-            bytes.append(4, 0);
+            Constant *address = type->isPointerTy() ? ConstantExpr::getPtrToInt(value, Type::getInt32Ty(context)) : value;
+            if (auto *known = dyn_cast<ConstantInt>(ConstantFoldConstant(address, layout))) {
+                flatten(known, layout, bytes, pointers);
+            } else {
+                pointers.push_back({start, value});
+                bytes.append(4, 0);
+            }
         } else {
             fail("unsupported initializer", value);
         }
@@ -960,24 +1078,55 @@ struct ReverseMemory : PassInfoMixin<ReverseMemory> {
         return type->isIntegerTy(8);
     }
 
-    // Rewrite initializers as bytes and group them by module. The linker writes one segment per
-    // section name, and a REL module's segments are restored each time the game loads it.
-    static void staticData(Module &m, const DataLayout &layout) {
-        SmallVector<GlobalVariable *, 64> work;
+    static bool isEmpty(const GlobalVariable &g) {
+        return !g.hasInitializer() || g.getInitializer()->isNullValue() || isa<UndefValue>(g.getInitializer());
+    }
+
+    // Put numbers in place of the variables with a known address, and rewrite initial values as
+    // bytes. port/tools/postlink.py knows from the name of a section where its bytes belong. The
+    // linker places the other variables. Returns the list of shared variables.
+    static std::string staticData(Module &m, const DataLayout &layout) {
+        SmallVector<GlobalVariable *, 64> placed, others;
+        std::string shared;
         for (GlobalVariable &g : m.globals()) {
             if (g.isThreadLocal()) {
                 fail("thread-local data in guest code", &g);
             }
-            if (g.hasInitializer() && !g.getName().starts_with("llvm.")) {
-                work.push_back(&g);
+            if (g.hasAttribute(ADDRESS)) {
+                placed.push_back(&g);
+            } else if (g.hasInitializer() && !g.getName().starts_with("llvm.")) {
+                others.push_back(&g);
             }
         }
-        for (GlobalVariable *g : work) {
+        auto addressOf = [](GlobalVariable *g) {
+            uint32_t address = 0;
+            g->getAttribute(ADDRESS).getValueAsString().getAsInteger(10, address);
+            return address;
+        };
+        // References first, because the initial values contain some of them.
+        for (GlobalVariable *g : placed) {
+            Constant *address = ConstantInt::get(Type::getInt32Ty(m.getContext()), addressOf(g));
+            g->replaceAllUsesWith(ConstantExpr::getIntToPtr(address, g->getType()));
+        }
+        SmallVector<GlobalValue *, 64> kept;
+        for (GlobalVariable *g : placed) {
+            shared += (g->hasInitializer() ? "defines " : "uses ") + g->getName().str() + " variable\n";
+            if (!isEmpty(*g)) {
+                Constant *flat = packed(g->getInitializer(), layout);
+                std::string name = "guest_at_" + utohexstr(addressOf(g));
+                auto *data = new GlobalVariable(m, flat->getType(), true, GlobalValue::ExternalLinkage, flat, name);
+                data->setVisibility(GlobalValue::HiddenVisibility);
+                data->setAlignment(Align(1));
+                data->setSection(name);
+                kept.push_back(data);
+            }
+            g->eraseFromParent();
+        }
+        appendToUsed(m, kept);
+        for (GlobalVariable *g : others) {
             Align align = g->getAlign().value_or(layout.getPreferredAlign(g));
-            Constant *initial = g->getInitializer();
-            bool empty = initial->isNullValue() || isa<UndefValue>(initial);
-            if (!empty && !isBytes(g->getValueType())) {
-                Constant *flat = packed(initial, layout);
+            if (!isEmpty(*g) && !isBytes(g->getValueType())) {
+                Constant *flat = packed(g->getInitializer(), layout);
                 auto *data = new GlobalVariable(m, flat->getType(), g->isConstant(), g->getLinkage(), flat, "", g);
                 data->copyAttributesFrom(g);
                 data->setComdat(g->getComdat());
@@ -990,8 +1139,10 @@ struct ReverseMemory : PassInfoMixin<ReverseMemory> {
                 g->setLinkage(GlobalValue::ExternalLinkage);
             }
             g->setAlignment(align);
-            g->setSection("guest_" + moduleName + (empty ? "_bss" : "_data"));
+            // The linker sorts sections by the start of their names: these follow the host's data.
+            g->setSection(".data_guest");
         }
+        return shared;
     }
 
     static Constant *packed(Constant *initial, const DataLayout &layout) {
@@ -1021,7 +1172,7 @@ struct ReverseMemory : PassInfoMixin<ReverseMemory> {
             fail("the module lost its big-endian layout");
         }
         word = Type::getInt32Ty(m.getContext());
-        staticData(m, *layout);
+        std::string variables = staticData(m, *layout);
         for (Function &f : m) {
             if (!f.isDeclaration()) {
                 run(f);
@@ -1044,7 +1195,7 @@ struct ReverseMemory : PassInfoMixin<ReverseMemory> {
         }
         passAsWords(m, [](Type *type) { return type->isPointerTy(); });
         if (!signatureFile.empty()) {
-            writeSignatures(m);
+            writeSignatures(m, variables);
         }
         std::string description = layout->getStringRepresentation();
         description[0] = 'e';
@@ -1059,6 +1210,7 @@ extern "C" LLVM_ATTRIBUTE_WEAK PassPluginLibraryInfo llvmGetPassPluginInfo() {
     return {LLVM_PLUGIN_API_VERSION, "GuestMemory", "0.1", [](PassBuilder &builder) {
         builder.registerPipelineStartEPCallback([](ModulePassManager &passes, OptimizationLevel) {
             passes.addPass(ConsoleSemantics());
+            passes.addPass(ConsoleAddresses());
         });
         builder.registerOptimizerLastEPCallback([](ModulePassManager &passes, OptimizationLevel) {
             passes.addPass(ReverseMemory());

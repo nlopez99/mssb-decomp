@@ -26,7 +26,6 @@ void port_settle(void);
 void port_interrupt(void* handler, u32 argument);
 
 void port_modules_init(void);
-u8* port_static_end(void); // where the game's static data ends and its heaps begin
 void port_set_reset_code(u32 code);
 
 // Shows a message in the browser console.

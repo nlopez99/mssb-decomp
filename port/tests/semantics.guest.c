@@ -4,6 +4,8 @@
 
 #include <stdarg.h>
 
+#include "Dolphin/os.h"
+#include "guest_addresses.h"
 #include "math.h"
 
 // ---- Byte order ----
@@ -113,6 +115,52 @@ void test_static_data(void) {
     CHECK(sum == 0);
     CHECK(strcmp(names[hide(3)], "three") == 0 && names[hide(2)] == NULL);
     CHECK(table[hide(2)][hide(1)] == 6 && (&table[0][0])[hide(5)] == 6);
+}
+
+// ---- The console's addresses, see port/tools/addresses.py ----
+
+extern u8 lbl_800FE5D4[];
+static u8* const inside = lbl_800FE5D4 + 5;
+static void* const addresses[] = { (void*)0x40B, &inside, (u8*)0x1000 + 4 };
+
+void test_console_addresses(void) {
+    u8* list = lbl_800FE5D4;
+    CHECK((u32)list == 0xFE5D4 && (u32)inside == 0xFE5D9 && *inside == 9);
+    CHECK((u32)addresses[hide(0)] == 0x40B && (u32)addresses[hide(2)] == 0x1004 && *(u8**)addresses[hide(1)] == inside);
+    // The game looks for 36 entries in this list of 12, and gets into the list that follows.
+    CHECK(list[hide(11)] == 19 && list[hide(12)] == 0 && list[hide(13)] == 1 && list[hide(18)] == 1 && list[hide(19)] == 0);
+    list[hide(20)] = 99;
+    CHECK(((u8*)0xFE5E0)[8] == 99);
+    list[hide(20)] = 2;
+}
+
+// Loading a program module resets its variables and leaves the others alone.
+void test_module_loading(void) {
+    OSModuleHeader header;
+    u8 *data = (u8*)CHALLENGE_DATA_START, *bss = (u8*)CHALLENGE_BSS_START;
+    u32 dataSize = CHALLENGE_DATA_END - CHALLENGE_DATA_START, bssSize = CHALLENGE_BSS_END - CHALLENGE_BSS_START;
+    u8 before = data[-1], after = bss[bssSize];
+    u32 i, sum = 0, used = 0;
+    port_modules_init();
+    for (i = 0; i < dataSize; i++) {
+        sum += data[i] * (i + 1);
+    }
+    memset(data, 0x55, dataSize);
+    memset(bss, 0x66, bssSize);
+    data[-1] = 0x77;
+    bss[bssSize] = 0x88;
+    memset(&header, 0, sizeof(header));
+    header.info.id = 1;
+    CHECK(OSLink(&header.info, NULL) && header.prolog && header.epilog && header.prolog != header.epilog);
+    for (i = 0; i < dataSize; i++) {
+        sum -= data[i] * (i + 1);
+    }
+    for (i = 0; i < bssSize; i++) {
+        used |= bss[i];
+    }
+    CHECK(sum == 0 && used == 0 && data[-1] == 0x77 && bss[bssSize] == 0x88);
+    data[-1] = before;
+    bss[bssSize] = after;
 }
 
 extern f32 sqrtf(f32 value);

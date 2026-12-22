@@ -4,7 +4,8 @@
 The linker lays out guest data as if memory were ordinary: ascending bytes, with pointers in
 little-endian order. Guest code expects big-endian pointers in reversed memory. This tool swaps
 the pointers, reverses each guest segment and drops the zero runs, which the module does not
-need to carry. The input must be linked with --emit-relocs. See port/README.md#memory.
+need to carry. Segments named after an address go there, wherever the linker put them. The input
+must be linked with --emit-relocs. See port/README.md#memory.
 """
 
 from __future__ import annotations
@@ -15,7 +16,8 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-GUEST_PREFIX = "guest_"
+GUEST_SEGMENT = ".data_guest"  # its place in the linker's memory is its guest address
+FIXED_PREFIX = "guest_at_"  # the guest address follows
 # Relocations that store a guest address or a function pointer in data.
 R_WASM_TABLE_INDEX_I32 = 2
 R_WASM_MEMORY_ADDR_I32 = 5
@@ -28,11 +30,12 @@ class PostlinkError(Exception):
     pass
 
 
-def layout_constants() -> dict[str, int]:
-    """Read the memory layout from the header the compiler pass uses."""
-    text = (Path(__file__).resolve().parent.parent / "include/guest_layout.h").read_text()
-    found = {name: int(value, 16) for name, value in re.findall(r"#define (GUEST_\w+) (0x[0-9A-Fa-f]+)", text)}
-    return {"mask": found["GUEST_SPACE"] - 1, "reach": found["GUEST_REACH"], "arena": found["GUEST_ARENA_SIZE"]}
+def layout_constants(addresses: Path) -> dict[str, int]:
+    """Read the memory layout from the headers that the port's code uses."""
+    text = (Path(__file__).resolve().parent.parent / "include/guest_layout.h").read_text() + addresses.read_text()
+    found = {name: int(value, 16) for name, value in re.findall(r"#define (\w+) (0x[0-9A-Fa-f]+)", text)}
+    return {"mask": found["GUEST_SPACE"] - 1, "reach": found["GUEST_REACH"], "arena": found["GUEST_ARENA_SIZE"],
+            "fixed_start": found["FIXED_START"], "fixed_end": found["FIXED_END"]}
 
 
 def read_uleb(data: bytes, at: int) -> tuple[int, int]:
@@ -84,6 +87,9 @@ class Segment:
     data: bytearray
     offset: int  # where the payload starts in the data section, for relocations
     name: str = ""
+
+    def is_guest(self) -> bool:
+        return self.name == GUEST_SEGMENT or self.name.startswith(FIXED_PREFIX)
 
 
 @dataclass
@@ -172,7 +178,7 @@ def swap_pointers(relocations: bytes, segments: list[Segment]) -> int:
         while offset >= ordered[current].offset + len(ordered[current].data):
             current += 1
         segment = ordered[current]
-        if not segment.name.startswith(GUEST_PREFIX):
+        if not segment.is_guest():
             continue
         if kind not in (R_WASM_TABLE_INDEX_I32, R_WASM_MEMORY_ADDR_I32):
             raise PostlinkError(f"unsupported relocation {kind} in {segment.name}")
@@ -191,6 +197,17 @@ def without_zero_runs(address: int, data: bytes) -> list[tuple[int, bytes]]:
     if at < len(data):
         pieces.append((address + at, data[at:]))
     return pieces
+
+
+def without_segment_names(names: bytes) -> bytes:
+    """Keep only the names of functions, which profilers and error messages show."""
+    kept, at = [], 0
+    while at < len(names):
+        size, start = read_uleb(names, at + 1)
+        if names[at] == 1:
+            kept.append(names[at : start + size])
+        at = start + size
+    return b"".join(kept)
 
 
 def heap_base(module: Module) -> int:
@@ -214,9 +231,8 @@ def heap_base(module: Module) -> int:
     return value
 
 
-def postlink(image: bytes) -> tuple[bytes, dict[str, int]]:
+def postlink(image: bytes, layout: dict[str, int]) -> tuple[bytes, dict[str, int]]:
     module = Module.parse(image)
-    layout = layout_constants()
     data, linking = module.body(11), module.body(0, "linking")
     if linking is None:
         raise PostlinkError("link with --emit-relocs")
@@ -226,17 +242,21 @@ def postlink(image: bytes) -> tuple[bytes, dict[str, int]]:
     swapped = swap_pointers(relocations, segments) if relocations else 0
 
     pieces: list[tuple[int, bytes]] = []
-    guest_end = 0
+    guest = bytearray(layout["fixed_end"])
     for segment in segments:
-        size = len(segment.data)
-        if segment.name.startswith(GUEST_PREFIX):
-            guest_end = max(guest_end, segment.address + size)
-            address = (segment.address ^ layout["mask"]) + layout["reach"] + 1 - size
-            pieces += without_zero_runs(address, bytes(segment.data[::-1]))
-        else:
+        if not segment.is_guest():
             pieces += without_zero_runs(segment.address, bytes(segment.data))
+            continue
+        address, size = segment.address, len(segment.data)
+        if segment.name.startswith(FIXED_PREFIX):
+            address = int(segment.name.removeprefix(FIXED_PREFIX), 16)
+        elif address + size > layout["fixed_start"]:
+            raise PostlinkError(f"{address + size - layout['fixed_start']:,} bytes too much data for the space before "
+                                "the game's variables")
+        guest[address : address + size] = segment.data
+    pieces += without_zero_runs(layout["mask"] + layout["reach"] + 1 - len(guest), bytes(guest[::-1]))
     host_end = heap_base(module)
-    free = layout["mask"] - (guest_end + 31 & ~31) - layout["arena"] + layout["reach"] - host_end
+    free = layout["mask"] - (layout["fixed_end"] + 31 & ~31) - layout["arena"] + layout["reach"] - host_end
     if free < 0:
         raise PostlinkError(f"static data and the game's heaps are {-free:,} bytes too large for the memory")
     pieces.sort()
@@ -248,6 +268,8 @@ def postlink(image: bytes) -> tuple[bytes, dict[str, int]]:
     for kind, name, body in module.sections:
         if kind == 0 and (name == "linking" or name.startswith("reloc.")):
             continue
+        if kind == 0 and name == "name":
+            body = without_segment_names(body)
         if kind == 12:
             body = uleb(len(pieces))
         kept.append((kind, name, encoded if kind == 11 else body))
@@ -261,9 +283,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("input", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("addresses", type=Path, help="guest_addresses.h from port/tools/addresses.py")
     arguments = parser.parse_args()
     try:
-        image, summary = postlink(arguments.input.read_bytes())
+        image, summary = postlink(arguments.input.read_bytes(), layout_constants(arguments.addresses))
     except PostlinkError as error:
         sys.exit(f"{arguments.input}: {error}")
     arguments.output.write_bytes(image)

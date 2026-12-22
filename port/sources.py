@@ -64,7 +64,7 @@ LOOSE_CALLS = """
 # Extra compiler flags by file or folder.
 UNIT_FLAGS = {
     "src/Musyx/snd_synthapi.c": "-Wno-error=return-type",
-    "src/Musyx": "-include port/include/musyx_port.h -Ibuild/port/generated",
+    "src/Musyx": "-include port/include/musyx_port.h",
     # These definitions lack their parameters. port/src/guest has complete ones.
     "src/Dolphin/card/CARDOpen.c": "-D__CARDIsOpened=unused_CARDIsOpened",
     "src/Dolphin/MSL_C/PPC_EABI/math_ppc.c": "-Dexp2=unused_exp2 -Dsqrtf=unused_sqrtf",

@@ -33,7 +33,7 @@ GUEST_FLAGS = """
     -fno-delete-null-pointer-checks -Wno-everything -Werror=implicit-function-declaration
     -Werror=return-type
     -DNDEBUG=1 -DVERNUM=0 -DVERSION=0 -DNONMATCHING=0 -D__wasm__=1
-    -include port/include/prefix.h -Iport/include -Iinclude -Iinclude/stl -Isrc/static
+    -include port/include/prefix.h -Iport/include -Ibuild/port/generated -Iinclude -Iinclude/stl -Isrc/static
 """.split()
 GUEST_LAYOUT = "E-m:e-p:32:32-p10:8:8-p20:8:8-i64:64-n32:64-S128-ni:1:10:20"
 HOST_FLAGS = """
@@ -49,6 +49,10 @@ GAME_LINK_FLAGS = "--emit-relocs -z stack-size=262144 --initial-memory=67174400 
 # their callers in other files and optimizes again. A higher limit adds more size than speed.
 OPTIMIZE_FLAGS = ("--lto-O2 -mllvm -import-instr-limit=30 --thinlto-jobs=all "
                   f"--thinlto-cache-dir={OUT}/cache --thinlto-cache-policy=cache_size_bytes=500m")
+
+# Where the console kept the game's variables: for the compiler pass and for the port's own code.
+ADDRESSES = [str(OUT / "generated/addresses.txt"), str(OUT / "generated/guest_addresses.h")]
+MUSYX_TABLES = str(OUT / "generated/musyx_tables.inc")
 
 # Lets port/src/guest define its own version of any function in the unit.
 REPLACE = "-guest-replaceable"
@@ -88,8 +92,8 @@ class Build:
             "guest",
             f"{tools['clang']} {' '.join(GUEST_FLAGS)} $flags -MMD -MF $out.d -MT $out -emit-llvm -c $in -o $out.bc && "
             f"{tools['opt']} -mtriple=wasm32-unknown-unknown -data-layout={GUEST_LAYOUT} "
-            f"-load-pass-plugin={self.plugin} -guest-loose-call={','.join(LOOSE_CALLS)} -guest-module=$module "
-            f"-guest-signatures=$out.types $passflags '-passes=default<O2>' -module-summary -module-hash $out.bc -o $out",
+            f"-load-pass-plugin={self.plugin} -guest-loose-call={','.join(LOOSE_CALLS)} "
+            f"-guest-addresses={ADDRESSES[0]} -guest-signatures=$out.types $passflags '-passes=default<O2>' -module-summary -module-hash $out.bc -o $out",
             "GUEST $in", depfile="$out.d", deps="gcc",
         )
         # The linker would connect these names to the game's own functions, which take guest
@@ -104,15 +108,15 @@ class Build:
                rspfile="$out.rsp", rspfile_content="$in", pool="link")
         n.rule("check", f"{sys.executable} port/tools/check_calls.py $out.rsp {OUT}/obj $out", "CHECK $out",
                rspfile="$out.rsp", rspfile_content="$in")
-        n.rule("postlink", f"{sys.executable} port/tools/postlink.py $in $out", "POSTLINK $out")
+        n.rule("postlink", f"{sys.executable} port/tools/postlink.py $in $out {ADDRESSES[1]}", "POSTLINK $out")
         n.rule("generate", f"{sys.executable} $script $out", "GENERATE $out")
         n.rule("copy", "cp $in $out", "COPY $out")
         n.build(self.plugin, "plugin", "port/pass/GuestMemory.cpp", implicit=["port/include/guest_layout.h"])
 
-    def guest(self, source: str, module: str = "main", flags: str = "", passflags: str = "") -> str:
+    def guest(self, source: str, flags: str = "", passflags: str = "") -> str:
         target = str(OUT / "obj" / Path(source).with_suffix(".o"))
-        self.ninja.build(target, "guest", source, implicit=[self.plugin], order_only=[str(OUT / "generated/musyx_tables.inc")],
-                         variables={"module": module, "flags": flags, "passflags": passflags})
+        self.ninja.build(target, "guest", source, implicit=[self.plugin, ADDRESSES[0]], order_only=[ADDRESSES[1], MUSYX_TABLES],
+                         variables={"flags": flags, "passflags": passflags})
         self.guests.add(target)
         return target
 
@@ -126,7 +130,7 @@ class Build:
         self.ninja.build(checked, "check", [o for o in objects if o in self.guests], implicit=["port/tools/check_calls.py"])
         self.ninja.build(raw, "link", objects, implicit=[checked],
                          variables={"flags": f"{GAME_LINK_FLAGS} {OPTIMIZE_FLAGS} {flags}"})
-        self.ninja.build(final, "postlink", raw, implicit=["port/tools/postlink.py", "port/include/guest_layout.h"])
+        self.ninja.build(final, "postlink", raw, implicit=["port/tools/postlink.py", "port/include/guest_layout.h", ADDRESSES[1]])
         return final
 
     def unpacker(self) -> str:
@@ -157,13 +161,23 @@ def game_objects(build: Build) -> list[str]:
         # Each module on disc had its own entry and exit functions.
         names = "" if module == "main" else f"-D_prolog={module}_prolog -D_epilog={module}_epilog "
         for folder in folders:
-            objects += [build.guest(s, module, names + flags(s), REPLACE if s in REPLACEABLE else "")
+            objects += [build.guest(s, names + flags(s), REPLACE if s in REPLACEABLE else "")
                         for s in sources(folder) if s not in EXCLUDED]
     # The port replaces the library functions that touch hardware or use PowerPC vectors.
-    objects += [build.guest(s, "main", flags(s), REPLACE) for s in GUEST_LIBRARIES]
-    objects += [build.guest(s) for s in sources("port/src/guest")]
+    objects += [build.guest(s, flags(s), REPLACE) for s in GUEST_LIBRARIES]
+    objects += [build.guest(s, passflags=included_unit(s)) for s in sources("port/src/guest")]
     objects += [build.host(s) for s in sources("port/src/host")]
     return objects
+
+
+def included_unit(source: str) -> str:
+    """Two of the port's files contain an original file, to add to its private functions."""
+    found = re.search(r"^#include <(\w+\.c)>", (ROOT / source).read_text(), re.M)
+    return f"-guest-unit=src/static/{found[1]}" if found else ""
+
+
+def symbol_tables() -> list[str]:
+    return sorted(str(p.relative_to(ROOT)) for p in (ROOT / "config/GYQE01").rglob("s*.txt"))
 
 
 def exports(names: list[str]) -> str:
@@ -184,15 +198,16 @@ def main() -> None:
         ninja.variable("ninja_required_version", "1.8")
         build = Build(ninja)
         build.rules()
-        ninja.build(str(OUT / "generated/musyx_tables.inc"), "generate", implicit=["tools/musyx_tables.py"],
-                    variables={"script": "tools/musyx_tables.py"})
+        for outputs, script, inputs in ((MUSYX_TABLES, "tools/musyx_tables.py", []),
+                                        (ADDRESSES, "port/tools/addresses.py", symbol_tables())):
+            ninja.build(outputs, "generate", implicit=[script, *inputs], variables={"script": script})
         objects = game_objects(build)
         unpacker = build.unpacker()
         ninja.build("web", "phony", build.page([build.wasm("game", objects, exports(EXPORTS)), unpacker]))
         # The tests use the whole game, so they are linked with it.
         tests = sources("port/tests")
         names = [name for test in tests for name in re.findall(r"^void (\w+)\(", (ROOT / test).read_text(), re.M)]
-        test_module = build.wasm("tests", objects + [build.guest(test, "test") for test in tests], exports(EXPORTS + names))
+        test_module = build.wasm("tests", objects + [build.guest(test) for test in tests], exports(EXPORTS + names))
         ninja.build("tests", "phony", [test_module, unpacker])
         ninja.default("web")
     command = ["ninja", "-f", str(OUT / "build.ninja"), f"-j{arguments.jobs}"]
