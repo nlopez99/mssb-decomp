@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Build the WebAssembly port. Output goes to build/port.
 
-    python3 port/build.py            # optimized game module and web page
-    python3 port/build.py tests      # also build the test modules
+    python3 port/build.py            # the game and its page, in build/port/web
+    python3 port/build.py tests      # what the tests in port/tests need
 
 Needs LLVM 18 (clang, opt, llc, wasm-ld and its development headers) and ninja.
 Set LLVM_BIN if they are not in /usr/lib/llvm-18/bin or on PATH. See port/README.md.
@@ -41,10 +41,9 @@ HOST_FLAGS = """
     -mbulk-memory -mnontrapping-fptoint -msign-ext -msimd128 -Wall -Wextra -Werror
     -Iport/include
 """.split()
-LINK_FLAGS = """
-    --no-entry --emit-relocs --error-limit=0 --stack-first -z stack-size=262144
-    --initial-memory=67174400 --max-memory=67174400 --fatal-warnings --export=__heap_base
-""".split()
+LINK_FLAGS = "--no-entry --error-limit=0 --stack-first --fatal-warnings --export=__heap_base".split()
+# The console's 24 MB, its 16 MB of auxiliary memory and the port's own buffers.
+GAME_LINK_FLAGS = "--emit-relocs -z stack-size=262144 --initial-memory=67174400 --max-memory=67174400"
 
 # Lets port/src/guest define its own version of any function in the unit.
 REPLACE = "-guest-replaceable"
@@ -113,9 +112,24 @@ class Build:
 
     def wasm(self, name: str, objects: list[str], flags: str = "") -> str:
         raw, final = str(OUT / f"{name}.raw.wasm"), str(OUT / f"{name}.wasm")
-        self.ninja.build(raw, "link", objects, variables={"flags": flags})
+        self.ninja.build(raw, "link", objects, variables={"flags": f"{GAME_LINK_FLAGS} {flags}"})
         self.ninja.build(final, "postlink", raw, implicit=["port/tools/postlink.py", "port/include/guest_layout.h"])
         return final
+
+
+    def unpacker(self) -> str:
+        target = str(OUT / "unpack.wasm")
+        self.ninja.build(target, "link", self.host("port/src/disc/unpack.c"), variables={"flags": "-z stack-size=4096"})
+        return target
+
+    def page(self, modules: list[str]) -> list[str]:
+        """Everything a web server has to offer, in one folder."""
+        files = [p.relative_to(ROOT) for p in sorted((ROOT / "port/web").rglob("*")) if p.is_file()]
+        pairs = [(str(f), OUT / "web" / f.relative_to("port/web")) for f in files]
+        pairs += [(module, OUT / "web" / Path(module).name) for module in modules]
+        for source, target in pairs:
+            self.ninja.build(str(target), "copy", source)
+        return [str(target) for _, target in pairs]
 
 
 def sources(folder: str) -> list[str]:
@@ -146,7 +160,7 @@ def exports(names: list[str]) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("targets", nargs="*", default=["game"], help="game (default) or tests")
+    parser.add_argument("targets", nargs="*", default=["web"], help="web (default) or tests")
     parser.add_argument("-j", "--jobs", type=int, default=os.cpu_count())
     parser.add_argument("-k", "--keep-going", action="store_true")
     arguments = parser.parse_args()
@@ -161,13 +175,14 @@ def main() -> None:
         ninja.build(str(OUT / "generated/musyx_tables.inc"), "generate", implicit=["tools/musyx_tables.py"],
                     variables={"script": "tools/musyx_tables.py"})
         objects = game_objects(build)
-        ninja.build("game", "phony", build.wasm("game", objects, exports(EXPORTS)))
+        unpacker = build.unpacker()
+        ninja.build("web", "phony", build.page([build.wasm("game", objects, exports(EXPORTS)), unpacker]))
         # The tests use the whole game, so they are linked with it.
         tests = sources("port/tests")
         names = [name for test in tests for name in re.findall(r"^void ((?:test|scene)_\w+)", (ROOT / test).read_text(), re.M)]
-        ninja.build("tests", "phony", build.wasm("tests", objects + [build.guest(test, "test") for test in tests],
-                                                 exports(EXPORTS + names)))
-        ninja.default("game")
+        test_module = build.wasm("tests", objects + [build.guest(test, "test") for test in tests], exports(EXPORTS + names))
+        ninja.build("tests", "phony", [test_module, unpacker])
+        ninja.default("web")
     command = ["ninja", "-f", str(OUT / "build.ninja"), f"-j{arguments.jobs}"]
     sys.exit(subprocess.run(command + (["-k0"] if arguments.keep_going else []) + arguments.targets).returncode)
 
