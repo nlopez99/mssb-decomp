@@ -117,6 +117,40 @@ void test_static_data(void) {
     CHECK(table[hide(2)][hide(1)] == 6 && (&table[0][0])[hide(5)] == 6);
 }
 
+// ---- Variables that the game forgets to set ----
+
+static u32 unset(u32 choice) {
+    u32 value;
+    switch (choice) {
+    case 1:
+        value = 5;
+        break;
+    case 2:
+        value = 9;
+        break;
+    }
+    return value;
+}
+
+static u32 unset_in_loop(u32 rounds) {
+    u32 i, sum = 0;
+    for (i = 0; i < rounds; i++) {
+        struct {
+            u32 last, unused;
+        } kept;
+        if (i % 4 == 1) {
+            kept.last = i;
+        }
+        sum += kept.last;
+    }
+    return sum;
+}
+
+void test_unset_variables(void) {
+    CHECK(unset(hide(1)) == 5 && unset(hide(2)) == 9 && unset(hide(3)) == 0);
+    CHECK(unset_in_loop(hide(8)) == 0 + 1 + 1 + 1 + 1 + 5 + 5 + 5);
+}
+
 // ---- The console's addresses, see port/tools/addresses.py ----
 
 extern u8 lbl_800FE5D4[];
