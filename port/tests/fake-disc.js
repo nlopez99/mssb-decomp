@@ -2,158 +2,15 @@
 // looks, but nothing from the real game: pictures are plain tiles, sounds are silent and most
 // other files are empty. It is enough for the program to start, load and draw.
 
+import { Data, align, bundle, join, pack } from './fake-data.js';
+import { matchFiles } from './fake-match.js';
+import { I4, glyphs, sprites, textureFile, tiles } from './fake-pictures.js';
+
 const ALIGNMENT = 0x800;
-
-// Big-endian data of a known size.
-export class Data {
-  constructor(size) {
-    this.bytes = new Uint8Array(size);
-    this.view = new DataView(this.bytes.buffer);
-  }
-  put(method, size, at, values) {
-    values.forEach((value, i) => { this.view[method](at + i * size, value); });
-    return this;
-  }
-  u8(at, ...values) { return this.put('setUint8', 1, at, values); }
-  u16(at, ...values) { return this.put('setUint16', 2, at, values); }
-  u32(at, ...values) { return this.put('setUint32', 4, at, values); }
-  f32(at, ...values) { return this.put('setFloat32', 4, at, values); }
-  set(at, bytes) { this.bytes.set(bytes, at); return this; }
-}
-
-const align = (value, to) => Math.ceil(value / to) * to;
-
-export function join(...parts) {
-  const joined = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
-  let at = 0;
-  for (const part of parts) {
-    joined.set(part, at);
-    at += part.length;
-  }
-  return joined;
-}
 
 const text = (string) => Uint8Array.from(string, (c) => c.charCodeAt(0));
 
-// The game's compression, as unpacked by port/src/host/unpack.h.
-export function pack(data, constants) {
-  const countBits = constants >> 8 & 31, backBits = constants & 31;
-  const longest = (1 << countBits) + 1, farthest = 1 << backBits;
-  const words = [];
-  let word = 0, used = 0;
-  const write = (value, bits) => {
-    const free = 32 - used;
-    if (bits <= free) {
-      word = (word | value << used) >>> 0;
-      used += bits;
-    } else { // the high bits come first, at the top of this word
-      const rest = bits - free;
-      if (free) {
-        word = (word | (value >>> rest) << used) >>> 0;
-      }
-      words.push(word);
-      word = value & (2 ** rest - 1);
-      used = rest;
-    }
-  };
-  const seen = new Map();
-  for (let at = 0; at < data.length;) {
-    const key = data[at] << 16 | data[at + 1] << 8 | data[at + 2];
-    const from = seen.get(key);
-    let count = 0;
-    if (from !== undefined && at - from <= farthest) {
-      while (count < longest && at + count < data.length && data[from + count] === data[at + count]) {
-        count++;
-      }
-    }
-    if (count >= 3) {
-      write(0, 1);
-      write(at - from - 1, backBits);
-      write(count - 2, countBits);
-    } else {
-      count = 1;
-      write(1, 1);
-      write(data[at], 8);
-    }
-    for (; count; count--, at++) {
-      if (at + 2 < data.length) {
-        seen.set(data[at] << 16 | data[at + 1] << 8 | data[at + 2], at);
-      }
-    }
-  }
-  words.push(word);
-  return new Data(words.length * 4).u32(0, ...words).bytes;
-}
-
-// ---- Pictures ----
-
-// A tile with a frame, 16-bit color, in blocks of 4 by 4 pixels.
-function tile(width, height, color) {
-  const image = new Data(align(width, 4) * align(height, 4) * 2);
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const frame = x < 2 || y < 2 || x >= width - 2 || y >= height - 2;
-      const block = (y >> 2) * Math.ceil(width / 4) + (x >> 2);
-      image.u16(block * 32 + (y & 3) * 8 + (x & 3) * 2, frame ? 0xFFFF : color);
-    }
-  }
-  return image.bytes;
-}
-
-// White boxes instead of letters: 4 bits per pixel, in blocks of 8 by 8.
-export function glyphs(width, height, wide, high) {
-  const image = new Data(align(width, 8) * align(height, 8) / 2);
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const [u, v] = [x % wide, y % high];
-      const ink = u >= 3 && v >= 3 && u < wide - 3 && v < high - 3 ? 15 : 0;
-      const at = ((y >> 3) * Math.ceil(width / 8) + (x >> 3)) * 32 + (y & 7) * 4 + (x >> 1 & 3);
-      image.bytes[at] |= x & 1 ? ink : ink << 4;
-    }
-  }
-  return image.bytes;
-}
-
-const RGB5A3 = 5, I4 = 0;
-
-// A file of pictures, see convertTextureHeader and getTexImage in the game. Each entry is
-// { width, height, format, bytes }.
-export function textureFile(images) {
-  const headerSize = align(images.length + 1, 1) * 0x20 + 0x20;
-  const header = new Data(headerSize).u16(0, images.length);
-  const parts = [header.bytes];
-  let at = headerSize;
-  images.forEach(({ width, height, format, bytes }, i) => {
-    const entry = i * 0x20;
-    header.u32(entry + 4, at).u16(entry + 0xC, height, width).u8(entry + 0x12, 1, 1).u8(entry + 0x1B, format);
-    const padded = new Uint8Array(align(bytes.length, 32));
-    padded.set(bytes);
-    parts.push(padded);
-    at += padded.length;
-  });
-  return join(...parts);
-}
-
-export const tiles = (count, width = 32, height = 32) => Array.from({ length: count }, (_, i) => ({
-  width, height, format: RGB5A3, bytes: tile(width, height, 0x8000 | (i * 0x2F1B + 0x1DE7) & 0x7FFF),
-}));
-
 // ---- Other files ----
-
-// Several files behind a list of their positions.
-export function bundle(...files) {
-  const parts = [new Data(align(files.length * 4, 32))];
-  let at = parts[0].bytes.length;
-  files.forEach((file, i) => {
-    parts[0].u32(i * 4, at);
-    at += align(file.length, 32);
-  });
-  return join(parts[0].bytes, ...files.map((file) => {
-    const padded = new Uint8Array(align(file.length, 32));
-    padded.set(file);
-    return padded;
-  }));
-}
 
 // The game's font: tables that turn letters into places on the sheet, see FontHeader.
 function font() {
@@ -168,49 +25,18 @@ function font() {
   return data.bytes;
 }
 
-// Animated sprites, see fn_8000C194 and fn_8000BA3C. Each of the `tracks` animations moves one
-// picture a little, for two seconds, and starts again. (The title waits until an animation is in
-// frame 100.) `parents` are the animations that only say where others are: { number: layers }.
-function sprites(tracks, images, parents) {
-  const LENGTH = 120, KEY = 0x50, LAYER = 4 + 2 * KEY, WIDTH = 640, HEIGHT = 480;
-  const list = 0x10, layersOf = (track) => parents[track] ?? 1;
-  let end = list + 8 + tracks * 4;
-  const starts = Array.from({ length: tracks }, (_, track) => {
-    const start = end;
-    end += 8 + 4 * (1 + layersOf(track));
-    return start;
-  });
-  const keys = end, places = Math.max(images, 48), layers = keys + 16;
-  const data = new Data(layers + places * LAYER);
-  data.u16(0, WIDTH, HEIGHT).u8(5, KEY / 4).u16(6, 1).u32(8, list);
-  data.u32(list, tracks);
-  starts.forEach((start, track) => {
-    const count = 1 + layersOf(track);
-    data.u32(list + 8 + track * 4, start - list);
-    data.u32(start, (count | (parents[track] ? 0x80000000 : 0)) >>> 0, 0, keys - start);
-    for (let layer = 1; layer < count; layer++) {
-      data.u32(start + 8 + layer * 4, layers + (track + layer - 1) % places * LAYER - start);
-    }
-  });
-  data.u16(keys, 1, 0, LENGTH, 0, 0);
-  for (let place = 0; place < places; place++) {
-    const layer = layers + place * LAYER;
-    data.u16(layer, 2, KEY);
-    for (const [key, frame, x] of [[layer + 4, 0, 0], [layer + 4 + KEY, LENGTH, 16]]) {
-      data.u16(key, 1, frame).u8(key + 4, 4).u16(key + 6, place % images).u16(key + 0xC, 1024, 1024);
-      data.u16(key + 0x14, 40 + place % 8 * 70 + x, 40 + (place >> 3) * 60).u32(key + 0x1C, 0xFFFFFFFF);
+// What a screen of the game typically loads: pictures, animations, and more pictures. The size is
+// given, so this takes the largest version that fits.
+function screen(size, parents = {}) {
+  const least = Math.max(8, ...Object.keys(parents).map((track) => Number(track) + 1));
+  for (const [images, tracks, more] of [[32, 700, 16], [16, 700, 16], [8, 700, 8], [8, 350, 8], [8, 100, 0], [4, 30, 0], [1, 1, 0]]) {
+    const others = more ? Array.from({ length: 14 }, () => textureFile(tiles(8, more, more))) : [];
+    const file = bundle(textureFile(tiles(images)), sprites(Math.max(tracks, least), images, parents), ...others);
+    if (file.length <= size) {
+      return file;
     }
   }
-  return data.bytes;
-}
-
-// What a screen of the game typically loads: pictures, animations, and more pictures.
-function screen(size, parents = {}) {
-  const images = Math.max(1, Math.min(32, Math.floor(size / 0x2000)));
-  const tracks = Math.max(8, Math.min(700, Math.floor(size / 0x80)), ...Object.keys(parents).map((track) => Number(track) + 1));
-  const more = size > 0x10000 ? Array.from({ length: 14 }, () => textureFile(tiles(8, 16, 16))) : [];
-  const file = bundle(textureFile(tiles(images)), sprites(tracks, images, parents), ...more);
-  return file.length <= size ? file : new Uint8Array(0);
+  return new Uint8Array(0);
 }
 
 // A file of sounds with groups of every number, but without any sounds in them. See sndPushGroup.
@@ -391,12 +217,13 @@ function fileTable(files) {
 }
 
 // `tables` are the entries [constants, flag and size, offset, packed size] of the game's own
-// lists of files, `music` the names and sizes of the files next to the archives, and `sprites`
-// says which animations place others. See tables.mjs.
-export function makeDisc({ tables, music = [], sprites = {} }) {
+// lists of files, `music` the names and sizes of the files next to the archives, `sprites` says
+// which animations place others, and `match` where the files of a match are. See tables.mjs.
+export function makeDisc({ tables, music = [], sprites = {}, match = {} }) {
   const parts = []; // { offset, bytes() }
   const PROGRAMS = 0x100000, DATA = 0x300000, DATA_SIZE = 0x1AE00000;
   const { programs, data } = contents(), silence = sounds();
+  Object.assign(data, matchFiles(match));
   const add = (base, own) => {
     for (const [constants, size, offset, packedSize] of tables) {
       const packed = size >>> 30 !== 0, length = size & 0xFFFFFFF;
@@ -409,13 +236,15 @@ export function makeDisc({ tables, music = [], sprites = {} }) {
         offset: base + offset, length: align(packedSize, 32), own: own[offset] !== undefined || isSounds(offset),
         empty: !packed && !own[offset] && !isSounds(offset),
         make() {
-          const bytes = new Uint8Array(Math.max(length, own[offset]?.length ?? 0));
-          const content = own[offset] ?? (isSounds(offset) ? silence : packed ? screen(length, sprites[offset]) : new Uint8Array(0));
+          const made = typeof own[offset] === 'function' ? own[offset](length) : own[offset];
+          const content = made ?? (isSounds(offset) ? silence : packed ? screen(length, sprites[offset]) : new Uint8Array(0));
           if (content.length > (packed ? length : packedSize)) {
             throw new Error(`the made-up file at ${offset.toString(16)} is ${content.length - length} bytes too large`);
           }
+          const bytes = new Uint8Array(Math.max(length, content.length));
           bytes.set(content);
-          return packed ? pack(bytes, constants) : bytes;
+          const stored = packed ? pack(bytes, constants) : bytes;
+          return stored.length <= align(packedSize, 32) || made ? stored : pack(new Uint8Array(length), constants);
         },
       });
     }

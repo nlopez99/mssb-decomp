@@ -361,7 +361,7 @@ static void upload(u32 id, u32 image, u32 levels, const Source *palette, u32 pal
 typedef struct Copy {
     guest address;
     u32 bytes, clock;
-    u32 texture, width, height, kind;
+    u32 texture, width, height; // in pixels of the page's picture
     u32 converted, converted_key, converted_clock; // the same with a palette
     u32 used, made; // the last frames that did so
 } Copy;
@@ -374,30 +374,54 @@ static Copy copies[32];
 // How the page makes a copy.
 enum { COPY_COLOR, COPY_INTENSITY, COPY_RED, COPY_ALPHA, COPY_GREEN, COPY_BLUE, COPY_ONCE = 1 << 8 };
 
+// What the game last copied to an address.
 static Copy *find_copy(guest address) {
+    Copy *newest = NULL;
     for (u32 i = 0; i < ARRAY_COUNT(copies); i++) {
-        if (copies[i].texture && copies[i].address == address) {
-            return &copies[i];
+        if (copies[i].texture && copies[i].address == address && (!newest || copies[i].clock > newest->clock)) {
+            newest = &copies[i];
+        }
+    }
+    return newest;
+}
+
+// The game copies to the same address in several sizes, even in one frame, and the scale of the
+// picture can change. Each size has its own texture: the page makes textures at once, but the
+// copies only when it draws the whole frame.
+static Copy *find_copy_of_size(guest address, u32 width, u32 height) {
+    for (u32 i = 0; i < ARRAY_COUNT(copies); i++) {
+        Copy *copy = &copies[i];
+        if (copy->texture && copy->address == address && copy->width == width && copy->height == height) {
+            return copy;
         }
     }
     return NULL;
 }
 
+static void drop_copy(Copy *copy) {
+    delete_later(copy->texture);
+    if (copy->converted) {
+        delete_later(copy->converted);
+    }
+    *copy = (Copy){ 0 };
+}
+
+// Also drops the copies that are of no use, because the game wrote something else over them.
 static Copy *new_copy(void) {
-    Copy *oldest = &copies[0];
+    Copy *oldest = NULL;
     for (u32 i = 0; i < ARRAY_COUNT(copies); i++) {
-        if (!copies[i].texture) {
-            return &copies[i];
+        Copy *copy = &copies[i];
+        if (copy->texture && gpu.frame - copy->made >= REGULAR && last_written(copy->address, copy->bytes) > copy->clock) {
+            drop_copy(copy);
         }
-        if (copies[i].used < oldest->used) {
-            oldest = &copies[i];
+        // Or a free one, if there is any.
+        if (!oldest || (oldest->texture && (!copy->texture || copy->used < oldest->used))) {
+            oldest = copy;
         }
     }
-    delete_later(oldest->texture);
-    if (oldest->converted) {
-        delete_later(oldest->converted);
+    if (oldest->texture) {
+        drop_copy(oldest);
     }
-    *oldest = (Copy){ 0 };
     return oldest;
 }
 
@@ -414,7 +438,9 @@ void texture_copy_frame(void) {
     u32 width = bits(gpu.bp[0x4A], 0, 10) + 1, height = bits(gpu.bp[0x4A], 10, 10) + 1;
     s32 box[4] = { scaled(x), scaled(y), scaled(x + width) - scaled(x), scaled(y + height) - scaled(y) };
     guest address = (gpu.bp[0x4B] & 0x1FFFFF) << 5 & GUEST_MASK;
-    Copy *copy = control & 1 << 14 ? NULL : find_copy(address);
+    BOOL32 half = control >> 9 & 1;
+    u32 to_width = scaled(half ? width / 2 : width), to_height = scaled(half ? height / 2 : height);
+    Copy *copy = control & 1 << 14 ? NULL : find_copy_of_size(address, to_width, to_height);
     BOOL32 regular = copy && gpu.frame - copy->made < REGULAR;
     if (gpu.skip) {
         gpu.missed_copy |= !(control & 1 << 14) && !regular;
@@ -429,23 +455,18 @@ void texture_copy_frame(void) {
         static const u8 kinds[16] = { [0] = COPY_RED, [1] = COPY_RED, [2] = COPY_RED, [3] = COPY_RED, [7] = COPY_ALPHA,
                                       [8] = COPY_RED, [9] = COPY_GREEN, [10] = COPY_BLUE };
         u32 format = (control >> 3 & 1) << 3 | (control >> 4 & 7);
-        BOOL32 half = control >> 9 & 1;
-        u32 to_width = half ? width / 2 : width, to_height = half ? height / 2 : height;
         u32 kind = control & 1 << 15 && format < 4 ? COPY_INTENSITY : kinds[format];
         // Bytes per row of tiles times rows of tiles.
-        u32 bytes = (gpu.bp[0x4D] & 0x3FF) * 32 * ((to_height + formats[format].height - 1) / max_u32(formats[format].height, 1));
+        u32 rows = half ? height / 2 : height;
+        u32 bytes = (gpu.bp[0x4D] & 0x3FF) * 32 * ((rows + formats[format].height - 1) / max_u32(formats[format].height, 1));
         if (!copy) {
             copy = new_copy();
             copy->address = address;
             copy->texture = new_texture();
-            copy->width = 0;
+            copy->width = to_width;
+            copy->height = to_height;
+            gl_copy_texture(copy->texture, to_width, to_height);
         }
-        if (copy->width != to_width || copy->height != to_height) {
-            gl_copy_texture(copy->texture, scaled(to_width), scaled(to_height));
-        }
-        copy->width = to_width;
-        copy->height = to_height;
-        copy->kind = kind;
         copy->bytes = bytes;
         port_written(address, bytes);
         copy->clock = write_clock;
@@ -456,8 +477,8 @@ void texture_copy_frame(void) {
         for (u32 i = 0; i < 4; i++) {
             op[2 + i] = box[i];
         }
-        op[6] = scaled(to_width);
-        op[7] = scaled(to_height);
+        op[6] = to_width;
+        op[7] = to_height;
     }
     if (control & 1 << 11) {
         s32 *op = (s32 *)record_op(OP_CLEAR, 7);
@@ -482,8 +503,8 @@ static u32 convert_copy(Copy *copy, u32 format, const Source *palette, u32 palet
     }
     if (!copy->converted) {
         copy->converted = new_texture();
+        gl_copy_texture(copy->converted, copy->width, copy->height);
     }
-    gl_copy_texture(copy->converted, scaled(copy->width), scaled(copy->height));
     copy->converted_key = key;
     copy->converted_clock = copy->clock;
     u32 count = format == CI4 ? 16 : 256;

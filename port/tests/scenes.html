@@ -8,7 +8,7 @@
 
   // ?scale=2 draws in a higher resolution, ?flat=0 leaves every vertex to the GPU.
   const parameters = new URL(location).searchParams;
-  const scale = Number(parameters.get('scale') ?? 1);
+  let scale = Number(parameters.get('scale') ?? 1);
   const errors = [];
   let messages = [];
   let instance;
@@ -69,6 +69,10 @@
       }
     }
     return { checks, failures, errors: [...errors] };
+  };
+  window.setScale = (value) => {
+    scale = value;
+    renderer.setScale(value);
   };
   // The canvas itself, which is what people see.
   window.picture = () => canvas.toDataURL();

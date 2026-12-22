@@ -9,6 +9,7 @@
 
 #include "Dolphin/OS/OSBootInfo.h"
 
+extern u32 __DVDLongFileNameFlag;
 extern void port_disc_frame(void);
 extern void port_movie_frame(void);
 extern void port_audio_frame(void);
@@ -27,6 +28,7 @@ static void init_memory(u32 discHeader, u32 fileTable, u32 fileTableSize) {
 
     __OSBusClock = BUS_CLOCK;
     __OSCoreClock = CORE_CLOCK;
+    __DVDLongFileNameFlag = TRUE;
     port_copy_in(boot, discHeader, 0x20);
     high -= OSRoundUp32B(fileTableSize);
     port_copy_in(high, fileTable, fileTableSize);

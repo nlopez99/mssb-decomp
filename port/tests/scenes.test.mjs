@@ -14,13 +14,28 @@ test('scenes', { skip: available ? false : 'Playwright is not installed' }, asyn
     await browser.close();
     server.close();
   });
-  await Promise.all(Object.entries(WAYS).map(([way, parameters]) => t.test(way, async (t) => {
+  const open = async (parameters = '') => {
     const page = await browser.newPage();
     const problems = [];
     page.on('pageerror', (error) => problems.push(error.message));
     await page.goto(`${server.url}/port/tests/scenes.html${parameters}`);
     await page.waitForFunction(() => window.ready, null, { timeout: 30000 })
       .catch((error) => assert.fail([...problems, error.message].join('\n')));
+    return page;
+  };
+  // The page changes the resolution while a game runs, to keep up on slow devices.
+  const changes = t.test('copies after a change of the resolution', async () => {
+    const page = await open();
+    for (const scale of [1, 0.5, 2, 1]) {
+      const { failures, errors } = await page.evaluate((scale) => {
+        window.setScale(scale);
+        return window.show('scene_copy');
+      }, scale);
+      assert.deepEqual([...failures, ...errors], [], `scale ${scale}`);
+    }
+  });
+  await Promise.all(Object.entries(WAYS).map(([way, parameters]) => t.test(way, async (t) => {
+    const page = await open(parameters);
     for (const name of await page.evaluate(() => window.scenes)) {
       const skip = EXCEPTIONS[way]?.includes(name);
       await t.test(name.slice(6).replaceAll('_', ' '), { skip }, async () => {
@@ -32,4 +47,5 @@ test('scenes', { skip: available ? false : 'Playwright is not installed' }, asyn
       });
     }
   })));
+  await changes;
 });

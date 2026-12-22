@@ -42,12 +42,23 @@ function readData() {
   return { memory, symbols };
 }
 
+// Where the files of a match are, see fake-match.js: { kind: [entries of the game's list] }.
+function readMatch({ memory, symbols }) {
+  const list = (name, count) => Array.from({ length: count }, (_, i) =>
+    [0, 4, 8, 12].map((at) => memory.readUInt32BE(symbols.get(name) + i * 16 + at)));
+  return {
+    stadiums: list('lbl_800EFBE8', 21), extras: list('lbl_3_data_10ACC', 7), players: list('lbl_800F1D78', 54 * 19),
+    things: list('lbl_800EE910', 2), effects: list('lbl_3_data_11380', 1), moreEffects: list('lbl_3_data_115EC', 1),
+    cameras: list('lbl_3_data_20FDC', 1), pack: list('lbl_800F1D68', 1), packed: list('lbl_800EFD38', 515),
+  };
+}
+
 // Which animations place others, by file of sprites: { offset of the file: { number of the
 // animation: how many layers it needs } }. The game knows such a file by a number while it is
 // loaded. A list of SpaniDesc (32 bytes) ends with type 3. An entry can name another one as its
 // parent, and is only drawn while a certain layer of the parent's animation is.
-function readSprites(sources) {
-  const { memory, symbols } = readData(), numbers = {}, files = {};
+function readSprites(sources, { memory, symbols }) {
+  const numbers = {}, files = {};
   const calls = (pattern) => sources.flatMap((source) => [...source.matchAll(pattern)]);
   for (const [, name] of calls(/fn_80034E20\([^;{]*\W(lbl_\w+)(?:\[[^;]*\])?\);/g)) {
     const at = symbols.get(name);
@@ -85,7 +96,8 @@ function readSprites(sources) {
 }
 
 export function readTables() {
-  const tables = new Map(), music = [], sources = [];
+  const tables = new Map(), music = [], sources = [], data = readData(), match = readMatch(data);
+  const add = (entry) => tables.set(entry.join(), entry);
   for (const name of readdirSync(`${root}src`, { recursive: true })) {
     if (!/\.(c|inc)$/.test(name)) {
       continue;
@@ -93,12 +105,13 @@ export function readTables() {
     const source = readFileSync(`${root}src/${name}`, 'latin1');
     sources.push(source);
     // { constants, flag and unpacked size, offset, packed size }
-    for (const [, ...values] of source.matchAll(/\{\s*(0x0*[0-9A-F]{1,4}|0),\s*(0x[0-9A-F]{8}),\s*(0x[0-9A-F]{1,8}),\s*(0x[0-9A-F]{1,8})\s*\}/gi)) {
-      tables.set(values.join(), values.map(Number));
+    for (const [, ...values] of source.matchAll(/\{\s*(0x0*[0-9A-F]{1,4}|0),\s*(0x[0-9A-F]{8}),\s*(0x[0-9A-F]{1,8}),\s*(0x[0-9A-F]{1,8}),?\s*\}/gi)) {
+      add(values.map(Number));
     }
     for (const [, path, length] of source.matchAll(/\{\s*"([\w/]+\.adp)",\s*(0x[0-9A-F]+)/gi)) {
       music.push([path, Number(length)]);
     }
   }
-  return { tables: [...tables.values()], music, sprites: readSprites(sources) };
+  Object.values(match).flat().forEach(add);
+  return { tables: [...tables.values()], music, sprites: readSprites(sources, data), match };
 }

@@ -67,6 +67,13 @@ static void vertex_format(BOOL normal, BOOL color, BOOL texture) {
     }
 }
 
+static void use_colors(void) {
+    GXSetNumTexGens(0);
+    GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD_NULL, GX_TEXMAP_NULL, GX_COLOR0A0);
+    GXSetTevOp(GX_TEVSTAGE0, GX_PASSCLR);
+    vertex_format(FALSE, TRUE, FALSE);
+}
+
 static void begin(u32 background) {
     Mtx44 projection;
     Mtx identity;
@@ -97,12 +104,9 @@ static void begin(u32 background) {
     GXSetTevDirect(GX_TEVSTAGE1);
     GXSetTevSwapMode(GX_TEVSTAGE0, GX_TEV_SWAP0, GX_TEV_SWAP0);
     GXSetTevSwapMode(GX_TEVSTAGE1, GX_TEV_SWAP0, GX_TEV_SWAP0);
-    GXSetNumTexGens(0);
     GXSetNumChans(1);
     GXSetChanCtrl(GX_COLOR0A0, GX_FALSE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);
-    GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD_NULL, GX_TEXMAP_NULL, GX_COLOR0A0);
-    GXSetTevOp(GX_TEVSTAGE0, GX_PASSCLR);
-    vertex_format(FALSE, TRUE, FALSE);
+    use_colors();
 }
 
 static void end(void) {
@@ -1035,6 +1039,40 @@ void scene_copy(void) {
     expect(220, 184, 0x202020, 0);
     expect(340, 128, 0x808080, 0);
     expect(420, 184, 0xFFFF00, 0);
+}
+
+// The game copies to the same address twice in a frame, first half the size and then all of it.
+void scene_copies_of_two_sizes(void) {
+    GXTexObj texture;
+    begin(0x202020FF);
+    quad(0.0f, 0.0f, 320.0f, 448.0f, 0xFF0000FF);
+    quad(320.0f, 0.0f, 320.0f, 448.0f, 0x00FF00FF);
+    GXSetTexCopySrc(0, 0, 640, 448);
+    GXSetTexCopyDst(320, 224, GX_TF_RGB565, GX_TRUE);
+    GXCopyTex(copied[0], GX_FALSE);
+    GXPixModeSync();
+    GXInvalidateTexAll();
+    GXInitTexObj(&texture, copied[0], 320, 224, GX_TF_RGB565, GX_CLAMP, GX_CLAMP, GX_FALSE);
+    use_texture(&texture, GX_REPLACE);
+    textured_quad(0.0f, 0.0f, 640.0f, 224.0f, ~0);
+
+    use_colors();
+    quad(320.0f, 224.0f, 320.0f, 224.0f, 0x0000FFFF);
+    GXSetTexCopyDst(640, 448, GX_TF_RGB565, GX_FALSE);
+    GXCopyTex(copied[0], GX_FALSE);
+    GXPixModeSync();
+    GXInvalidateTexAll();
+    GXInitTexObj(&texture, copied[0], 640, 448, GX_TF_RGB565, GX_CLAMP, GX_CLAMP, GX_FALSE);
+    use_texture(&texture, GX_REPLACE);
+    textured_quad(0.0f, 224.0f, 160.0f, 224.0f, ~0);
+    end();
+    expect(100, 100, 0xFF0000, 0);
+    expect(500, 100, 0x00FF00, 0);
+    expect(40, 280, 0xFF0000, 0);
+    expect(120, 280, 0x00FF00, 0);
+    expect(120, 400, 0x0000FF, 0);
+    expect(240, 400, 0xFF0000, 0);
+    expect(500, 400, 0x0000FF, 0);
 }
 
 // The page leaves out frames where a device is too slow to draw all of them. What the game draws

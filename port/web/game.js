@@ -8,12 +8,16 @@ import { Renderer } from './renderer.js';
 const PAD_BYTES = 48; // four controllers, see Pad in port/src/host/platform.c
 const PATIENCE = 20; // frames that may lack an effect while its shader is compiled
 
+// Milliseconds since 1970 on the wall clock.
+const localTime = () => Date.now() - new Date().getTimezoneOffset() * 60000;
+
 export class Game {
   // `parts`:
   //   module, unpacker  compiled WebAssembly
   //   file              the disc image, a File or Blob
   //   canvas, scale     where to draw and the size of a console pixel
   //   card              the image of the memory card in slot A, or null
+  //   clock             optional, the time as milliseconds since 1970
   // `on`, functions that the game calls:
   //   sound(samples), rumble(controller, on), cardWritten(), pipeline(key), log(text)
   constructor(parts, on) {
@@ -107,12 +111,12 @@ export class Game {
   }
 
   imports() {
-    const { card } = this.parts;
+    const { card, clock = localTime } = this.parts;
     return {
       log: (at, length) => this.on.log(this.text(at, length).trimEnd()),
       fatal: (at, length) => { throw new Error(this.text(at, length).trimEnd()); },
       restart: (code) => { this.restartCode = code; },
-      clock: () => Date.now() - new Date().getTimezoneOffset() * 60000,
+      clock,
       black: (on) => { this.renderer.black = on !== 0; },
       save_module: (module, from, length) => { this.saved[module] = this.bytes.slice(from, from + length); },
       restore_module: (module, to) => { this.bytes.set(this.saved[module], to); },

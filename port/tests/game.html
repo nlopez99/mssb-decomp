@@ -4,8 +4,10 @@
 <canvas id="screen"></canvas>
 <script type="module">
   // Runs the whole game as fast as possible, but without any of its content. Every run gives the
-  // same result, because reading the disc always takes one frame. ?scale=2 draws in a higher
-  // resolution, ?reads lists what the game reads. Used by port/tests/game.test.mjs.
+  // same result, because reading the disc always takes one frame and the clock always starts at
+  // the same time. The game gets its random numbers from the clock, so ?clock=1 shows another
+  // stadium. ?scale=2 draws in a higher resolution, ?reads lists what the game reads. Used by
+  // port/tests/game.test.mjs.
   import { formatCard } from '/port/web/card.js';
   import { Game } from '/port/web/game.js';
   import { makeDisc, toFile } from '/port/tests/fake-disc.js';
@@ -19,7 +21,8 @@
   window.start = async (tables) => {
     const [module, unpacker] = await Promise.all([compile('game'), compile('unpack')]);
     const contents = makeDisc(tables), file = toFile(contents);
-    game = new Game({ module, unpacker, file, canvas, card, scale: Number(parameters.get('scale') ?? 1) }, {
+    const clock = () => Date.UTC(2005, 7, 29) + Number(parameters.get('clock') ?? 0) * 1000;
+    game = new Game({ module, unpacker, file, canvas, card, clock, scale: Number(parameters.get('scale') ?? 1) }, {
       sound: (samples) => {
         sound.samples += samples.length / 2;
         sound.loudest = samples.reduce((most, one) => Math.max(most, Math.abs(one)), sound.loudest);

@@ -41,7 +41,8 @@ HOST_FLAGS = """
     -mbulk-memory -mnontrapping-fptoint -msign-ext -msimd128 -Wall -Wextra -Werror
     -Iport/include
 """.split()
-LINK_FLAGS = "--no-entry --error-limit=0 --stack-first --fatal-warnings --export=__heap_base".split()
+# -O0 keeps the linker from merging equal texts, for which it takes any data of single bytes.
+LINK_FLAGS = "-O0 --no-entry --error-limit=0 --stack-first --fatal-warnings --export=__heap_base".split()
 # The console's 24 MB, its 16 MB of auxiliary memory and the port's own buffers.
 GAME_LINK_FLAGS = "--emit-relocs -z stack-size=262144 --initial-memory=67174400 --max-memory=67174400"
 
