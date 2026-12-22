@@ -12,6 +12,7 @@
 //     [--roundings]    also report results that differ in the last digit only
 // Each function starts with random arguments. The interpreter tells which variables it read, and the
 // next calls change some of those. Calls that reach new code are the starting point for further ones.
+// Where the original followed an empty pointer, the next call has a valid one there.
 import { readFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { parseArgs } from 'node:util';
@@ -26,8 +27,11 @@ const { values: options } = parseArgs({
   },
 });
 const LIMIT = 200000; // instructions, for loops that do not end
-const LOADS = 4096; // what the interpreter remembers
-const HANG = 30000; // milliseconds
+const LOADS = 4096, CALLED = 64; // what the interpreter remembers
+const REPAIRS = 30; // pointers that one call may need
+const CALLERS = 0x4000; // bytes of the stack for functions that would have called this one. Some overwrite them
+const HANG = 30000; // milliseconds without a new call
+const JOBS = 32; // at most
 
 if (isMainThread) {
   await main();
@@ -39,8 +43,8 @@ async function main() {
   const build = new URL('../../build/port/', import.meta.url);
   const module = new WebAssembly.Module(readFileSync(new URL('compare.wasm', build)));
   const names = readFileSync(new URL('original/functions.txt', build), 'utf8').split('\n').map((line) => line.split(' ')[3]);
-  // Shared by all jobs: the next function, then for each job the current one.
-  const progress = new Int32Array(new SharedArrayBuffer(4 * 64));
+  // Shared by all jobs: the next function, then for each job the current one and the number of calls.
+  const progress = new Int32Array(new SharedArrayBuffer(4 * (1 + 2 * JOBS)));
   const started = Date.now(), totals = { functions: 0, called: 0, calls: 0, ended: 0, reached: 0, blocks: 0 }, reports = new Map();
   const add = (name, report) => {
     const known = reports.get(name) ?? { ...report, count: 0 };
@@ -55,13 +59,13 @@ async function main() {
     const worker = new Worker(new URL(import.meta.url), { workerData: { module, progress, job, args: process.argv.slice(2) } });
     let last = -1, since = Date.now();
     const watch = setInterval(() => {
-      const now = Atomics.load(progress, job + 1);
-      if (now !== last) {
-        [last, since] = [now, Date.now()];
-      } else if (Date.now() - since > HANG && now > 0) {
+      const current = Atomics.load(progress, 1 + job), calls = Atomics.load(progress, 1 + JOBS + job);
+      if (calls !== last) {
+        [last, since] = [calls, Date.now()];
+      } else if (Date.now() - since > HANG && current > 0) {
         clearInterval(watch);
         worker.terminate();
-        worker.emit('hang', now - 1);
+        worker.emit('hang', current - 1);
       }
     }, 1000);
     worker.on('hang', (id) => {
@@ -79,15 +83,16 @@ async function main() {
     });
     worker.on('error', reject);
   });
-  await Promise.all(Array.from({ length: Number(options.jobs) }, (_, job) => run(job)));
+  await Promise.all(Array.from({ length: Math.min(Number(options.jobs), JOBS) }, (_, job) => run(job)));
   const { functions, called, calls, ended, reached, blocks } = totals;
   console.log(`${calls} calls of ${functions} functions in ${Math.round((Date.now() - started) / 1000)} s. ${called} functions returned, `
     + `${ended} calls ended with an error in the original. ${reached} of ${blocks} blocks of code ran. ${reports.size} functions differ.`);
 }
 
 async function work() {
-  const { HEAPS_END, HeadlessGame, Memory, MEMORY, SKINNING, alike, constants, describe, differences, functions, presses,
-    variables } = await import('./original.mjs');
+  const { BAD_ADDRESS, BAD_TARGET, HEAPS_END, HeadlessGame, Memory, MEMORY, SKINNING, commandDifferences, constants, describe, differences, functions,
+    nearly, variables } = await import('./original.mjs');
+const { presses } = await import('./presses.mjs');
   const { module, progress, job } = workerData;
   const [tries, seed, frame, press] = [options.tries, options.seed, options.frame, options.press].map(Number);
   const only = options.only?.split(',');
@@ -166,16 +171,10 @@ async function work() {
     const used = games.some(({ before }) => before.compare(nothing, 0, BLOCK, at, at + BLOCK) !== 0);
     (used || (at + BLOCK > fixed[0] && at < fixed[1]) ? hot : cold).push(at);
   }
-  // Restores what a call has changed and returns the blocks.
-  const restore = ({ game, bytes, before }, blocks) => {
-    const changed = blocks.filter((at) => bytes.compare(before, at, at + BLOCK, at, at + BLOCK) !== 0);
-    for (const at of changed) {
-      before.copy(bytes, at, at, at + BLOCK);
-    }
-    game.exports.__stack_pointer.value = game.stackPointer;
-    game.exports.original_reset();
-    return changed;
-  };
+  const isChanged = ({ bytes, before }, at) => bytes.compare(before, at, at + BLOCK, at, at + BLOCK) !== 0;
+  // The blocks that the last call may have changed. The interpreter notes where it writes.
+  const written = new Uint8Array(original.exports.memory.buffer, original.exports.original_written(), MEMORY / BLOCK);
+  const touched = () => [...hot, ...cold.filter((at) => written[describe.address(at) >>> 16])];
 
   // ---- What the calls may change ----
 
@@ -295,11 +294,6 @@ async function work() {
     const value = floats.getFloat32(0), size = Math.abs(value);
     return `0x${word.toString(16)}${size > 1e-9 && size < 1e10 ? ` (${+value.toPrecision(9)})` : ''}`;
   };
-  // Numbers that differ in the last digits only: both versions calculated in a different order.
-  const nearly = (x, y) => {
-    const exponent = x >>> 23 & 0xFF;
-    return Math.abs((x | 0) - (y | 0)) <= 8 && exponent > 90 && exponent < 170;
-  };
 
   // Everything in which the two versions differ after a call.
   const compare = (result, mine, theirs, blocks) => {
@@ -326,19 +320,10 @@ async function work() {
       note(`calls to the page: ${c.slice(0, 200)} instead of ${d.slice(0, 200)}`, 0, 0);
     }
     const [mineSent, theirsSent] = games.map(({ game, bytes, next }) => bytes.subarray(game.exports.original_commands(), next));
-    if (mineSent.length !== theirsSent.length) {
+    if (mineSent.length === theirsSent.length) {
+      commandDifferences(mineSent, theirsSent).forEach(([at, x, y]) => note(`graphics command byte ${at}`, x, y));
+    } else {
       note(`${mineSent.length} bytes of graphics commands instead of ${theirsSent.length}`, 0, 0);
-    }
-    for (let i = mineSent.length - 1; i >= 0 && mineSent.length === theirsSent.length; i--) {
-      if (mineSent[i] !== theirsSent[i]) { // commands run downwards, and numbers can start anywhere
-        const at = [i, i - 1, i - 2, i - 3].filter((n) => n >= 0 && n + 4 <= mineSent.length);
-        const pairs = at.map((n) => [mineSent.readUInt32LE(n), theirsSent.readUInt32LE(n)]);
-        if (!pairs.some(([x, y]) => alike(x, y))) {
-          const [x, y] = pairs.find((pair) => nearly(...pair)) ?? pairs.at(-1);
-          note(`graphics command byte ${mineSent.length - 1 - i}`, x, y);
-        }
-        i = Math.max(i - 3, 0);
-      }
     }
     for (const at of blocks) {
       const begin = Math.max(describe.address(at + BLOCK - 1), 0x40000), end = Math.min(describe.address(at) + 1, HEAPS_END);
@@ -356,7 +341,7 @@ async function work() {
       return;
     }
     const lines = [`${functions[called].name}(${attempt.args.map((a, i) => (attempt.params[i] === 'pointer' ? `0x${a.toString(16)}` : a)).join(', ')})`
-      + ` with ${attempt.changes.map(({ at, value }) => `${describe(at)} = ${show(value)}`).join(', ') || 'no changes'}`];
+      + ` with ${attempt.changes.map(({ at, how, value }) => `${describe(at)} = ${show(value)} (${SIZES[how]})`).join(', ') || 'no changes'}`];
     for (const { what, x, y } of (real.length ? real : found).slice(0, only ? 40 : 6)) {
       lines.push(x === 0 && y === 0 ? what : `${what}: port ${show(x)}, original ${show(y)}`);
     }
@@ -369,10 +354,12 @@ async function work() {
   // Runs one attempt in both versions, with the original's code for the functions in `ids`.
   let since = 0;
   const attemptWith = (attempt, id, code) => {
+    Atomics.add(progress, 1 + JOBS + job, 1);
     if (replaced.includes(id)) {
       exports.original_use(id, code ? 1 : 0);
     }
     apply(original, attempt.changes);
+    attempt.changes.forEach(({ at }) => { written[at >>> 16] = 1; });
     const theirs = call(original, code, id, attempt.args, attempt.params);
     if (theirs.error) {
       return { theirs };
@@ -381,30 +368,38 @@ async function work() {
     const mine = call(port, 0, id, attempt.args, attempt.params);
     return { theirs, mine };
   };
-  const startOver = () => {
-    // Memory that is not in use can only change through wild pointers. It is enough to look now and then.
-    const blocks = since++ % 64 === 0 ? [...hot, ...cold] : hot;
-    games.forEach((each) => restore(each, blocks));
+  // Functions of the port itself do not note where they write. It is enough to look everywhere now
+  // and then, and before a difference counts.
+  const startOver = (everywhere = since++ % 64 === 0) => {
+    const blocks = everywhere ? [...hot, ...cold] : touched();
+    for (const each of games) {
+      for (const at of blocks.filter((n) => isChanged(each, n))) {
+        each.before.copy(each.bytes, at, at, at + BLOCK);
+      }
+      each.game.exports.__stack_pointer.value = each.game.stackPointer - CALLERS;
+      each.game.exports.original_reset();
+    }
   };
   for (const each of games) {
     each.next = each.game.exports.original_commands();
   }
 
+  const changedBlocks = () => touched().filter((at) => games.some((each) => isChanged(each, at)));
+
   // The function that is responsible when a call ends differently.
   const culprit = (attempt, id, result) => {
     reached.fill(0);
-    startOver();
+    startOver(true);
     attemptWith(attempt, id, functions[id].code);
     const ran = [...both, ...(replaced.includes(id) ? [id] : [])].filter((n) => reached[(functions[n].code - CODE) / 4]);
     const differs = (ids) => {
-      startOver();
+      startOver(true);
       original.original.use(ids);
       const { theirs, mine } = attemptWith(attempt, id, ids.includes(id) ? functions[id].code : 0);
       if (theirs.error) {
         return true;
       }
-      const blocks = hot.filter((at) => games.some(({ bytes, before }) => bytes.compare(before, at, at + BLOCK, at, at + BLOCK) !== 0));
-      return compare(result, mine, theirs, blocks).length > 0;
+      return compare(result, mine, theirs, changedBlocks()).length > 0;
     };
     let low = 0, high = ran.length;
     while (high - low > 1) {
@@ -417,14 +412,42 @@ async function work() {
   };
 
   const totals = { functions: 0, called: 0, calls: 0, ended: 0, reached: 0, blocks: 0 };
-  const loads = new DataView(exports.memory.buffer, exports.original_loads(), LOADS * 8);
+  // What the original has read in the last call, and the function pointers that it has called.
+  const loads = () => {
+    const list = new Uint32Array(exports.memory.buffer, exports.original_loads(), LOADS * 3);
+    return Array.from({ length: Math.min(exports.original_load_count(), LOADS) }, (_, i) => ({ at: list[i * 3], how: list[i * 3 + 1], now: list[i * 3 + 2] }));
+  };
+  const calledFunctions = () => new Set(new Uint32Array(exports.memory.buffer, exports.original_called(), Math.min(exports.original_called_count(), CALLED)));
+  // Much of the game's state is empty at this moment, like that of menus and minigames. If the
+  // original has followed a pointer to nowhere, the next call has a valid one in its place. Where
+  // the function that it called was made up, the next call has one that only returns 0 or 1.
+  const harmless = [0x38600000, 0x38600001].map((li) => exports.original_entry(both.find((id) => {
+    const at = (functions[id].code - CODE) / 4;
+    return functions[id].size === 8 && words[at] === li && words[at + 1] === 0x4E800020;
+  })));
+  const isMadeUp = ({ changes }, at) => (at >= arena && at < arena + ARENA) || changes.some((change) => change.at === at);
+  const repair = (attempt, read, called, error) => {
+    const { params, args, changes, repairs } = attempt;
+    const isBad = (word) => error?.reason === BAD_ADDRESS && (error.value - word) >>> 0 < 0x10000;
+    const isNowhere = (word) => error?.reason === BAD_TARGET && word >>> 0 === error.value;
+    const isWrong = (word) => !harmless.includes(word >>> 0) && called.has(word >>> 0);
+    const better = (word) => (isBad(word) ? anyPointer() : pick(harmless));
+    const place = read.findLast(({ at, how, now }) => how === 4 && mayChange(at) && (isBad(now) || isNowhere(now) || (isWrong(now) && isMadeUp(attempt, at))));
+    const from = args.findIndex((a, i) => ['word', 'pointer'].includes(params[i]) && (isBad(a) || isNowhere(a) || isWrong(a)));
+    if (repairs >= REPAIRS || (!place && from < 0)) {
+      return null;
+    }
+    return { params, repairs: repairs + 1,
+      args: place ? args : args.map((a, i) => (i === from ? better(a) : a)),
+      changes: place ? [...changes, { at: place.at, how: 4, value: better(place.now) }] : changes };
+  };
   for (;;) {
     const index = Atomics.add(progress, 0, 1);
     if (index >= all.length) {
       break;
     }
     const id = all[index], f = functions[id];
-    Atomics.store(progress, job + 1, id + 1);
+    Atomics.store(progress, 1 + job, id + 1);
     if ((only && !only.includes(f.name)) || !f.file.includes(options.file)) {
       continue;
     }
@@ -432,11 +455,11 @@ async function work() {
     const { params, result } = signature(id), numbers = numbersOf(f), span = [(f.code - CODE) / 4, (f.code - CODE + f.size) / 4];
     const covered = () => { let n = 0; for (let i = span[0]; i < span[1]; i++) { n += reached[i]; } return n; };
     const corpus = [];
-    let best = covered(), returned = false, reports = 0;
+    let best = covered(), returned = false, reports = 0, next = null;
     totals.functions++;
-    for (let n = 0; n < tries && reports < 3; n++) {
+    const anyAttempt = () => {
       const parent = corpus.length && random() < 0.85 ? pick(corpus) : null;
-      const attempt = { params, args: params.map((type) => anyArgument(type, numbers)), changes: [] };
+      const attempt = { params, args: params.map((type) => anyArgument(type, numbers)), changes: [], repairs: 0 };
       if (parent) {
         attempt.args = parent.args.map((a, i) => (random() < 0.15 ? attempt.args[i] : a));
         attempt.changes = parent.changes.filter(() => random() < 0.9);
@@ -445,49 +468,52 @@ async function work() {
           attempt.changes.push({ at, how, value: anyValue(how, now, numbers) });
         }
       }
+      return attempt;
+    };
+    for (let n = 0; (n < tries || next) && reports < 3; n += next ? 0 : 1) {
+      const attempt = next ?? anyAttempt();
+      next = null;
       startOver();
       totals.calls++;
       original.original.configure(0, LIMIT, true);
       const { theirs, mine } = attemptWith(attempt, id, f.code);
       // Remember what it read, for the next calls.
-      const seen = new Map();
-      for (let i = Math.min(exports.original_load_count(), LOADS); i-- > 0;) {
-        const at = loads.getUint32(i * 8, true), how = loads.getUint32(i * 8 + 4, true);
-        if (how < 6 && mayChange(at)) {
-          seen.set(at, { at, how, now: original.memory.u32(at & ~3) });
-        }
-      }
+      const read = loads(), called = calledFunctions();
+      const seen = new Map(read.filter(({ at, how, now }) => mayChange(at) && how < 6 && (how !== 4 || !called.has(now))).map((load) => [load.at, load]));
       attempt.loads = [...seen.values()];
       const now = covered();
       if (now > best || !corpus.length) {
         best = now;
         corpus.push(attempt);
       }
-      if (theirs.error) {
+      next = repair(attempt, read, called, theirs.error);
+      if (theirs.error || next) {
         totals.ended++;
         continue;
       }
       // With -1 as a pointer, only the console finds something at the end of a large structure.
-      if (mine.error && attempt.changes.some(({ how, value }) => how === 4 && value >>> 0 >= HEAPS_END)) {
+      if (mine.error && attempt.loads.some(({ at, how, now }) => how === 4 && now >= HEAPS_END && isMadeUp(attempt, at))) {
         totals.ended++;
         continue;
       }
       returned = true;
-      const blocks = hot.filter((at) => games.some(({ bytes, before }) => bytes.compare(before, at, at + BLOCK, at, at + BLOCK) !== 0));
-      const found = compare(result, mine, theirs, blocks);
-      if (found.some(({ rounding }) => !rounding) || (found.length && options.roundings)) {
+      const matters = (found) => found.some(({ rounding }) => !rounding) || (found.length > 0 && options.roundings);
+      if (matters(compare(result, mine, theirs, changedBlocks()))) {
         const flags = reached.slice(0, 0x100000);
-        const guilty = culprit(attempt, id, result);
+        startOver(true);
+        const again = attemptWith(attempt, id, f.code);
+        const found = again.theirs.error ? [] : compare(result, again.mine, again.theirs, changedBlocks());
+        if (matters(found)) {
+          report(culprit(attempt, id, result), id, attempt, found);
+          reports++;
+        }
         reached.set(flags);
-        report(guilty, id, attempt, found);
-        reports++;
       }
     }
     if (replaced.includes(id)) {
       exports.original_use(id, 0);
     }
     totals.called += returned ? 1 : 0;
-    totals.reached += covered();
     // Every place that a branch leads to starts a block.
     const starts = new Set([span[0]]);
     for (let i = span[0]; i < span[1]; i++) {
@@ -498,7 +524,9 @@ async function work() {
         starts.add(i + ((w << 6) >> 8));
       }
     }
-    totals.blocks += [...starts].filter((i) => i >= span[0] && i < span[1]).length;
+    const blocks = [...starts].filter((i) => i >= span[0] && i < span[1]);
+    totals.blocks += blocks.length;
+    totals.reached += blocks.filter((i) => reached[i]).length;
   }
   parentPort.postMessage({ totals });
 }

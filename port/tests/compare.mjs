@@ -4,6 +4,7 @@
 //     [--frames 3000]   how many
 //     [--from 0]        play this many frames without comparing them
 //     [--seed 0]        which random buttons to press, 0 for none
+//     [--minigame 0]    play this minigame, from 1 to 7, instead of the match that the title shows
 //     [--console]       with the console's arithmetic instead of the port's: it multiplies and adds
 //                       in one step, and its square roots start with a rough estimate
 //     [--repeat 2]      how often to report the same function
@@ -12,21 +13,23 @@
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 
-import { ESTIMATE, FUSED, HeadlessGame, SKINNING, describe, differences, functions, presses } from './original.mjs';
+import { ESTIMATE, FUSED, HeadlessGame, SKINNING, commandDifferences, describe, differences, functions } from './original.mjs';
+import { presses } from './presses.mjs';
 
 const { values: options } = parseArgs({
   options: {
     frames: { type: 'string', default: '3000' }, from: { type: 'string', default: '0' }, seed: { type: 'string', default: '0' },
+    minigame: { type: 'string', default: '0' },
     console: { type: 'boolean', default: false }, repeat: { type: 'string', default: '2' },
   },
 });
-const [frames, from, seed, repeat] = [options.frames, options.from, options.seed, options.repeat].map(Number);
+const [frames, from, seed, minigame, repeat] = [options.frames, options.from, options.seed, options.minigame, options.repeat].map(Number);
 const ways = options.console ? FUSED | ESTIMATE : 0;
 const module = new WebAssembly.Module(readFileSync(new URL('../../build/port/compare.wasm', import.meta.url)));
 
 // One game with the port's code, one with the original's, and one that stays a frame behind.
 async function start() {
-  const game = new HeadlessGame(module, { seed, original: { ways } });
+  const game = new HeadlessGame(module, { seed, minigame, original: { ways } });
   await game.start();
   return game;
 }
@@ -38,7 +41,7 @@ if (from > 0) {
 }
 const both = original.original.both;
 let enabled = new Set(both);
-const reached = new Set(), reports = new Map(), press = presses(seed, frames);
+const reached = new Set(), reports = new Map(), press = presses(seed, frames, minigame);
 
 const unused = new Set(); // addresses that the port does not store, see SKINNING
 
@@ -65,6 +68,9 @@ function step(buttons) {
     return error;
   }
   const found = differences(port, original, { unused });
+  for (const [at, x, y] of commandDifferences(port.commands(), original.commands())) {
+    found.push([`graphics command byte ${at}`, x, y]);
+  }
   return found.length ? found : null;
 }
 
@@ -96,7 +102,7 @@ function report(frame, { id, alone, result }) {
       console.log(`    ${result.message}`);
     } else {
       for (const [address, x, y] of result.slice(0, 5)) {
-        console.log(`    ${describe(address)}: port ${show(x)}, original ${show(y)}`);
+        console.log(`    ${typeof address === 'string' ? address : describe(address)}: port ${show(x)}, original ${show(y)}`);
       }
       if (result.length > 5) {
         console.log(`    and ${result.length - 5} more`);

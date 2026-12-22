@@ -114,19 +114,32 @@ static inline u32 base(u32 pointer, u32 pc, const Cpu *cpu) {
 }
 
 // Addresses that the game has read, for tests that vary what it finds there. `how` says as what:
-// u8, u16, s16, 32 bits, float or double, from 1 on.
-static struct { guest at; u32 how; } loads[4096];
+// u8, u16, s16, 32 bits, float or double, from 1 on. `word` is the word around it.
+static struct { u32 at, how, word; } loads[4096];
 static u32 load_count;
+// The function pointers that it has called, so that the tests leave those alone.
+static u32 called[64], called_count;
 
 static inline guest from(u32 address, u32 how, u32 pc, const Cpu *cpu) {
     guest at = where(address, pc, cpu);
     if (settings.log && load_count < 4096) {
         loads[load_count].at = at;
-        loads[load_count++].how = how;
+        loads[load_count].how = how;
+        loads[load_count++].word = load_u32(at & ~3u);
     }
     return at;
 }
 #define FROM(address, how) from((address), how, pc, cpu)
+
+// The blocks of 64 KB that the game has written to, for tests that undo it.
+static u8 written[GUEST_SPACE >> 16];
+
+static inline guest into(u32 address, u32 pc, const Cpu *cpu) {
+    guest at = where(address, pc, cpu);
+    written[at >> 16] = 1;
+    return at;
+}
+#define INTO(address) into((address), pc, cpu)
 
 static inline BOOL32 is_pipe(u32 address) { return (address & 0xFFFFFFE0) == PIPE; }
 
@@ -136,7 +149,7 @@ static inline BOOL32 is_pipe(u32 address) { return (address & 0xFFFFFFE0) == PIP
             gx_command_next -= sizeof(type);                             \
             __builtin_memcpy(gx_command_next, &value, sizeof(type));     \
         } else {                                                         \
-            HOST(type, AT(address)) = value;                             \
+            HOST(type, INTO(address)) = value;                           \
         }                                                                \
     }
 STORE(put_u8, u8)
@@ -394,7 +407,7 @@ static void execute(Cpu *cpu, u32 pc) {
             }
             case 7: { // psq_stx
                 u32 q = quantizers[w >> 7 & 7];
-                at = AT(INDEXED);
+                at = INTO(INDEXED);
                 store_quantized(at, q, 0, f[D]);
                 if (!(w >> 10 & 1)) {
                     store_quantized(at, q, 1, p[D]);
@@ -486,6 +499,7 @@ static void execute(Cpu *cpu, u32 pc) {
             if (counted && holds) {
                 if (w & 1) {
                     cpu->lr = pc;
+                    called[called_count++ % 64] = target;
                 }
                 pc = go(cpu, target, pc - 4);
             } else {
@@ -599,7 +613,7 @@ static void execute(Cpu *cpu, u32 pc) {
             case 759: at = r[A] + r[B]; put_f64(at, f[D], pc - 4, cpu); r[A] = at; continue;
             case 983: put_u32(INDEXED, (u32)bits_of(f[D]), pc - 4, cpu); continue;
             case 1014:
-                at = AT(INDEXED) & ~31u;
+                at = INTO(INDEXED) & ~31u;
                 for (u32 i = 0; i < 32; i += 4) {
                     store_u32(at + i, 0);
                 }
@@ -667,7 +681,7 @@ static void execute(Cpu *cpu, u32 pc) {
         case 47:
             at = FIELD;
             for (u32 n = D; n < 32; n++, at += 4) {
-                store_u32(AT(at), r[n]);
+                store_u32(INTO(at), r[n]);
             }
             break;
         case 48: f[D] = p[D] = load_f32(FROM(FIELD, 5)); break;
@@ -683,12 +697,12 @@ static void execute(Cpu *cpu, u32 pc) {
         case 60: // psq_st
         case 61: {
             u32 q = quantizers[w >> 12 & 7], address = BASE + (u32)((s32)(w << 20) >> 20);
-            at = AT(address);
             if (w >> 26 < 60) {
-                from(address, q >> 16 & 7 ? 2 : 5, pc, cpu);
+                at = FROM(address, q >> 16 & 7 ? 2 : 5);
                 f[D] = load_quantized(at, q, 0);
                 p[D] = w >> 15 & 1 ? 1.0 : load_quantized(at, q, 1);
             } else {
+                at = INTO(address);
                 store_quantized(at, q, 0, f[D]);
                 if (!(w >> 15 & 1)) {
                     store_quantized(at, q, 1, p[D]);
@@ -813,6 +827,9 @@ EXPORT("original_params") u32 params_of(u32 id, u32 half) { return functions.par
 EXPORT("original_executed") u32 executed_count(void) { return executed; }
 EXPORT("original_loads") void *first_load(void) { return loads; }
 EXPORT("original_load_count") u32 number_of_loads(void) { return load_count; }
+EXPORT("original_called") const u32 *called_functions(void) { return called; }
+EXPORT("original_called_count") u32 number_of_called_functions(void) { return called_count; }
+EXPORT("original_written") const u8 *written_blocks(void) { return written; }
 EXPORT("original_stack") guest lowest_stack(void) { return stack_start(); }
 EXPORT("original_stack_size") u32 stack_size(void) { return STACK_SIZE; }
 
@@ -846,7 +863,7 @@ EXPORT("original_stops") void set_stops(u32 id) { functions.kind[functions.entry
 // Forgets a call that an error has ended.
 EXPORT("original_reset") void reset(void) {
     stack = 0;
-    depth = further_count = load_count = 0;
+    depth = further_count = load_count = called_count = 0;
 }
 
 // Where the next command for the graphics chip will end. The commands run downwards.

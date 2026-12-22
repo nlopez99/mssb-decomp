@@ -139,15 +139,20 @@ export function geometry(objects) {
 
 // ---- Bones, see LoadActorLayout ----
 
+// The game shows left-handed players with mirrored animations, see fn_800B313C. This needs bones with
+// their z axis up and their y axis to the side. This is how the first bone is turned for that.
+const PLAYER_AXES = [-0.5, -0.5, -0.5, 0.5];
+
 // `bones` are { parent?, at?: [x, y, z], object?, id? }, with every bone's children right behind it.
 // Places are relative to the parent. `skinned` is the number of the object that all of them move.
-export function skeleton(bones, skinned = 0xFFFF) {
+export function skeleton(bones, skinned = 0xFFFF, { player = false } = {}) {
   const file = new File(), header = file.add(0x20), list = file.add(bones.length * 0x1C);
   const place = (i) => (i === undefined || i < 0 ? 0 : list.at + i * 0x1C);
   header.data.u32(0, 1).u16(4, 0, bones.length).u32(8, 4, list.at).u16(0x14, skinned);
   bones.forEach(({ parent, at = [0, 0, 0], object = 0xFFFF, id }, i) => {
     const control = file.add(0x44);
-    control.data.u8(0, 1 | 4 | 8).f32(4, 1, 1, 1, 0, 0, 0, 1, ...turned(at)); // scale, rotation, position
+    const [x, y, z] = turned(at), isRoot = parent === undefined;
+    control.data.u8(0, 1 | 4 | 8).f32(4, 1, 1, 1, ...(player && isRoot ? PLAYER_AXES : [0, 0, 0, 1]), ...(player && !isRoot ? [z, x, y] : [x, y, z])); // scale, rotation, position
     const siblings = bones.map((_, k) => k).filter((k) => bones[k].parent === parent), order = siblings.indexOf(i);
     list.data.u32(i * 0x1C, control.at, place(siblings[order - 1]), place(siblings[order + 1]), place(parent),
       place(bones.findIndex((bone) => bone.parent === i)));
@@ -203,8 +208,9 @@ export function skin(parts, shift = 8) {
 // ---- Animations, see ANIMGet ----
 
 // Animations that turn each of the bones back and forth. The game asks for them by number, and
-// different numbers share the same ones here. `bones` are the numbers that skeleton calls `id`.
-export function animations(count, bones, { different = 3, keys = 5 } = {}) {
+// different numbers share the same ones here. `bones` are the numbers that skeleton calls `id`. The
+// first ones hardly move, because the game expects that players stand, with their hands above the ground.
+export function animations(count, bones, { different = 3, keys = 5, player = false } = {}) {
   const file = new File(), tracks = different * bones.length;
   const header = file.add(0x18), sequences = file.add(count * 0xC), list = file.add(tracks * 0x10);
   const frames = file.add(tracks * keys * 0xC), settings = file.add(tracks * keys * 8, 32), name = file.add(4);
@@ -218,10 +224,12 @@ export function animations(count, bones, { different = 3, keys = 5 } = {}) {
     list.data.u16(track * 0x10 + 8, keys, bones[i]).u8(track * 0x10 + 0xC, S16 << 4 | 14, 8, 6 << 4, 1); // rotation, slerp, in place of the pose at rest
     for (let key = 0; key < keys; key++) {
       const at = track * keys + key, turn = [0, 0, 0];
-      const angle = key % 2 * (key % 4 === 1 ? 1 : -1) * (0.1 + (i + sequence) % 5 * 0.05);
+      const angle = key % 2 * (key % 4 === 1 ? 1 : -1) * (0.1 + (i + sequence) % 5 * 0.05) * (i < 4 ? 0.1 : 1);
       turn[(i + sequence) % 3] = Math.sin(angle);
+      const [x, y, z, w] = [...turn, Math.cos(angle)], [a, b, c, d] = player && i === 0 ? PLAYER_AXES : [0, 0, 0, 1];
+      const rotation = [d * x + a * w + b * z - c * y, d * y - a * z + b * w + c * x, d * z + a * y - b * x + c * w, d * w - a * x - b * y - c * z];
       frames.data.f32(at * 0xC, length * key / (keys - 1)).u32(at * 0xC + 4, settings.at + at * 8, settings.at + at * 8);
-      settings.data.s16(at * 8, ...[...turn, Math.cos(angle)].map((value) => Math.round(value * 0x3FFF)));
+      settings.data.s16(at * 8, ...rotation.map((value) => Math.round(value * 0x3FFF)));
     }
   }
   return file.finish();

@@ -6,7 +6,7 @@ import { compressed, sprites, textureFile, tiles } from './fake-pictures.js';
 
 const GRASS = 1, WALL = 2, FOUL_LINE = 4, DIRT = 6;
 
-// A model is its bones and its geometry. This one is a single box.
+// A model is its bones and its geometry. This one is a box on each of its bones.
 const boxModel = (size, texture = 0, count = 1) => [
   skeleton(Array.from({ length: count }, (_, i) => ({ object: 0, parent: i ? 0 : undefined, at: [0, i ? size : 0, 0] }))),
   geometry([{ shape: box(0, 0, 0, size, size, size), texture }]),
@@ -76,7 +76,7 @@ function parts(kinds) {
     switch (kind) {
       case 0: return [sheets++ === 0 ? textureFile(tiles(8)) : sprites(24, 8)]; // the pictures, then their animations
       case 1: return [textureFile(tiles(16))];
-      case 2: return boxModel(1);
+      case 2: return boxModel(1, 0, 2);
       case 3: { const { bones, shape, skinning } = snake(); return [bones, shape, skinning]; }
       case 4: return [...boxModel(1, 1, 4), moves()];
       case 6: return [collision([{ shape: box(0, 0, 0, 1, 1, 1), type: WALL }])];
@@ -91,7 +91,7 @@ function parts(kinds) {
 
 // A skinned model of boxes. `bones` are { parent, at, id, size? }, see skeleton. `steps` divides
 // the sides of the boxes.
-function creature(bones, texture, steps = 1) {
+function creature(bones, texture, steps = 1, player = false) {
   const places = [], pieces = [];
   bones.forEach(({ parent, at, size }, i) => {
     places.push(at.map((value, axis) => value + (parent === undefined ? 0 : places[parent][axis])));
@@ -105,13 +105,14 @@ function creature(bones, texture, steps = 1) {
   });
   pieces.sort((a, b) => a.bones.length - b.bones.length);
   return {
-    bones: skeleton(bones, 0),
+    bones: skeleton(bones, 0, { player }),
     shape: geometry([{ shape: merge(...pieces.map(({ shape }) => shape)), texture, skinned: true }]),
     skinning: skin(pieces),
   };
 }
 
-const snake = () => creature(Array.from({ length: 6 }, (_, i) => ({ parent: i ? i - 1 : undefined, at: [0, i ? 0.5 : 0, 0], size: [0.4, 0.4, 0.4] })), 0);
+const snake = (count = 6, height = 0) =>
+  creature(Array.from({ length: count }, (_, i) => ({ parent: i ? i - 1 : undefined, at: [0, i ? 3 / count : height, 0], size: [0.4, 0.4, 0.4] })), 0);
 
 const limb = (ids, parent, step, size) => ids.map((id, i) => ({ id, parent: i ? ids[i - 1] : parent, at: i ? step : [0, 0, 0], size }));
 const PLAYER = (() => {
@@ -140,10 +141,12 @@ const PLAYER_BONES = PLAYER.map(({ id }) => id);
 
 // There is a detailed model of every player and a simple one, which has no small parts.
 const SMALL = [1, 2, 8, 9, 10, 11, 12, 13, 14, 15, 20, 21, 26, 27, 31, 35, 36, 37, 38];
-function player(number, simple, moves = null, steps = 1) {
+function player(number, simple, more = [null], { steps = 1, room = 0 } = {}) {
   const all = simple ? PLAYER.map((bone) => (SMALL.includes(bone.id) ? { ...bone, size: undefined } : bone)) : PLAYER;
-  const { bones, shape, skinning } = creature(all, number % 4, steps);
-  return bundle(textureFile(simple || steps > 1 ? tiles(4, 16, 16) : tiles(8, 32, 32)), bones, shape, skinning, moves);
+  const { bones, shape, skinning } = creature(all, number % 4, steps, true);
+  const pictures = textureFile(simple || steps > 1 ? tiles(4, 16, 16) : tiles(8, 32, 32)), first = new Uint8Array(Math.max(pictures.length, room));
+  first.set(pictures);
+  return bundle(first, bones, shape, skinning, ...more);
 }
 
 // ---- What all matches share ----
@@ -177,8 +180,8 @@ const fieldThings = () => bundle(...models(4, 0.5));
 
 // See fn_3_11D3AC: 27 models, one of them with a skin, and what they share.
 function signs() {
-  const all = Array.from({ length: 27 }, () => [...boxModel(0.3, 0, 2), textureFile(tiles(4, 16, 16))]);
-  const { bones, shape, skinning } = snake();
+  const all = Array.from({ length: 27 }, () => [...boxModel(0.3, 0, 24), textureFile(tiles(4, 16, 16))]);
+  const { bones, shape, skinning } = snake(24, 3.5); // it throws things with its head, which has to stay above the ground
   all[17] = [bones, shape, textureFile(tiles(4, 16, 16))];
   const pictures = Array.from({ length: 3 }, () => textureFile(tiles(16, 16, 16)));
   return bundle(...all.flat(), textureAnimation(), textureStates(), skinning, moves(6), moves(6), moves(6), ...pictures);
@@ -206,7 +209,14 @@ function cameras() {
 
 // A hand or what is in it, see SETUP_MODEL_PART. It takes the place of one of the player's bones, and
 // its fourth file is stored separately.
-const hand = () => bundle(...boxModel(0.12, 1, 2), textureAnimation(), null);
+const handModel = () => boxModel(0.12, 1, 2);
+const hand = () => bundle(...handModel(), textureAnimation(), null);
+
+// The menus show players of their own, each with a few animations, two hands and a face, see fn_2_16F78.
+const menuPlayer = (number) => player(number, false, [
+  animations(64, PLAYER_BONES, { player: true, different: 1 }), ...handModel(), ...handModel(),
+  textureAnimation(), textureAnimation(), textureStates(), textureStates(), textureAnimation(), textureStates(),
+]);
 
 const PLAYERS = 54, HANDS = 7, FACES = 29;
 
@@ -214,18 +224,20 @@ const PLAYERS = 54, HANDS = 7, FACES = 29;
 // files these are packed one by one. `entries` is the game's list of them.
 function storage(size, entries, animationsOf) {
   const all = new Uint8Array(size), made = new Map();
-  const firstFace = PLAYERS * (1 + HANDS + 1);
-  entries.forEach(([constants, flagAndSize, offset], i) => {
-    const length = flagAndSize & 0xFFFFFFF, hands = i - PLAYERS;
-    // Some players only differ in their pictures, which are at the end of the list of players.
-    const [name, make] = i < 33 ? [`player ${i % 4}`, () => player(i, false)] : i < PLAYERS ? ['pictures', () => textureFile(tiles(4, 32, 32))]
-      : hands < PLAYERS * HANDS ? (hands % HANDS < 4 ? ['hand', hand] : ['states', textureStates])
-        : i < firstFace ? [`animations ${length}`, () => animationsOf(length)] : ['states', textureStates];
-    if (!made.has(name)) {
-      made.set(name, make());
-    }
-    const file = made.get(name), padded = new Uint8Array(length);
-    if (file.length <= length) { // some hands are never used, and have no room for a model
+  const firstFace = PLAYERS * (1 + HANDS + 1), length = ([, flagAndSize]) => flagAndSize & 0xFFFFFFF;
+  // Some players only differ in their pictures, which are at the end of the list of players. They
+  // replace those of another player, see fn_8002204C.
+  const room = Math.max(...entries.slice(33, PLAYERS).map(length));
+  const once = (name, make) => made.get(name) ?? made.set(name, make()).get(name);
+  const character = (i, simple) => once(`player ${i % 4} ${simple}`, () => player(i, simple, [textureAnimation()], { room }));
+  entries.forEach((entry, i) => {
+    const [constants, , offset] = entry, size = length(entry), hands = i - PLAYERS;
+    const file = i < 33 ? [character(i, false), character(i, true)].find((file) => file.length <= size)
+      : i < PLAYERS ? once('pictures', () => textureFile(tiles(4, 32, 32)))
+        : hands < PLAYERS * HANDS ? (hands % HANDS < 4 ? once('hand', hand) : once('states', textureStates))
+          : i < firstFace ? once(`animations ${size}`, () => animationsOf(size)) : once('states', textureStates);
+    if (file.length <= size) { // some hands are never used, and have no room for a model
+      const padded = new Uint8Array(size);
       padded.set(file);
       all.set(pack(padded, constants), offset);
     }
@@ -258,7 +270,7 @@ function abilities() {
 // `heavy`, players and stadiums have as many triangles as fit into files of the real size.
 export function matchFiles(lists, heavy = false) {
   const files = { [ABILITIES]: abilities() }, made = new Map();
-  const animationsOf = (size) => animations(Math.min(255, Math.floor((size - 0x1000) / 0x40)), PLAYER_BONES, { different: size > 0x10000 ? 3 : 1 });
+  const animationsOf = (size) => animations(Math.min(255, Math.floor((size - 0x1000) / 0x40)), PLAYER_BONES, { player: true, different: size > 0x10000 ? 3 : 1 });
   const add = (list = [], make) => list.forEach(([, , offset], i) => { files[offset] ??= (size) => make(size, i); });
   const once = (name, make) => () => {
     if (!made.has(name)) {
@@ -284,15 +296,14 @@ export function matchFiles(lists, heavy = false) {
   add(lists.players, (size, i) => {
     const kind = i % 19, number = Math.floor(i / 19) % 4;
     if (kind < 2 && heavy) {
-      const larger = once(`${number} ${kind} heavy`, () => player(number, kind === 1, null, 2))();
+      const larger = once(`${number} ${kind} heavy`, () => player(number, kind === 1, [null], { steps: 2 }))();
       if (larger.length <= size) {
         return larger;
       }
     }
     return once(`${kind < 2 ? `${number} ${kind}` : size}`, () => (kind < 2 ? player(number, kind === 1)
-      : kind === 14 ? animations(8, PLAYER_BONES, { different: 1, keys: 2 }) : animationsOf(size)))();
+      : kind === 14 ? animations(8, PLAYER_BONES, { player: true, different: 1, keys: 2 }) : animationsOf(size)))();
   });
-  // The menus show players of their own, each with a few animations.
-  add(lists.menuPlayers, (size, i) => once(`menu ${i % 4}`, () => player(i % 4, false, animations(64, PLAYER_BONES, { different: 1 })))());
+  add(lists.menuPlayers, (size, i) => once(`menu ${i % 4}`, () => menuPlayer(i % 4))());
   return files;
 }

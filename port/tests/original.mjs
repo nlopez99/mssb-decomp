@@ -17,6 +17,7 @@ const REASONS = ['bad address', 'unknown instruction', 'call to a bad address', 
 const MATHS = /^PS(MTX|VEC|QUAT)/;
 // These keep a copy of each matrix, which the port does not need.
 export const SKINNING = ['fn_800BF2A8', 'SKNIt'];
+export const BAD_ADDRESS = 0, BAD_TARGET = 2; // the reasons that a test can do something about
 export const FUSED = 1, ESTIMATE = 2; // ways in which the console's arithmetic differs from the port's
 
 const MASK = 0x03FFFFFF, REACH = 0x10000; // see port/include/guest_layout.h
@@ -166,7 +167,8 @@ export class Original {
       frame = this.memory.u32(frame);
     }
     const what = reason === 5 ? functions[value]?.name : `0x${(value >>> 0).toString(16)}`;
-    return new Error(`${REASONS[reason]} ${what} in ${name(pc)}, called from ${callers.join(', ')}`);
+    const error = new Error(`${REASONS[reason]} ${what} in ${name(pc)}, called from ${callers.join(', ')}`);
+    return Object.assign(error, { reason, value: value >>> 0 });
   }
 }
 
@@ -197,37 +199,13 @@ function screen() {
   });
 }
 
-const START = 0x1000, A = 0x100;
-
-// Buttons to press, by frame: to the title and then into the match that it shows by itself, or random
-// ones from there on.
-export function presses(seed, frames) {
-  const press = {};
-  for (let frame = 200; frame < 845; frame += 60) {
-    for (let i = 0; i < 4; i++) {
-      press[frame + i] = Math.floor(frame / 60) % 2 ? START : A;
-    }
-  }
-  if (seed) {
-    let x = seed * 7919;
-    const random = () => (x = (x * 1103515245 + 12345) % 2147483648) / 2147483648;
-    const buttons = [A, A, A, A, 1, 2, 4, 8, 1, 2, 4, 8, START, 0x200, 0x400, 0x800, 0x20, 0x40, 0x10];
-    for (let frame = 720; frame < frames; frame += 8 + Math.floor(random() * 24)) {
-      const button = buttons[Math.floor(random() * buttons.length)];
-      for (let i = 0; i < 4; i++) {
-        press[frame + i] = button;
-      }
-    }
-  }
-  return press;
-}
 
 const disc = makeDisc(readTables());
 
 export class HeadlessGame extends Game {
   // `module` is compiled WebAssembly. With `original`, the options of Original, it has to be the
   // comparison build.
-  constructor(module, { seed = 0, original, log = nothing } = {}) {
+  constructor(module, { minigame = 0, seed = 0, original, log = nothing } = {}) {
     const gl = screen();
     super({
       module, unpacker: new WebAssembly.Module(build('unpack.wasm')),
@@ -237,6 +215,7 @@ export class HeadlessGame extends Game {
     }, { sound: nothing, rumble: nothing, cardWritten: nothing, log, pipeline: nothing });
     this.renderer.options.patience = 0;
     this.options = original;
+    this.minigame = minigame; // the number of the one that the menu starts
     this.pads = new Uint8Array(48);
     for (let i = 1; i < 4; i++) {
       this.pads[i * 12 + 10] = 0xFF; // not connected
@@ -254,7 +233,15 @@ export class HeadlessGame extends Game {
       const { env } = values[1];
       for (const [name, answer] of Object.entries(env)) {
         if (name !== 'original_fault' && name !== 'fatal') {
-          env[name] = (...asked) => (this.calls ? (this.calls.push([name, ...asked]), 0) : answer(...asked));
+          env[name] = (...asked) => {
+            if (!this.calls) {
+              return answer(...asked);
+            }
+            if (this.calls.push([name, ...asked]) > 10000) {
+              throw new Error('endless calls to the page');
+            }
+            return 0;
+          };
         }
       }
       const instance = await instantiate.apply(WebAssembly, values);
@@ -272,12 +259,24 @@ export class HeadlessGame extends Game {
 
   // One frame with these buttons on the first controller. Everything it reads arrives at its end.
   play(buttons = 0) {
+    if (this.minigame && this.memory.u8(settings + 7) === 7) {
+      this.memory.put8(settings + 0x12, 2); // all minigames can be chosen, see fn_3_10EFAC
+      if (this.memory.u8(logic + 0x11E) === 0x1D) {
+        this.memory.put8(minigames + 0x19E1, [0, 0, 1, 4, 2, 3, 5, 6][this.minigame]); // the menu's line, see lbl_3_data_21268
+      }
+    }
     new DataView(this.pads.buffer).setUint16(0, buttons, true);
     this.setPads(this.pads);
     this.frame(false);
     while (this.reads.size) {
       this.finishReads(true);
     }
+  }
+
+  // The graphics commands of the last frame, and older ones where it had fewer. They run downwards.
+  commands() {
+    const end = this.exports.original_commands();
+    return this.memory.bytes.subarray(end - COMMAND_BYTES, end);
   }
 
   // Continues from where another game is, between two frames.
@@ -303,7 +302,8 @@ export class HeadlessGame extends Game {
 export const variables = readFileSync(new URL('../../build/port/generated/addresses.txt', import.meta.url), 'latin1').trim().split('\n')
   .map((line) => { const [address, size, , , , name] = line.split(' '); return { address: parseInt(address, 16), size: parseInt(size, 16), name }; });
 // Where the original keeps pointers into the locked cache.
-const { address: skinning } = variables.find(({ name }) => name === 'lbl_803CB6FC');
+const [skinning, settings, logic, minigames] = ['lbl_803CB6FC', 'g_d_GameSettings', 'g_GameLogic', 'g_Minigame']
+  .map((wanted) => variables.find(({ name }) => name === wanted).address);
 const CACHE_BUFFERS = Array.from({ length: 14 }, (_, i) => skinning + i * 4);
 const FIXED_START = variables[0].address, LAST = variables.at(-1), HEAPS = (LAST.address + LAST.size + 63) & ~31;
 export const HEAPS_END = HEAPS + 0x1800000;
@@ -326,12 +326,38 @@ export function describe(address) {
 }
 
 const NEAR = 0x4000; // how deep the port's stack is where it matters
+const COMMAND_BYTES = 0x100000; // see commands.c
 // The guest address of a byte in the program's memory.
 describe.address = (host) => ((host - REACH) ^ MASK) & MASK;
 
 // Floating-point numbers that are equal although their bits are not: both kinds of zero, and results
 // of impossible calculations.
 export const alike = (x, y) => ((x | y) & 0x7FFFFFFF) === 0 || ((x & 0x7FFFFFFF) > 0x7F800000 && (y & 0x7FFFFFFF) > 0x7F800000);
+// Numbers that differ in the last digits only, because of another order of the same calculation.
+export const nearly = (x, y) => {
+  const exponent = x >>> 23 & 0xFF;
+  return Math.abs((x | 0) - (y | 0)) <= 8 && exponent > 90 && exponent < 170;
+};
+
+// Where two streams of graphics commands differ: how many bytes were before, and one number of each.
+export function commandDifferences(mine, theirs) {
+  const found = [], { length } = mine;
+  if (mine.equals(theirs)) {
+    return found;
+  }
+  for (let i = length - 1; i >= 0; i--) {
+    if (mine[i] !== theirs[i]) {
+      // A number can start at any byte.
+      const pairs = [i, i - 1, i - 2, i - 3].filter((at) => at >= 0 && at + 4 <= length)
+        .map((at) => [mine.readUInt32LE(at), theirs.readUInt32LE(at)]);
+      if (!pairs.some(([x, y]) => alike(x, y))) {
+        found.push([length - 1 - i, ...(pairs.find(([x, y]) => nearly(x, y)) ?? pairs.at(-1) ?? [mine[i], theirs[i]])]);
+      }
+      i -= 3;
+    }
+  }
+  return found;
+}
 
 // Compares the words of two games from `start` to `end` in guest memory. Pointers to equal constants
 // and into the stacks count as equal, because the two versions keep those at different places.

@@ -8,7 +8,7 @@ You need your own disc image, as for the rest of this repository. The page reads
 
 The main program and all three modules are complete, with graphics, sound, music, movies, memory cards, four controllers, rumble and buttons on the screen for phones.
 
-**The port has not met the real disc yet.** It was developed without one. The [tests](#tests) use a made-up disc with the file layout of the original, simple boxes as players and beeps as sounds. With it, the game goes from the health warning through the title and the menus into a match and plays it. Real pictures, models and sounds will show faults that this disc cannot. Nobody has played Challenge Mode or the minigames in the port, and it has not run on a real phone or with a real gamepad.
+**The port has not met the real disc yet.** It was developed without one. The [tests](#tests) use a made-up disc with the file layout of the original, simple boxes as players and beeps as sounds. With it, the game goes from the health warning through the title and the menus into a match or one of the seven minigames and plays it. Real pictures, models and sounds will show faults that this disc cannot. Challenge Mode has only been tested function by function, and the port has not run on a real phone or with a real gamepad.
 
 ## Build and play
 
@@ -38,6 +38,7 @@ Set `LLVM_BIN` if your LLVM is not in `/usr/lib/llvm-18/bin`. On macOS, Homebrew
 | `pass` | A compiler pass that gives the game's code the console's memory and arithmetic |
 | `src/guest` | Replacements for the parts of the console's libraries that touched hardware. Compiled like the game |
 | `src/host` | The graphics processor, the sound mixer and other work that needs speed. Ordinary WebAssembly |
+| `src/original` | An interpreter for the original compiler's code, only for [comparing](#against-the-original-machine-code) |
 | `web` | The page: disc, screen, speakers, controllers, storage |
 | `tools` | Build steps, and checks that the original build stays the same |
 | `tests` | Tests, the made-up disc and the speed measurement |
@@ -56,7 +57,8 @@ The game's variables keep their console addresses, minus `0x80000000`. Some code
 
 | Guest address | Contents |
 | --- | --- |
-| `0x000401A0` | The port's own data, texts and tables of the libraries |
+| `0x00000000` | The stack, 256 KB |
+| `0x00040000` | The port's own data, texts and tables of the libraries |
 | `0x000E6340` | Variables of the main program |
 | `0x003CD320` | Variables of the modules: `challenge`, `menus`, `game` |
 | `0x0080BF60` | The game's heaps, 24 MB |
@@ -129,8 +131,27 @@ node --test --test-timeout=100000 port/tests/*.test.mjs
 
 If you change a source file outside this folder, also run `python3 port/tools/check_matching.py`. It compiles the file with the original compiler before and after your change.
 
+### Against the original machine code
+
+The original compiler turns this repository into the machine code that ran on the console, so the port can be compared with the original without having it. The target `compare` links that code into the port, together with [an interpreter](src/original/powerpc.c). Every function of the game then has a switch between both versions, and they work on the same memory.
+
+```sh
+python3 port/build.py && python3 port/build.py compare
+node port/tests/compare.mjs                 # a match
+node port/tests/compare.mjs --seed 3        # random buttons, for the menus
+node port/tests/compare.mjs --minigame 5    # one of the seven minigames
+node port/tests/calls.mjs
+```
+
+- [compare.mjs](tests/compare.mjs) plays with both versions. After every frame it compares all of the game's memory and the graphics commands.
+- [calls.mjs](tests/calls.mjs) calls every function on its own with made-up arguments. This also reaches code that a game rarely uses, and challenge mode, which the made-up disc lacks.
+
+Both name the function that is responsible for a difference. In matches, menus and minigames, only the last digits of a few numbers differ. Most of what `calls.mjs` reports is as made up as its arguments: for team number 57, both versions read whatever lies behind the table. A report counts if the same values can occur in the game. If it says "bad address", the original itself used an empty pointer, and the console would have crashed there.
+
+What `src/guest` and `src/host` replace has no counterpart here: the graphics processor, the sound mixer and the system.
+
 ## Known differences from the console
 
-- The console multiplied and added in one step without rounding in between. WebAssembly rounds twice, so the last digit of a position or an angle can differ, and after a while a match can take another course than on a console. Two copies of the port always agree.
+- The console multiplied and added in one step without rounding in between. WebAssembly rounds twice, so the last digit of a position or an angle can differ, and after a while a match can take another course than on a console. Two copies of the port always agree. Imitating the console here would cost 15 to 37 % more processor time.
 - Loading takes less time, so animations on loading screens are shorter.
 - After some errors, the original stops in an endless loop. So does the port.
