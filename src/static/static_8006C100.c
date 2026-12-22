@@ -9,36 +9,36 @@ s16 lbl_80109410[8] = { 999, 9999, 9999, 9999, 99, 999, 999, 0 };
 
 s16 lbl_803CB8E0[4] = { 999, 600, 200, 0 };
 s16 lbl_803CB8E8 = 15;
-typedef void (*StatCallback)(void* arg0, void* arg1, void* arg2);
+typedef void (*AnimCallback)(void* actor, s32 anim, s32 arg2, f32 frame);
 
-StatCallback lbl_803CBD3C;
-StatCallback lbl_803CBD38;
+AnimCallback lbl_803CBD3C;
+AnimCallback lbl_803CBD38;
 
 // .text:0x8006C488 size:0x4
 void fn_8006C488(void) {
 }
 
 // .text:0x8006C444 size:0x44
-void fn_8006C444(void* arg0, void* arg1, void* arg2) {
+void fn_8006C444(void* actor, s32 anim, s32 arg2, f32 frame) {
     if (lbl_80366158._28 != 1 && lbl_803CBD3C != NULL) {
-        lbl_803CBD3C(arg0, arg1, arg2);
+        lbl_803CBD3C(actor, anim, arg2, frame);
     }
 }
 
 // .text:0x8006C43C size:0x8
-void fn_8006C43C(StatCallback callback) {
+void fn_8006C43C(AnimCallback callback) {
     lbl_803CBD3C = callback;
 }
 
 // .text:0x8006C3F8 size:0x44
-void fn_8006C3F8(void* arg0, void* arg1, void* arg2) {
+void fn_8006C3F8(void* actor, s32 anim, s32 arg2, f32 frame) {
     if (lbl_80366158._28 != 1 && lbl_803CBD38 != NULL) {
-        lbl_803CBD38(arg0, arg1, arg2);
+        lbl_803CBD38(actor, anim, arg2, frame);
     }
 }
 
 // .text:0x8006C3F0 size:0x8
-void fn_8006C3F0(StatCallback callback) {
+void fn_8006C3F0(AnimCallback callback) {
     lbl_803CBD38 = callback;
 }
 
