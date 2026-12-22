@@ -17,6 +17,7 @@
 #define SCREEN_HEIGHT 448
 
 extern void port_gx_present(void);
+extern void gpu_skip_frame(u32 skip);
 
 static u8 frameBuffer[32]; // never written, the picture goes to the page
 
@@ -1034,6 +1035,38 @@ void scene_copy(void) {
     expect(220, 184, 0x202020, 0);
     expect(340, 128, 0x808080, 0);
     expect(420, 184, 0xFFFF00, 0);
+}
+
+// The page leaves out frames where a device is too slow to draw all of them. What the game draws
+// only once to keep a copy must not get lost with them.
+void scene_skipped_frames(void) {
+    GXTexObj texture;
+    gpu_skip_frame(TRUE);
+    begin(0x202020FF);
+    quad(0.0f, 0.0f, 320.0f, 448.0f, 0xFF0000FF);
+    GXDrawDone();
+    quad(320.0f, 0.0f, 320.0f, 448.0f, 0x00FF00FF);
+    GXSetTexCopySrc(0, 0, 640, 448);
+    GXSetTexCopyDst(640, 448, GX_TF_RGB565, GX_FALSE);
+    GXCopyTex(copied[2], GX_TRUE);
+    GXPixModeSync();
+    end();
+
+    gpu_skip_frame(FALSE);
+    begin(0x000040FF);
+    GXInitTexObj(&texture, copied[2], 640, 448, GX_TF_RGB565, GX_CLAMP, GX_CLAMP, GX_FALSE);
+    use_texture(&texture, GX_REPLACE);
+    textured_quad(100.0f, 100.0f, 160.0f, 112.0f, ~0);
+    end();
+
+    gpu_skip_frame(TRUE);
+    begin(0xFFFFFFFF);
+    quad(0.0f, 0.0f, 640.0f, 448.0f, 0xFFFF00FF);
+    end();
+    gpu_skip_frame(FALSE);
+    expect(50, 50, 0x000040, 0);
+    expect(140, 150, 0xFF0000, 0);
+    expect(220, 150, 0x00FF00, 0);
 }
 
 // The way the game makes shadows: the red channel in 4 bits, read back through a palette.

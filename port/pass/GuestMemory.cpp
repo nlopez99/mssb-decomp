@@ -97,6 +97,11 @@ struct ConsoleSemantics : PassInfoMixin<ConsoleSemantics> {
             case Instruction::UDiv:
             case Instruction::SRem:
             case Instruction::URem:
+                // The console divided 64-bit numbers with a library function, which does not trap either.
+                if (i.getType()->isIntegerTy(64) && !isa<ConstantInt>(i.getOperand(1))) {
+                    work.push_back(&i);
+                }
+                [[fallthrough]];
             case Instruction::Shl:
             case Instruction::LShr:
             case Instruction::AShr:
@@ -148,19 +153,23 @@ struct ConsoleSemantics : PassInfoMixin<ConsoleSemantics> {
                     break;
                 }
                 default: {
+                    unsigned width = type->getIntegerBitWidth();
+                    Value *one = ConstantInt::get(type, 1);
+                    zero = ConstantInt::get(type, 0);
                     x = b.CreateFreeze(x);
                     Value *bad = b.CreateICmpEQ(y, zero);
-                    Value *safe = b.CreateSelect(bad, b.getInt32(1), y);
+                    Value *safe = b.CreateSelect(bad, one, y);
                     bool isSigned = i->getOpcode() == Instruction::SDiv || i->getOpcode() == Instruction::SRem;
                     if (isSigned) {
                         // INT_MIN / -1 overflows on both machines.
-                        Value *overflow = b.CreateAnd(b.CreateICmpEQ(x, b.getInt32(0x80000000)),
-                                                      b.CreateICmpEQ(y, b.getInt32(-1)));
+                        Value *minimum = ConstantInt::get(type, APInt::getSignedMinValue(width));
+                        Value *overflow = b.CreateAnd(b.CreateICmpEQ(x, minimum),
+                                                      b.CreateICmpEQ(y, Constant::getAllOnesValue(type)));
                         bad = b.CreateOr(bad, overflow);
-                        safe = b.CreateSelect(overflow, b.getInt32(1), safe);
+                        safe = b.CreateSelect(overflow, one, safe);
                     }
                     Value *quotient = isSigned ? b.CreateSDiv(x, safe) : b.CreateUDiv(x, safe);
-                    Value *onError = isSigned ? b.CreateAShr(x, 31) : zero;
+                    Value *onError = isSigned ? b.CreateAShr(x, width - 1) : zero;
                     quotient = b.CreateSelect(bad, onError, quotient);
                     if (i->getOpcode() == Instruction::SDiv || i->getOpcode() == Instruction::UDiv) {
                         result = quotient;

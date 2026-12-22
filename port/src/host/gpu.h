@@ -48,7 +48,8 @@ typedef struct Gpu {
     u32 tev[4][2], konst[4][2]; // both share one set of register numbers
     f32 scale;                  // size of one console pixel in the frame buffer
     u32 frame;
-    BOOL32 skip; // a frame that nobody will see
+    BOOL32 skip;                // a frame that nobody will see
+    BOOL32 missed_copy;         // it made a copy that it may never make again
 } Gpu;
 
 extern Gpu gpu;

@@ -4,6 +4,10 @@
 // the picture. This end leaves out every calculation whose result is not used, because phones
 // have weak shader compilers and pay for each instruction in each pixel.
 
+// Change this whenever the meaning of a pipeline's key changes. Browsers keep keys from
+// earlier games.
+export const SHADER_VERSION = 1;
+
 // Vertex attributes that a buffer can have, as in port/src/host/gpu.h.
 export const HAS = { CLIP: 1, MATRIX: 2, NORMAL: 4, TANGENTS: 8, COLOR0: 0x10, COLOR1: 0x20, TEX0: 0x100 };
 

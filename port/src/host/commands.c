@@ -5,6 +5,7 @@
 // often enough to stay in the CPU's cache.
 #define RUN_AT 0x6000
 #define COMMAND_BYTES 0x100000 // room for the largest primitive after that
+#define RUN_SKIPPED_AT 0xC0000
 
 static u8 commands[COMMAND_BYTES] __attribute__((aligned(16)));
 static const u8 *unread; // the oldest command. Like guest memory, the stream runs downwards.
@@ -199,14 +200,35 @@ static void run(const u8 *p, const u8 *end, BOOL32 list) {
     }
 }
 
-void port_gx_run(void) {
-    run(unread, gx_command_next, FALSE);
+static void run_all(void) {
+    if (gpu.skip) {
+        // Nobody will see this frame. But the game may draw something only once and keep a copy,
+        // like the shadows of a stadium. In that case start over and draw.
+        static Gpu before;
+        before = gpu;
+        run(unread, gx_command_next, FALSE);
+        if (gpu.missed_copy) {
+            gpu = before;
+            gpu.skip = FALSE;
+        }
+    }
+    if (!gpu.skip) {
+        run(unread, gx_command_next, FALSE);
+    }
     unread = gx_command_next = commands + COMMAND_BYTES;
 }
 
+// The game waits for the graphics chip before it copies the picture. The commands of a skipped
+// frame have to stay together even then.
+void port_gx_run(void) {
+    if (!gpu.skip) {
+        run_all();
+    }
+}
+
 void port_gx_reserve(void) {
-    if (gx_command_next < commands + COMMAND_BYTES - RUN_AT) {
-        port_gx_run();
+    if (gx_command_next < commands + COMMAND_BYTES - (gpu.skip ? RUN_SKIPPED_AT : RUN_AT)) {
+        run_all();
     }
 }
 
@@ -228,6 +250,7 @@ EXPORT("gpu_set_scale") void gpu_set_scale(f32 scale) {
 // Leave out the next frame's drawing, for devices that cannot keep up. The game itself goes on.
 EXPORT("gpu_skip_frame") void gpu_skip_frame(u32 skip) {
     gpu.skip = skip;
+    gpu.missed_copy = FALSE;
 }
 
 // The page lost its WebGL context, and with it every texture and buffer. It keeps the keys of
@@ -239,7 +262,7 @@ EXPORT("gpu_forget") void gpu_forget(void) {
 }
 
 void port_gx_present(void) {
-    port_gx_run();
+    run_all();
     record_flush();
     gpu.frame++;
     record_begin_frame();

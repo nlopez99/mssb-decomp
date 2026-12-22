@@ -92,7 +92,7 @@ class Build:
         n.rule("host", f"{tools['clang']} {' '.join(HOST_FLAGS)} $flags -MMD -MF $out.d -c $in -o $out && "
                        f"! {tools['llvm-nm']} -u $out | grep -E ' ({forbidden})$$'",
                "HOST $in", depfile="$out.d", deps="gcc")
-        n.rule("link", f"{tools['wasm-ld']} {' '.join(LINK_FLAGS)} $flags @$out.rsp -o $out", "LINK $out",
+        n.rule("link", f"{tools['wasm-ld']} {' '.join(LINK_FLAGS)} $flags @$out.rsp -Map=$out.map -o $out", "LINK $out",
                rspfile="$out.rsp", rspfile_content="$in")
         n.rule("postlink", f"{sys.executable} port/tools/postlink.py $in $out", "POSTLINK $out")
         n.rule("generate", f"{sys.executable} $script $out", "GENERATE $out")
@@ -179,7 +179,7 @@ def main() -> None:
         ninja.build("web", "phony", build.page([build.wasm("game", objects, exports(EXPORTS)), unpacker]))
         # The tests use the whole game, so they are linked with it.
         tests = sources("port/tests")
-        names = [name for test in tests for name in re.findall(r"^void ((?:test|scene)_\w+)", (ROOT / test).read_text(), re.M)]
+        names = [name for test in tests for name in re.findall(r"^void (\w+)\(", (ROOT / test).read_text(), re.M)]
         test_module = build.wasm("tests", objects + [build.guest(test, "test") for test in tests], exports(EXPORTS + names))
         ninja.build("tests", "phony", [test_module, unpacker])
         ninja.default("web")

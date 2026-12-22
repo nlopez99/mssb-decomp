@@ -23,19 +23,22 @@ static void transfer_done(u32 channel, u32 result) {
     }
 }
 
-static BOOL start_transfer(s32 channel, u32 length, CARDCallback callback) {
+// The caller continues a longer transfer from where `addr` and `buffer` point afterwards.
+static BOOL start_transfer(s32 channel, u32 address, s32 length, void* memory, CARDCallback callback) {
     CARDControl* card = &__CARDBlock[channel];
     if (!card->attached) {
         return FALSE;
     }
     card->xferCallback = callback;
+    card->addr = address + length;
+    card->buffer = (u8*)memory + length;
     card->xferred += length;
     port_post(transfer_done, channel, CARD_RESULT_READY);
     return TRUE;
 }
 
 int __CARDRead(s32 channel, u32 address, s32 length, void* to, CARDCallback callback) {
-    if (!start_transfer(channel, length, callback)) {
+    if (!start_transfer(channel, address, length, to, callback)) {
         return CARD_RESULT_NOCARD;
     }
     port_card_read(channel, address, to, length);
@@ -43,7 +46,7 @@ int __CARDRead(s32 channel, u32 address, s32 length, void* to, CARDCallback call
 }
 
 s32 __CARDWrite(s32 channel, u32 address, s32 length, void* from, CARDCallback callback) {
-    if (!start_transfer(channel, length, callback)) {
+    if (!start_transfer(channel, address, length, from, callback)) {
         return CARD_RESULT_NOCARD;
     }
     port_card_write(channel, address, from, length);
@@ -65,13 +68,13 @@ s32 CARDCheckAsync(s32 channel, CARDCallback callback) {
     return CARDCheckExAsync(channel, &transferred, callback);
 }
 
-// Images do not need erasing before a write.
+// Images do not need erasing before a write. The library's upper layer uses eraseCallback itself.
 static void erase_done(u32 channel, u32 result) {
     CARDControl* card = &__CARDBlock[channel];
-    CARDCallback callback = card->eraseCallback;
+    CARDCallback callback = card->exiCallback;
 
     if (callback) {
-        card->eraseCallback = NULL;
+        card->exiCallback = NULL;
         callback(channel, result);
     }
 }
@@ -80,7 +83,7 @@ s32 __CARDEraseSector(s32 channel, u32 address, CARDCallback callback) {
     if (!__CARDBlock[channel].attached) {
         return CARD_RESULT_NOCARD;
     }
-    __CARDBlock[channel].eraseCallback = callback;
+    __CARDBlock[channel].exiCallback = callback;
     port_post(erase_done, channel, CARD_RESULT_READY);
     return CARD_RESULT_READY;
 }
@@ -104,6 +107,29 @@ s32 __CARDUnlock(s32 channel, u8 flashID[12]) {
 
 // ---- The expansion interface, as far as the card library uses it ----
 
+static OSSram sram;
+static OSSramEx sramEx;
+
+// A card holds the number of its memory chip, scrambled with the time when it was formatted,
+// and the library rejects a copy on another chip. An image has no chip, so give it the right
+// number. Images from other tools then work as well.
+static void adopt_card(s32 channel) {
+    static CARDID id;
+    OSTime random;
+    u8 sum = 0;
+    s32 i;
+
+    port_card_read(channel, 0, &id, sizeof(id));
+    random = *(OSTime*)&id.serial[12];
+    for (i = 0; i < 12; i++) {
+        random = (random * 1103515245 + 12345) >> 16;
+        sramEx.flashID[channel][i] = id.serial[i] - (u8)random;
+        sum += sramEx.flashID[channel][i];
+        random = ((random * 1103515245 + 12345) >> 16) & 0x7FFF;
+    }
+    sramEx.flashIDCheckSum[channel] = ~sum;
+}
+
 s32 EXIGetID(s32 channel, u32 device, u32* id) {
     *id = port_card_size(channel); // with 8 KB sectors and the shortest delay
     return *id != 0;
@@ -122,7 +148,11 @@ u32 EXIGetState(s32 channel) {
 }
 
 BOOL EXIAttach(s32 channel, EXICallback callback) {
-    return port_card_size(channel) != 0;
+    if (port_card_size(channel) == 0) {
+        return FALSE;
+    }
+    adopt_card(channel);
+    return TRUE;
 }
 
 BOOL EXIDetach(s32 channel) {
@@ -159,9 +189,6 @@ BOOL EXIDma(s32 channel, void* buffer, s32 length, u32 type, EXICallback callbac
 }
 
 // ---- Settings memory ----
-
-static OSSram sram;
-static OSSramEx sramEx = { .flashIDCheckSum = { 0xFF, 0xFF } };
 
 OSSram* __OSLockSram(void) {
     return &sram;

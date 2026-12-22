@@ -363,13 +363,16 @@ typedef struct Copy {
     u32 bytes, clock;
     u32 texture, width, height, kind;
     u32 converted, converted_key, converted_clock; // the same with a palette
-    u32 used;
+    u32 used, made; // the last frames that did so
 } Copy;
 
 static Copy copies[32];
 
+// The game probably makes a copy in every frame if it made the last one this many frames ago.
+#define REGULAR 8
+
 // How the page makes a copy.
-enum { COPY_COLOR, COPY_INTENSITY, COPY_RED, COPY_ALPHA, COPY_GREEN, COPY_BLUE };
+enum { COPY_COLOR, COPY_INTENSITY, COPY_RED, COPY_ALPHA, COPY_GREEN, COPY_BLUE, COPY_ONCE = 1 << 8 };
 
 static Copy *find_copy(guest address) {
     for (u32 i = 0; i < ARRAY_COUNT(copies); i++) {
@@ -410,7 +413,11 @@ void texture_copy_frame(void) {
     u32 x = bits(gpu.bp[0x49], 0, 10), y = bits(gpu.bp[0x49], 10, 10);
     u32 width = bits(gpu.bp[0x4A], 0, 10) + 1, height = bits(gpu.bp[0x4A], 10, 10) + 1;
     s32 box[4] = { scaled(x), scaled(y), scaled(x + width) - scaled(x), scaled(y + height) - scaled(y) };
+    guest address = (gpu.bp[0x4B] & 0x1FFFFF) << 5 & GUEST_MASK;
+    Copy *copy = control & 1 << 14 ? NULL : find_copy(address);
+    BOOL32 regular = copy && gpu.frame - copy->made < REGULAR;
     if (gpu.skip) {
+        gpu.missed_copy |= !(control & 1 << 14) && !regular;
         return;
     }
     if (control & 1 << 14) {
@@ -421,14 +428,12 @@ void texture_copy_frame(void) {
     } else {
         static const u8 kinds[16] = { [0] = COPY_RED, [1] = COPY_RED, [2] = COPY_RED, [3] = COPY_RED, [7] = COPY_ALPHA,
                                       [8] = COPY_RED, [9] = COPY_GREEN, [10] = COPY_BLUE };
-        guest address = (gpu.bp[0x4B] & 0x1FFFFF) << 5 & GUEST_MASK;
         u32 format = (control >> 3 & 1) << 3 | (control >> 4 & 7);
         BOOL32 half = control >> 9 & 1;
         u32 to_width = half ? width / 2 : width, to_height = half ? height / 2 : height;
         u32 kind = control & 1 << 15 && format < 4 ? COPY_INTENSITY : kinds[format];
         // Bytes per row of tiles times rows of tiles.
         u32 bytes = (gpu.bp[0x4D] & 0x3FF) * 32 * ((to_height + formats[format].height - 1) / max_u32(formats[format].height, 1));
-        Copy *copy = find_copy(address);
         if (!copy) {
             copy = new_copy();
             copy->address = address;
@@ -444,10 +449,10 @@ void texture_copy_frame(void) {
         copy->bytes = bytes;
         port_written(address, bytes);
         copy->clock = write_clock;
-        copy->used = gpu.frame;
+        copy->used = copy->made = gpu.frame;
         s32 *op = (s32 *)record_op(OP_COPY, 8);
         op[0] = copy->texture;
-        op[1] = kind;
+        op[1] = kind | (regular ? 0 : COPY_ONCE);
         for (u32 i = 0; i < 4; i++) {
             op[2 + i] = box[i];
         }

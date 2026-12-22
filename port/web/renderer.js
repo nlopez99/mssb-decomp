@@ -8,7 +8,9 @@ const OP = {
   END: 0, PIPELINE: 1, RASTER: 2, VIEWPORT: 3, SCISSOR: 4, TEXTURE: 5, UNIFORMS: 6, GEOMETRY: 7, DRAW: 8, COPY: 9,
   CLEAR: 10, PRESENT: 11, CONVERT: 12,
 };
-const COPY_COLOR = 0;
+const SIZE = { [OP.PIPELINE]: 2, [OP.RASTER]: 2, [OP.VIEWPORT]: 7, [OP.SCISSOR]: 5, [OP.TEXTURE]: 4, [OP.UNIFORMS]: 4,
+  [OP.GEOMETRY]: 3, [OP.DRAW]: 3, [OP.COPY]: 9, [OP.CLEAR]: 8, [OP.PRESENT]: 5, [OP.CONVERT]: 4 }; // and its colors
+const COPY_COLOR = 0, COPY_ONCE = 0x100; // the game may keep this copy for long
 const DXT1 = 4;
 
 // The console's picture has at most 640 by 528 pixels.
@@ -63,7 +65,8 @@ export function vertexStride(attributes) {
 
 export class Renderer {
   // `options`: scale (size of a console pixel), onPipeline (called with the key of every new
-  // shader, to prepare it before the game starts the next time).
+  // shader, to prepare it before the game starts the next time), patience (how many frames may
+  // lack something because its shader is not compiled yet).
   constructor(canvas, options = {}) {
     this.canvas = canvas;
     this.options = options;
@@ -78,7 +81,7 @@ export class Renderer {
     this.scale = options.scale ?? 1;
     this.black = false;
     this.keys = []; // by the game's number for the pipeline
-    this.stats = { plays: 0, operations: 0, draws: 0, indices: 0, uploaded: 0, compiled: 0, waited: 0 };
+    this.stats = { plays: 0, operations: 0, draws: 0, indices: 0, uploaded: 0, compiled: 0, waited: 0, missing: 0 };
     this.setup();
   }
 
@@ -90,6 +93,7 @@ export class Renderer {
     this.uniformAlignment = gl.getParameter(gl.UNIFORM_BUFFER_OFFSET_ALIGNMENT);
     this.shaders = new Map(); // by source
     this.programs = new Map(); // by key
+    this.compiling = 0;
     this.pipelines = [];
     this.textures = [];
     this.samplers = new Map();
@@ -190,8 +194,9 @@ export class Renderer {
       gl.attachShader(object, this.shader(gl.VERTEX_SHADER, vertex));
       gl.attachShader(object, this.shader(gl.FRAGMENT_SHADER, pixel));
       gl.linkProgram(object);
-      program = { object, samplers, vertex, pixel, ready: false };
+      program = { object, samplers, vertex, pixel, ready: false, waits: 0 };
       this.programs.set(key, program);
+      this.compiling++;
       this.stats.compiled++;
       this.options.onPipeline?.(words);
     }
@@ -214,6 +219,7 @@ export class Renderer {
     const { gl } = this, started = performance.now();
     const { object } = program;
     program.ready = true;
+    this.compiling--;
     if (!gl.getProgramParameter(object, gl.LINK_STATUS)) {
       program.broken = true;
       if (!gl.isContextLost()) {
@@ -234,6 +240,28 @@ export class Renderer {
     }
     program.vertex = program.pixel = null;
     this.stats.waited += performance.now() - started;
+  }
+
+  // A shader can take longer than several frames. Leaving out what it draws for a moment is
+  // less of a nuisance than a picture that stands still.
+  available(program) {
+    const { gl, parallel } = this;
+    if (!program.ready && (this.complete || !parallel || program.waits++ >= (this.options.patience ?? 0) ||
+        gl.getProgramParameter(program.object, parallel.COMPLETION_STATUS_KHR))) {
+      this.finish(program);
+    }
+    return program.ready && !program.broken;
+  }
+
+  // Whether the game keeps a part of this picture, which then has to be complete.
+  keepsCopy(at) {
+    const { words } = this;
+    for (; words[at] !== OP.END; at += SIZE[words[at]] + (words[at] === OP.CONVERT ? words[at + 3] : 0)) {
+      if (words[at] === OP.COPY && words[at + 2] & COPY_ONCE) {
+        return true;
+      }
+    }
+    return false;
   }
 
   report(message) {
@@ -467,17 +495,19 @@ export class Renderer {
     this.fill(gl.UNIFORM_BUFFER, frame, 'uniforms', uniforms, uniformBytes);
     this.forgetState();
     let at = operations >> 2, visible = false;
+    this.complete = this.compiling > 0 && this.keepsCopy(at);
     for (;;) {
       stats.operations++;
       switch (words[at]) {
         case OP.PIPELINE: {
           const program = this.pipelines[words[at + 1]];
-          if (!program.ready) {
-            this.finish(program);
+          visible = this.available(program);
+          this.current = visible ? program.object : null;
+          if (visible) {
+            gl.useProgram(program.object);
+          } else {
+            stats.missing++;
           }
-          visible = !program.broken;
-          this.current = program.object;
-          gl.useProgram(program.object);
           at += 2;
           break;
         }
@@ -696,6 +726,7 @@ export class Renderer {
       this.applyClear();
     }
     this.shown = null;
+    kind &= ~COPY_ONCE;
     if (kind === COPY_COLOR && width === toWidth && height === toHeight) {
       gl.activeTexture(gl.TEXTURE0 + WORK_UNIT);
       gl.bindTexture(gl.TEXTURE_2D, target.object);
@@ -757,6 +788,12 @@ export class Renderer {
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.screen.framebuffer);
     gl.readPixels(x, y, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
     return pixels;
+  }
+
+  // The name of the graphics processor, for reports.
+  describe() {
+    const { gl } = this, info = gl.getExtension('WEBGL_debug_renderer_info');
+    return gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
   }
 
   // After the browser gave the context back. The game sends everything else again.

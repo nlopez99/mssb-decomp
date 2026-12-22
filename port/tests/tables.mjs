@@ -1,15 +1,97 @@
-// Finds the game's own lists of the files in its archives, for the made-up disc.
+// Finds out what the game expects on its disc, from the game's own tables, for the made-up disc.
+// Needs a finished build of the game.
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
+const root = fileURLToPath(new URL('../../', import.meta.url));
+
+// The game's static data as the linker placed it: ascending guest addresses, big-endian numbers.
+function readData() {
+  const image = readFileSync(`${root}build/port/game.raw.wasm`);
+  const memory = Buffer.alloc(0x1000000), symbols = new Map();
+  let at = 8;
+  const number = () => {
+    let value = 0, shift = 0, byte;
+    do {
+      byte = image[at++];
+      value += (byte & 0x7F) * 2 ** shift;
+      shift += 7;
+    } while (byte & 0x80);
+    return value;
+  };
+  while (at < image.length) {
+    const kind = image[at++], size = number(), end = at + size;
+    if (kind === 11) {
+      for (let count = number(); count; count--) {
+        at += 2; // an active segment, with a constant address
+        const address = number();
+        at += 1;
+        const length = number();
+        image.copy(memory, address, at, at + length);
+        at += length;
+      }
+    }
+    at = end;
+  }
+  for (const line of readFileSync(`${root}build/port/game.raw.wasm.map`, 'latin1').split('\n')) {
+    const [, address, name] = /^\s*([0-9a-f]+)\s+[0-9a-f]+\s+[0-9a-f]+\s+(lbl_\w+)$/.exec(line) ?? [];
+    if (name) {
+      symbols.set(name, parseInt(address, 16));
+    }
+  }
+  return { memory, symbols };
+}
+
+// Which animations place others, by file of sprites: { offset of the file: { number of the
+// animation: how many layers it needs } }. The game knows such a file by a number while it is
+// loaded. A list of SpaniDesc (32 bytes) ends with type 3. An entry can name another one as its
+// parent, and is only drawn while a certain layer of the parent's animation is.
+function readSprites(sources) {
+  const { memory, symbols } = readData(), numbers = {}, files = {};
+  const calls = (pattern) => sources.flatMap((source) => [...source.matchAll(pattern)]);
+  for (const [, name] of calls(/fn_80034E20\([^;{]*\W(lbl_\w+)(?:\[[^;]*\])?\);/g)) {
+    const at = symbols.get(name);
+    if (at === undefined) {
+      continue;
+    }
+    for (let entry = 0; memory.readUInt16BE(at + entry * 32) < 2; entry++) {
+      const parent = memory.readInt16BE(at + entry * 32 + 0x12), layer = memory.readInt16BE(at + entry * 32 + 0x1E);
+      if (entry > 0 && parent >= 0 && parent < entry) {
+        const animation = memory.readUInt16BE(at + parent * 32 + 2), parents = numbers[memory[at + parent * 32 + 0x14]] ??= {};
+        parents[animation] = Math.max(parents[animation] ?? 0, layer + 1);
+      }
+    }
+  }
+  // fn_80035838(&table[index], number). If the index is not a constant, take all that may follow.
+  const later = [];
+  for (const [, name, index, number] of calls(/fn_80035838\(&?(lbl_\w+)(?:\[(.*)\])?, (\w+)\)/g)) {
+    const at = symbols.get(name), first = index === undefined ? 0 : Number(index.match(/(^|\+ )(\d+)$/)?.[2] ?? 0);
+    if (at === undefined || Number.isNaN(Number(number))) {
+      continue;
+    }
+    const file = (i) => memory.readUInt32BE(at + (first + i) * 16 + 8);
+    if (index === undefined || /^\d+$/.test(index)) {
+      files[file(0)] = numbers[Number(number)] ?? {};
+    } else {
+      later.push([file, Number(number)]);
+    }
+  }
+  for (const [file, number] of later) {
+    for (let i = 0; file(i) > 0 && file(i) < 0x1AE00000 && file(i) % 0x800 === 0; i++) {
+      files[file(i)] ??= numbers[number] ?? {};
+    }
+  }
+  return files;
+}
+
 export function readTables() {
-  const root = fileURLToPath(new URL('../../src/', import.meta.url));
-  const tables = new Map(), music = [];
-  for (const name of readdirSync(root, { recursive: true })) {
+  const tables = new Map(), music = [], sources = [];
+  for (const name of readdirSync(`${root}src`, { recursive: true })) {
     if (!/\.(c|inc)$/.test(name)) {
       continue;
     }
-    const source = readFileSync(root + name, 'latin1');
+    const source = readFileSync(`${root}src/${name}`, 'latin1');
+    sources.push(source);
     // { constants, flag and unpacked size, offset, packed size }
     for (const [, ...values] of source.matchAll(/\{\s*(0x0*[0-9A-F]{1,4}|0),\s*(0x[0-9A-F]{8}),\s*(0x[0-9A-F]{1,8}),\s*(0x[0-9A-F]{1,8})\s*\}/gi)) {
       tables.set(values.join(), values.map(Number));
@@ -18,5 +100,5 @@ export function readTables() {
       music.push([path, Number(length)]);
     }
   }
-  return { tables: [...tables.values()], music };
+  return { tables: [...tables.values()], music, sprites: readSprites(sources) };
 }

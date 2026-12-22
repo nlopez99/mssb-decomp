@@ -168,33 +168,49 @@ function font() {
   return data.bytes;
 }
 
-// Animated sprites, see fn_8000D164. Each of the `tracks` animations moves one picture a little,
-// for half a second, and starts again.
-function sprites(tracks, images) {
-  const KEYS = 4 + 12, LAYER = 4 + 2 * 0x28, TRACK = 16 + KEYS + LAYER;
-  const list = 0x10, first = 8 + tracks * 4;
-  const data = new Data(list + first + tracks * TRACK);
-  data.u16(0, 32, 32).u32(8, list);
+// Animated sprites, see fn_8000C194 and fn_8000BA3C. Each of the `tracks` animations moves one
+// picture a little, for two seconds, and starts again. (The title waits until an animation is in
+// frame 100.) `parents` are the animations that only say where others are: { number: layers }.
+function sprites(tracks, images, parents) {
+  const LENGTH = 120, KEY = 0x50, LAYER = 4 + 2 * KEY, WIDTH = 640, HEIGHT = 480;
+  const list = 0x10, layersOf = (track) => parents[track] ?? 1;
+  let end = list + 8 + tracks * 4;
+  const starts = Array.from({ length: tracks }, (_, track) => {
+    const start = end;
+    end += 8 + 4 * (1 + layersOf(track));
+    return start;
+  });
+  const keys = end, places = Math.max(images, 48), layers = keys + 16;
+  const data = new Data(layers + places * LAYER);
+  data.u16(0, WIDTH, HEIGHT).u8(5, KEY / 4).u16(6, 1).u32(8, list);
   data.u32(list, tracks);
-  for (let i = 0; i < tracks; i++) {
-    const track = list + first + i * TRACK, keys = track + 16, layer = keys + KEYS;
-    data.u32(list + 8 + i * 4, track - list);
-    data.u32(track, 2, 0, 16, 16 + KEYS);
-    data.u16(keys, 1, 0, 30, 0, 0);
-    data.u16(layer, 2, 0);
-    for (const [entry, frame, x] of [[layer + 4, 0, 0], [layer + 4 + 0x28, 30, 16]]) {
-      data.u8(entry, 4).u16(entry + 2, i % images, 40 + (i % 8) * 70 + x, 40 + (i >> 3) * 45);
-      data.u32(entry + 8, 0xFFFFFFFF).u16(entry + 0xC, frame, 0, 1024, 1024);
+  starts.forEach((start, track) => {
+    const count = 1 + layersOf(track);
+    data.u32(list + 8 + track * 4, start - list);
+    data.u32(start, (count | (parents[track] ? 0x80000000 : 0)) >>> 0, 0, keys - start);
+    for (let layer = 1; layer < count; layer++) {
+      data.u32(start + 8 + layer * 4, layers + (track + layer - 1) % places * LAYER - start);
+    }
+  });
+  data.u16(keys, 1, 0, LENGTH, 0, 0);
+  for (let place = 0; place < places; place++) {
+    const layer = layers + place * LAYER;
+    data.u16(layer, 2, KEY);
+    for (const [key, frame, x] of [[layer + 4, 0, 0], [layer + 4 + KEY, LENGTH, 16]]) {
+      data.u16(key, 1, frame).u8(key + 4, 4).u16(key + 6, place % images).u16(key + 0xC, 1024, 1024);
+      data.u16(key + 0x14, 40 + place % 8 * 70 + x, 40 + (place >> 3) * 60).u32(key + 0x1C, 0xFFFFFFFF);
     }
   }
   return data.bytes;
 }
 
 // What a screen of the game typically loads: pictures, animations, and more pictures.
-function screen(size) {
-  const images = Math.max(1, Math.min(32, Math.floor(size / 0x2000))), tracks = Math.max(1, Math.min(64, Math.floor(size / 0x400)));
+function screen(size, parents = {}) {
+  const images = Math.max(1, Math.min(32, Math.floor(size / 0x2000)));
+  const tracks = Math.max(8, Math.min(700, Math.floor(size / 0x80)), ...Object.keys(parents).map((track) => Number(track) + 1));
   const more = size > 0x10000 ? Array.from({ length: 14 }, () => textureFile(tiles(8, 16, 16))) : [];
-  return bundle(textureFile(tiles(images)), sprites(tracks, images), ...more);
+  const file = bundle(textureFile(tiles(images)), sprites(tracks, images, parents), ...more);
+  return file.length <= size ? file : new Uint8Array(0);
 }
 
 // A file of sounds with groups of every number, but without any sounds in them. See sndPushGroup.
@@ -300,7 +316,8 @@ export function movie(size, { width = 320, height = 224, frames = 60 } = {}) {
     records.push(i === 0 ? record(0, 1, SAMPLES + 1, join(new Uint8Array([0, 40, 0, 40]), tone)) : record(0, 0, SAMPLES, tone));
     records.push(record(1, 0x10, i, moviePicture(width, height, (x, y, plane) => {
       const bar = ((x << (plane ? 1 : 0)) + i >> 3) % 8;
-      return plane === 0 ? 40 + bar * 24 + (y >> 2) : plane === 1 ? 64 + bar * 16 : 192 - bar * 16;
+      // The game's color table has no room for much stronger colors than these.
+      return plane === 0 ? 60 + bar * 16 + (y >> 2) : plane === 1 ? 96 + bar * 8 : 160 - bar * 8;
     })));
   }
   const body = join(...records);
@@ -374,8 +391,9 @@ function fileTable(files) {
 }
 
 // `tables` are the entries [constants, flag and size, offset, packed size] of the game's own
-// lists of files, and `music` the names and sizes of the files next to the archives.
-export function makeDisc(tables, music = []) {
+// lists of files, `music` the names and sizes of the files next to the archives, and `sprites`
+// says which animations place others. See tables.mjs.
+export function makeDisc({ tables, music = [], sprites = {} }) {
   const parts = []; // { offset, bytes() }
   const PROGRAMS = 0x100000, DATA = 0x300000, DATA_SIZE = 0x1AE00000;
   const { programs, data } = contents(), silence = sounds();
@@ -389,9 +407,10 @@ export function makeDisc(tables, music = []) {
       }
       parts.push({
         offset: base + offset, length: align(packedSize, 32), own: own[offset] !== undefined || isSounds(offset),
+        empty: !packed && !own[offset] && !isSounds(offset),
         make() {
           const bytes = new Uint8Array(Math.max(length, own[offset]?.length ?? 0));
-          const content = own[offset] ?? (isSounds(offset) ? silence : packed ? screen(length) : new Uint8Array(0));
+          const content = own[offset] ?? (isSounds(offset) ? silence : packed ? screen(length, sprites[offset]) : new Uint8Array(0));
           if (content.length > (packed ? length : packedSize)) {
             throw new Error(`the made-up file at ${offset.toString(16)} is ${content.length - length} bytes too large`);
           }
@@ -435,4 +454,25 @@ export function makeDisc(tables, music = []) {
     return result;
   };
   return { size: end, read, parts, archive: DATA };
+}
+
+// The whole disc as a file for the page. Nearly all of it is empty, and that part is shared.
+export function toFile(disc, name = 'made-up.iso') {
+  const empty = new Blob([new Uint8Array(1 << 24)]), pieces = [];
+  let at = 0;
+  const leaveEmpty = (to) => {
+    for (; at < to; at += Math.min(to - at, empty.size)) {
+      pieces.push(to - at < empty.size ? empty.slice(0, to - at) : empty);
+    }
+  };
+  for (const part of disc.parts) {
+    if (part.offset >= at && !part.empty) {
+      leaveEmpty(part.offset);
+      const bytes = part.make();
+      pieces.push(bytes);
+      at += bytes.length;
+    }
+  }
+  leaveEmpty(disc.size);
+  return new File(pieces, name);
 }

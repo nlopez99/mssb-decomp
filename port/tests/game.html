@@ -1,0 +1,78 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The game with a made-up disc</title>
+<canvas id="screen"></canvas>
+<script type="module">
+  // Runs the whole game as fast as possible, but without any of its content. Every run gives the
+  // same result, because reading the disc always takes one frame. ?scale=2 draws in a higher
+  // resolution, ?reads lists what the game reads. Used by port/tests/game.test.mjs.
+  import { formatCard } from '/port/web/card.js';
+  import { Game } from '/port/web/game.js';
+  import { makeDisc, toFile } from '/port/tests/fake-disc.js';
+
+  const parameters = new URL(location).searchParams;
+  const compile = (name) => WebAssembly.compileStreaming(fetch(`/build/port/${name}.wasm`));
+  const canvas = document.getElementById('screen');
+  const log = [], sound = { samples: 0, loudest: 0 }, card = formatCard();
+  let game;
+
+  window.start = async (tables) => {
+    const [module, unpacker] = await Promise.all([compile('game'), compile('unpack')]);
+    const contents = makeDisc(tables), file = toFile(contents);
+    game = new Game({ module, unpacker, file, canvas, card, scale: Number(parameters.get('scale') ?? 1) }, {
+      sound: (samples) => {
+        sound.samples += samples.length / 2;
+        sound.loudest = samples.reduce((most, one) => Math.max(most, Math.abs(one)), sound.loudest);
+      },
+      rumble: () => {},
+      cardWritten: () => { window.cardWrites = (window.cardWrites ?? 0) + 1; },
+      log: (text) => log.push(`${game?.frames}: ${text}`),
+    });
+    game.renderer.options.patience = 0;
+    if (parameters.has('reads')) {
+      const { disc } = game, load = disc.load.bind(disc), known = new Map(contents.parts.map((part) => [part.offset, part]));
+      disc.load = (request) => {
+        const { offset, length, kind, unpacked = 0 } = request, part = known.get(offset);
+        log.push(`${game.frames}: read ${(offset - contents.archive).toString(16)}, ${length.toString(16)} bytes, kind ${kind}, unpacked ${unpacked.toString(16)}${part?.own ? '' : part?.empty ? ' (empty)' : part ? ' (default)' : ' (not a file)'}`);
+        return load(request);
+      };
+    }
+    window.game = game;
+    window.card = card;
+    await game.start();
+  };
+
+  // Runs up to a frame while pressing buttons: `press` maps frames to the state of controller 1.
+  // Returns what happened, with `error` if the game stopped, and the last picture.
+  window.run = async (end, press = {}) => {
+    const pads = new Uint8Array(48), times = [];
+    for (let i = 1; i < 4; i++) {
+      pads[i * 12 + 10] = 0xFF; // not connected
+    }
+    let error;
+    try {
+      while (game.frames < end) {
+        game.finishReads(true);
+        new DataView(pads.buffer).setUint16(0, press[game.frames] ?? 0, true);
+        game.setPads(pads);
+        const started = performance.now();
+        game.frame();
+        times.push(performance.now() - started);
+        if (game.restartCode !== undefined) {
+          log.push(`${game.frames}: restarts with code ${game.restartCode}`);
+          await game.start(game.restartCode);
+        }
+      }
+    } catch (problem) {
+      error = problem.stack;
+    }
+    const { gl, stats } = game.renderer, code = gl.getError();
+    if (code) {
+      error ??= `WebGL error 0x${code.toString(16)}`;
+    }
+    times.sort((a, b) => a - b);
+    return { picture: canvas.toDataURL(), frame: game.frames, error, log: log.splice(0), sound: { ...sound }, stats: { ...stats }, median: times[times.length >> 1], longest: times.at(-1) };
+  };
+
+  window.ready = true;
+</script>

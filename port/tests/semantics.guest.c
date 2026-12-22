@@ -232,6 +232,9 @@ void test_division(void) {
     CHECK(hide(7) / hide(0) == 0 && hide(7) % hide(0) == 7);
     CHECK(minimum / (s32)hide(-1) == -1);
     CHECK((s32)hide(-7) / 2 == -3 && (s32)hide(-7) % 2 == -1 && (s32)hide(-7) >> 1 == -4);
+    CHECK((s64)hide(7) / (s64)hide(0) == 0 && (u64)hide(7) % (u64)hide(0) == 7);
+    CHECK(((s64)minimum << 32) / (s64)(s32)hide(-1) == -1);
+    CHECK(((s64)(s32)hide(-7) << 32) / (s64)hide(2) == -7ll << 31);
 }
 
 void test_shifts(void) {
