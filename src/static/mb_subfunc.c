@@ -248,6 +248,15 @@ static inline void buildTeamChemistry(u8 team) {
     }
 }
 
+#ifndef __MWERKS__
+// unsure_FillRosterPositions sorts characters by their places in a list that is still empty when a game of
+// Challenge Mode gets to its first match. The original then compares what its caller has left in r29 and r30.
+// These are two pointers, the first one higher, but from fn_80068838 a pointer and a small number. As signed
+// numbers, pointers are negative.
+#define LEFT_IN_R29 -1
+static s32 leftInR30 = -2;
+#endif
+
 // .text:0x80068838 size:0xF78
 void fn_80068838(void) {
     s8 pool[54];
@@ -348,7 +357,13 @@ void fn_80068838(void) {
                 lbl_803C6724.character[i][slot] = id;
             }
             if (i != 0) {
+#ifndef __MWERKS__
+                leftInR30 = 0;
+#endif
                 unsure_FillRosterPositions(1);
+#ifndef __MWERKS__
+                leftInR30 = -2;
+#endif
                 characterSelectScreen(1);
             }
         }
@@ -1011,8 +1026,13 @@ void unsure_FillRosterPositions(u8 team) {
     u8 n2;
     u8 isCaptain;
     s32 cap;
+#ifdef __MWERKS__
     s32 ri;
     s32 rj;
+#else
+    s32 ri = LEFT_IN_R29;
+    s32 rj = leftInR30;
+#endif
     s32 id;
     u8 attr;
     u8 row;
