@@ -48,7 +48,7 @@ export class Runner {
     this.post({ type: 'opened', name: file.name });
   }
 
-  async start({ canvas, scale, automatic, sound }) {
+  async start({ canvas, scale, automatic, sound, refresh }) {
     await this.claim();
     this.sound = sound;
     const [module, unpacker] = await this.modules;
@@ -74,7 +74,7 @@ export class Runner {
     await this.game.renderer.prepare(known, (done, total) => this.post({ type: 'progress', done, total }));
     await this.game.start();
     this.quality = automatic ? new Quality(scale) : null;
-    this.pacer = new Pacer();
+    this.pacer = new Pacer(refresh);
     this.post({ type: 'started' });
     this.run();
   }
@@ -108,7 +108,7 @@ export class Runner {
       return;
     }
     requestAnimationFrame(this.refresh);
-    const frames = this.pacer.frames(now);
+    const frames = this.pacer.frames(now, performance.now());
     if (frames === 0) {
       return;
     }

@@ -8,7 +8,7 @@ You need your own disc image, as for the rest of this repository. The page reads
 
 The main program and all three modules are complete, with graphics, sound, music, movies, memory cards, four controllers, rumble and buttons on the screen for phones.
 
-**The port has not met the real disc yet.** It was developed without one. The [tests](#tests) use a made-up disc with the file layout of the original, simple boxes as players and beeps as sounds. With it, the game goes from the health warning through the title and the menus and plays matches, all seven minigames and Challenge Mode. It does the same as the [original machine code](#against-the-original-machine-code), frame by frame. Real pictures, models and sounds will still show faults that this disc cannot. The port has not run on a real phone or with a real gamepad either.
+**The port has not met the real disc yet.** It was developed without one. The [tests](#tests) use a made-up disc with the file layout of the original, simple boxes as players and beeps as sounds. With it, every line of the main menu can be played: Exhibition, Challenge Mode, Toy Field, the seven minigames and Practice, in every stadium and with up to four players. The port does the same as the [original machine code](#against-the-original-machine-code), frame by frame. Real pictures, models and sounds will still show faults that this disc cannot. The port has not run on a real phone or with a real gamepad either.
 
 ## Build and play
 
@@ -74,7 +74,7 @@ Clang reads C more strictly than the original compiler. The build and the pass s
 - **Small integers** — The original compiler cut them to size on both sides of a call. Clang trusts the other side.
 - **Arithmetic** — Division by zero, large shifts and conversions of large numbers give the console's results.
 - **Evaluation order** — The original compiler evaluates operands from right to left. Four expressions depended on it and now spell it out.
-- **Variables that are never set** — They start with zero, up to a size of 2 KB. On the console they have what earlier code left in registers and on the stack. This decides something in two functions, and there the port has its own starting values: `unsure_FillRosterPositions` and `fn_80054910`.
+- **Variables that are never set** — They start with zero, up to a size of 2 KB. On the console they have what earlier code left in registers and on the stack. This decides something in three functions, and there the port has its own starting values: `unsure_FillRosterPositions`, `fn_80054910` and `fn_3_57BB4`. The last one sends the computer's fielders in Toy Field to where leftovers of other functions point, so the port keeps track of these.
 - **Assembly** — PowerPC assembly has C versions, for instance in [matrix.c](src/guest/matrix.c).
 
 The linker optimizes across all files, so the many small functions disappear into their callers.
@@ -113,10 +113,10 @@ A match between computer players, with models as large as the real ones, in Chro
 
 | | Median | 95 % below | 99 % below | Later than 1/60 s |
 | --- | --- | --- | --- | --- |
-| Full speed | 0.8 ms | 1.5 ms | 2.3 ms | 0 of 900 |
-| Processor slowed down 6 times | 6.2 ms | 10.7 ms | 13.5 ms | 3 of 900 |
+| Full speed | 1.0 ms | 2.0 ms | 5.0 ms | 0 of 900 |
+| Processor slowed down 6 times | 9.7 ms | 17.8 ms | 29.6 ms | 62 of 900 |
 
-These times include the game, the sound and all WebGL calls, but not the work of the graphics processor. One frame has 82 draw calls, 14,000 triangles and 167 KB of new data. Measure it yourself with `node port/tests/speed.mjs`, or with `--slower 6` for a slow processor. The button on the left below the picture shows the numbers of a running game.
+These times include the game, the sound and all WebGL calls, but not the work of the graphics processor. The server shares its processor with others, and at better times the same frames took only two thirds of this. One frame has 89 draw calls, 17,000 triangles and 147 KB of new data. Measure it yourself with `node port/tests/speed.mjs`, or with `--slower 6` for a slow processor. The button on the left below the picture shows the numbers of a running game.
 
 ## Tests
 
@@ -127,7 +127,9 @@ python3 port/build.py && python3 port/build.py tests
 node --test --test-timeout=100000 port/tests/*.test.mjs
 ```
 
-[fake-disc.js](tests/fake-disc.js) makes the disc from the game's own tables, so that every file the game asks for exists. The files have the original formats with made-up contents.
+[fake-disc.js](tests/fake-disc.js) makes the disc from the game's own tables, so that every file the game asks for exists. The files have the original formats with made-up contents. [modes.test.mjs](tests/modes.test.mjs) plays all modes with it.
+
+To see whether a change makes the game faster, compare two builds with [builds.mjs](tests/builds.mjs). It is more exact than the measurement in a browser.
 
 If you change a source file outside this folder, also run `python3 port/tools/check_matching.py`. It compiles the file with the original compiler before and after your change.
 
@@ -141,10 +143,11 @@ node port/tests/compare.mjs                 # a match
 node port/tests/compare.mjs --seed 3        # random buttons, for the menus
 node port/tests/compare.mjs --minigame 5    # one of the seven minigames
 node port/tests/compare.mjs --mode challenge --seed 6
+node port/tests/compare.mjs --mode toy-field --seed 1 --players 4
 node port/tests/calls.mjs
 ```
 
-- [compare.mjs](tests/compare.mjs) plays with both versions. After every frame it compares all of the game's memory and the graphics commands. With `--leftovers`, the original plays against itself instead and finds random numbers in unused registers and on the stack. This shows which functions depend on them.
+- [compare.mjs](tests/compare.mjs) plays with both versions. After every frame it compares all of the game's memory and the graphics commands. The start of the file lists the options for all modes, stadiums and numbers of players. With `--leftovers`, the original plays against itself instead and finds random numbers in unused registers and on the stack. This shows which functions depend on them.
 - [calls.mjs](tests/calls.mjs) calls every function on its own with made-up arguments. This also reaches code that a game rarely uses, and the program `challenge`. That one is a developers' tool that the game never starts. Challenge Mode itself is in the programs `menus` and `game`.
 
 Both name the function that is responsible for a difference. When playing, only these differ, and none of them matters:
@@ -152,9 +155,10 @@ Both name the function that is responsible for a difference. When playing, only 
 - The last digit of some numbers, in `fn_3_595C4` and `fn_800BF2A8`. See [below](#known-differences-from-the-console).
 - Unused bits that the original fills with leftovers, in color palettes (`fn_80033B58`, `fn_80033CC8` and others) and in `fn_3_13C7BC`.
 - The light on models that are flattened to nothing, in `DOVARender`.
+- The number of the catcher in Toy Field, in `fn_3_7A154`. There is none, and nothing reads the number.
 - How long a switch in the options before a match takes, in `fn_80054910`. The port has its own starting value there, see [above](#two-compilers).
 
-`--leftovers` reports the two functions with their own starting values, and also `fn_80036134`, `fn_3_B99E4` and `fn_2_76650`. The first of these only misses something in the made-up pictures. The others leave a value unset that is never used, or that is right when it is zero.
+`--leftovers` reports the three functions with their own starting values, and also `fn_80036134`, `fn_2_76650`, `fn_3_7AB78`, `fn_3_B99E4` and `fn_3_F66C8`. The first of these only misses something in the made-up pictures. The others leave a value unset that is never used, or that is right when it is zero.
 
 Most of what `calls.mjs` reports is as made up as its arguments: for team number 57, both versions read whatever lies behind the table. A report counts if the same values can occur in the game. If it says "bad address", the original itself used an empty pointer, and the console would have crashed there.
 

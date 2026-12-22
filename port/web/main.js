@@ -1,6 +1,7 @@
 // The page: the person chooses a disc image and plays. The game itself lives in runner.js,
 // normally in a worker, and both sides send each other messages.
 import { Controls, connectTouch } from './controls.js';
+import { Pacer } from './pace.js';
 import { openSound } from './sound.js';
 
 const get = (id) => document.getElementById(id);
@@ -192,20 +193,25 @@ get('play').onclick = async () => {
   }
   await startSound();
   const surface = separate ? canvas.transferControlToOffscreen() : canvas, port = sound?.port ?? null;
-  send({ type: 'start', canvas: surface, sound: port, ...pictureSettings() }, [surface, port].filter(Boolean));
+  send({ type: 'start', canvas: surface, sound: port, refresh: display.interval, ...pictureSettings() }, [surface, port].filter(Boolean));
   controls.update();
   keepAwake();
 };
 
 const controls = new Controls((pads) => send?.({ type: 'input', pads }));
 connectTouch(get('touch'), controls);
-function poll() {
+// Before the game starts, there is time to find out how often the display shows a picture. Slow
+// devices could not tell later.
+const display = new Pacer();
+function poll(now) {
   requestAnimationFrame(poll);
   if (player.dataset.state === 'playing') {
     controls.update();
+  } else {
+    display.frames(now);
   }
 }
-poll();
+requestAnimationFrame(poll);
 
 picture.value = localStorage.getItem('picture') ?? 'automatic';
 picture.onchange = () => {

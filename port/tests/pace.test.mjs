@@ -21,6 +21,7 @@ test('a display with 60 pictures per second shows every frame once', () => {
   for (const rate of [59.94, 60, 60.2]) {
     assert.ok(show({ interval: 1000 / rate, jitter: 4 }).slice(20).every((count) => count === 1), `${rate} Hz`);
   }
+  assert.ok(show({ interval: 1000 / 60, pacer: new Pacer(1000 / 60) }).every((count) => count === 1));
 });
 
 test('a display with 120 pictures per second shows every frame twice', () => {
@@ -40,6 +41,45 @@ test('slow devices skip pictures, not frames', () => {
     const counts = show({ interval: 1000 / pictures, seconds: 20 });
     assert.ok(Math.abs(sum(counts) / 20 / 59.94 - 1) < 0.015, `${sum(counts) / 20} frames per second with ${pictures} pictures`);
   }
+});
+
+test('a device that becomes too slow for single refreshes keeps its speed', () => {
+  for (const rate of [60, 90, 120]) {
+    const pacer = new Pacer(), refresh = 1000 / rate;
+    show({ interval: refresh, seconds: 3, pacer });
+    let time = 10000, frames = 0;
+    for (let i = 0; i < 1200; i++) { // the share of the longer ones changes all the time
+      time += refresh * (random() < (i % 200) / 200 ? 3 : 2);
+      frames += pacer.frames(time);
+    }
+    const speed = frames / ((time - 10000) / FRAME);
+    assert.ok(Math.abs(speed - 1) < 0.015, `speed ${speed} at ${rate} Hz`);
+  }
+});
+
+test('a slow device keeps its speed if the refresh is known from the start', () => {
+  for (const rate of [60, 90, 120, 144]) {
+    const pacer = new Pacer(1000 / rate * 1.001), refresh = 1000 / rate;
+    let time = 0, frames = pacer.frames(0);
+    for (let i = 0; i < 1200; i++) { // every picture takes two to four frames
+      time += Math.ceil((25 + random() * 33) / refresh) * refresh;
+      frames += pacer.frames(time);
+    }
+    assert.ok(Math.abs(pacer.interval / refresh - 1) < 0.01, `${pacer.interval} instead of ${refresh}`);
+    assert.ok(Math.abs(frames / (time / FRAME) - 1) < 0.012, `speed ${frames / (time / FRAME)} at ${rate} Hz`);
+  }
+});
+
+test('requests that waited in a queue do not slow the game down', () => {
+  const pacer = new Pacer(), refresh = 1000 / 60;
+  let present = 0, frames = 0;
+  for (let i = 1; present < 20000; i++) { // the browser asks for every refresh, however late it is
+    present = Math.max(present, i * refresh);
+    const count = pacer.frames(i * refresh, present);
+    frames += count;
+    present += count > 0 ? 24 : 0;
+  }
+  assert.ok(Math.abs(frames / (present / FRAME) - 1) < 0.02, `speed ${frames / (present / FRAME)}`);
 });
 
 test('one late picture does not change the speed', () => {

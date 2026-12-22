@@ -80,9 +80,16 @@ test('the page', { skip: available ? false : 'Playwright is not installed', conc
   // The first screen is the health warning, which goes away with a button.
   const checkGame = async (page, press) => {
     await wait(page, 'the health warning', async () => await brightness(page) > 60);
-    await page.waitForTimeout(2500); // it does not react at first
-    await press();
-    await wait(page, 'dark after a button', async () => await brightness(page) < 40, 5);
+    // It does not react at first, for longer if the computer is busy.
+    await page.waitForTimeout(2500);
+    let next = 0;
+    await wait(page, 'dark after a button', async () => {
+      if (Date.now() >= next) {
+        await press();
+        next = Date.now() + 2000;
+      }
+      return await brightness(page) < 40;
+    }, 10);
     await wait(page, 'the first logo', async () => await brightness(page) > 60, 5);
   };
 

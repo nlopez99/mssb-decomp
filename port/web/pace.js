@@ -11,7 +11,11 @@ const INACCURACY = 4; // of the browser's times, in milliseconds
 // Turns the display's refreshes into the game's frames. No two clocks agree exactly, so this
 // follows the display's rhythm: at 60 pictures per second each one shows the next frame.
 export class Pacer {
-  constructor() {
+  // `interval` is the time between two refreshes of the display, if it is known already.
+  constructor(interval) {
+    if (interval) {
+      this.follow(interval, 1000);
+    }
     this.reset();
   }
 
@@ -19,13 +23,18 @@ export class Pacer {
     this.last = undefined;
     this.due = 0;
     this.intervals = [];
-    this.interval = undefined; // of the display
-    this.rate = 1; // frames per refresh
   }
 
-  // How many frames to run now. Only the last one needs drawing.
-  frames(now) {
+  // How many frames to run now. Only the last one needs drawing. `now` is the time of the refresh
+  // and `started` the present.
+  frames(now, started = now) {
+    if (started - now > this.interval * 1.5) { // some browsers keep old requests in a queue
+      now += Math.floor((started - now) / this.interval) * this.interval;
+    }
     const elapsed = now - this.last;
+    if (elapsed <= 0) {
+      return 0;
+    }
     this.last = now;
     if (!(elapsed <= PAUSE)) {
       this.due = 0;
@@ -40,20 +49,27 @@ export class Pacer {
 
   measure(elapsed) {
     const { intervals } = this;
-    if (elapsed <= 0) {
-      return;
-    }
     intervals.push(elapsed);
     if (intervals.length % 10 !== 0) {
       return;
     }
     intervals.splice(0, intervals.length - MEASURED);
-    // Short intervals are single refreshes, others are several because something took too long.
-    const single = [...intervals].sort((a, b) => a - b)[Math.floor(intervals.length / 5)];
-    const time = intervals.reduce((sum, one) => sum + one, 0);
-    const refreshes = intervals.reduce((sum, one) => sum + Math.max(1, Math.round(one / single)), 0);
-    this.interval = time / refreshes;
-    this.rate = this.interval / FRAME;
+    // Short intervals are single refreshes, others are several because something took too long. On
+    // slow devices all of them may be several. Then the refresh known from before still fits.
+    const refreshes = (one, interval) => Math.max(1, Math.round(one / interval));
+    const sum = (what) => intervals.reduce((total, one) => total + what(one), 0);
+    let single = [...intervals].sort((a, b) => a - b)[Math.floor(intervals.length / 5)];
+    if (single > this.interval * 1.2 && sum((one) => Math.abs(one / this.interval - refreshes(one, this.interval))) < intervals.length * 0.1) {
+      single = this.interval;
+    }
+    const time = sum((one) => one);
+    this.follow(time / sum((one) => refreshes(one, single)), time);
+  }
+
+  // Sets the time between two refreshes, which took `time` to measure.
+  follow(interval, time) {
+    this.interval = interval;
+    this.rate = interval / FRAME; // frames per refresh
     // Prefer a steady rhythm to the exact speed. Nobody notices half a percent.
     const tolerance = 0.005 + INACCURACY / time;
     for (let i = 1; i <= 6; i++) {
