@@ -34,7 +34,7 @@ function font(size) {
 // given, so this takes the largest version that fits.
 function screen(size, parents = {}) {
   const tracksNeeded = Math.max(8, ...Object.keys(parents).map((track) => Number(track) + 1));
-  const versions = [[32, 700, 10, 16], [16, 700, 10, 16], [8, 700, 10, 8], [8, 700, 4, 8], [8, 350, 4, 8], [8, 100, 4, 0], [4, 30, 4, 0], [1, 1, 1, 0]];
+  const versions = [[32, 700, 13, 16], [16, 700, 13, 16], [8, 700, 13, 8], [8, 700, 10, 8], [8, 700, 4, 8], [8, 350, 4, 8], [8, 100, 4, 0], [4, 30, 4, 0], [1, 1, 1, 0]];
   for (const [images, tracks, layers, more] of versions) {
     const others = more ? Array.from({ length: 14 }, () => textureFile(tiles(8, more, more))) : [];
     const file = bundle(textureFile(tiles(images)), sprites(Math.max(tracks, tracksNeeded), images, parents, layers), ...others);

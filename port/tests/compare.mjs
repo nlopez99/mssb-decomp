@@ -5,6 +5,7 @@
 //     [--from 0]        play this many frames without comparing them
 //     [--seed 0]        which random buttons to press, 0 for none
 //     [--minigame 0]    play this minigame, from 1 to 7, instead of the match that the title shows
+//     [--challenge]     play Challenge Mode
 //     [--console]       with the console's arithmetic instead of the port's: it multiplies and adds
 //                       in one step, and its square roots start with a rough estimate
 //     [--repeat 2]      how often to report the same function
@@ -19,7 +20,7 @@ import { presses } from './presses.mjs';
 const { values: options } = parseArgs({
   options: {
     frames: { type: 'string', default: '3000' }, from: { type: 'string', default: '0' }, seed: { type: 'string', default: '0' },
-    minigame: { type: 'string', default: '0' },
+    minigame: { type: 'string', default: '0' }, challenge: { type: 'boolean', default: false },
     console: { type: 'boolean', default: false }, repeat: { type: 'string', default: '2' },
   },
 });
@@ -41,7 +42,7 @@ if (from > 0) {
 }
 const both = original.original.both;
 let enabled = new Set(both);
-const reached = new Set(), reports = new Map(), press = presses(seed, frames, minigame);
+const reached = new Set(), reports = new Map(), press = presses(seed, frames, { minigame, challenge: options.challenge });
 
 const unused = new Set(); // addresses that the port does not store, see SKINNING
 

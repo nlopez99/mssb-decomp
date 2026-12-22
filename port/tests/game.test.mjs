@@ -137,7 +137,7 @@ test('the game', { skip: available ? false : 'Playwright is not installed', conc
     const { run, row } = await start('?draw=16');
     const watch = [['u8', addresses.g_d_GameSettings + 7], ['u8', addresses.g_Minigame + 0x1A2A], ['u8', addresses.g_GameLogic + 0x11E]];
     const MINIGAMES = 7, BOB_OMB_DERBY = 1;
-    const { watched } = await run(3000, presses(0, 3000, BOB_OMB_DERBY), watch);
+    const { watched } = await run(3000, presses(0, 3000, { minigame: BOB_OMB_DERBY }), watch);
     const played = watched.filter(([mode, number, status]) => mode === MINIGAMES && number === BOB_OMB_DERBY && status === AT_BAT);
     assert.ok(played.length > 400, `it goes on for ${played.length} frames`);
     const middle = await row(325, 460, 560);

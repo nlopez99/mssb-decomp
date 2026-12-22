@@ -68,15 +68,18 @@ const EXTRAS = [
   [1, ...new Array(16).fill(2), ...new Array(7).fill(4), 2, 2, 4, 2, 2, 4, 4, ...new Array(16).fill(6)],
 ];
 
+// The most bones that the game expects in the simple models of each stadium.
+const EXTRA_BONES = [2, 14, 4, 2, 2, 2, 3];
+
 const moves = (bones = 4) => animations(32, Array.from({ length: bones }, (_, i) => i), { keys: 3 });
 
-function parts(kinds) {
+function parts(kinds, bones) {
   let sheets = 0;
   return bundle(...kinds.flatMap((kind) => {
     switch (kind) {
       case 0: return [sheets++ === 0 ? textureFile(tiles(8)) : sprites(24, 8)]; // the pictures, then their animations
       case 1: return [textureFile(tiles(16))];
-      case 2: return boxModel(1, 0, 2);
+      case 2: return boxModel(1, 0, bones);
       case 3: { const { bones, shape, skinning } = snake(); return [bones, shape, skinning]; }
       case 4: return [...boxModel(1, 1, 4), moves()];
       case 6: return [collision([{ shape: box(0, 0, 0, 1, 1, 1), type: WALL }])];
@@ -282,7 +285,7 @@ export function matchFiles(lists, heavy = false) {
     const more = heavy ? Math.min(120, Math.floor((size - 800000) / 4400)) : 0;
     return once(`stadium ${more}`, () => stadium(more))();
   });
-  add(lists.extras, (size, i) => parts(EXTRAS[i]));
+  add(lists.extras, (size, i) => parts(EXTRAS[i], EXTRA_BONES[i]));
   add(lists.things, once('things', things));
   add(lists.effects, effects);
   add(lists.moreEffects, moreEffects);

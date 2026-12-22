@@ -74,7 +74,7 @@ export function textureFile(images) {
 // others are: { number: layers }, counted from the last layer. The game also changes the pictures of
 // some layers, counted from the first, so there are at least `least`. Only those are empty that are
 // neither the first, which places texts, nor asked for by number.
-export function sprites(tracks, images, parents = {}, least = 10) {
+export function sprites(tracks, images, parents = {}, least = 13) {
   const LENGTH = 120, KEY = 0x50, LAYER = 4 + 2 * KEY, WIDTH = 640, HEIGHT = 480, list = 0x10;
   const places = Math.max(images, 48), layersOf = (track) => Math.max(parents[track] ?? 1, least);
   let end = list + 8 + tracks * 4;

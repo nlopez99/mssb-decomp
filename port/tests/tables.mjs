@@ -64,7 +64,7 @@ function readMatch({ memory, symbols }) {
 function readSprites(sources, { memory, symbols }) {
   const numbers = {}, files = {};
   const calls = (pattern) => sources.flatMap((source) => [...source.matchAll(pattern)]);
-  for (const [, name] of calls(/fn_80034E20\([^;{]*\W(lbl_\w+)(?:\[[^;]*\])?\);/g)) {
+  for (const [, name] of calls(/(?:fn_(?:80034E20|2_4E878)\([^;{]*\W|\bdesc = )(lbl_\w+)(?:\[[^;]*\])?\)?;/g)) {
     const at = symbols.get(name);
     if (at === undefined) {
       continue;
