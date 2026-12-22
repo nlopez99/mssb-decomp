@@ -1,0 +1,449 @@
+// Checks the port's faster replacements against plain code or the game's original function.
+#include "check.h"
+
+#include "Dolphin/mtx.h"
+#include "Dolphin/mtxext.h"
+#include "Unknown/File_0x800a64e0.h"
+#include "math.h"
+#include "musyx/musyx_priv.h"
+
+// ---- Matrices ----
+
+static void random_matrix(Mtx m) {
+    int i;
+    for (i = 0; i < 12; i++) {
+        m[0][i] = next_float(-4.0f, 4.0f);
+    }
+}
+
+static f64 row_times(const f32* row, f64 x, f64 y, f64 z, f64 w) { return row[0] * x + row[1] * y + row[2] * z + row[3] * w; }
+
+void test_matrix_products(void) {
+    Mtx a, b, out;
+    Vec v = { 1.5f, -2.0f, 3.25f }, result;
+    int row, column, round;
+    check_seed = 1;
+    for (round = 0; round < 20; round++) {
+        random_matrix(a);
+        random_matrix(b);
+        PSMTXConcat(a, b, out);
+        for (row = 0; row < 3; row++) {
+            for (column = 0; column < 4; column++) {
+                CHECK_NEAR(out[row][column], row_times(a[row], b[0][column], b[1][column], b[2][column], column == 3), 1e-4);
+            }
+        }
+        PSMTXMultVec(a, &v, &result);
+        CHECK_NEAR(result.y, row_times(a[1], v.x, v.y, v.z, 1), 1e-4);
+        PSMTXMultVecSR(a, &v, &result);
+        CHECK_NEAR(result.z, row_times(a[2], v.x, v.y, v.z, 0), 1e-4);
+        // The game passes the same object for input and output.
+        PSMTXCopy(a, out);
+        PSMTXConcat(out, b, out);
+        CHECK_NEAR(out[2][3], row_times(a[2], b[0][3], b[1][3], b[2][3], 1), 1e-4);
+        PSMTXCopy(b, out);
+        PSMTXConcat(a, out, out);
+        CHECK_NEAR(out[1][0], row_times(a[1], b[0][0], b[1][0], b[2][0], 0), 1e-4);
+        result = v;
+        PSMTXMultVec(a, &result, &result);
+        CHECK_NEAR(result.x, row_times(a[0], v.x, v.y, v.z, 1), 1e-4);
+    }
+}
+
+void test_matrix_inverse(void) {
+    Mtx a, inverse, out;
+    int row, column, round;
+    check_seed = 2;
+    for (round = 0; round < 20; round++) {
+        random_matrix(a);
+        a[0][0] += 9.0f;
+        a[1][1] += 9.0f;
+        a[2][2] += 9.0f;
+        CHECK(PSMTXInverse(a, inverse) == 1);
+        PSMTXConcat(a, inverse, out);
+        for (row = 0; row < 3; row++) {
+            for (column = 0; column < 4; column++) {
+                CHECK_NEAR(out[row][column], row == column, 2e-5);
+            }
+        }
+    }
+    memset(a, 0, sizeof(a));
+    CHECK(PSMTXInverse(a, inverse) == 0);
+}
+
+void test_rotations(void) {
+    Mtx m, other;
+    Vec x = { 1.0f, 0.0f, 0.0f }, y = { 0.0f, 1.0f, 0.0f }, axis = { 0.0f, 0.0f, 2.0f }, out;
+    Quaternion q = { 0.0f, 0.0f, 0.70710678f, 0.70710678f }, r = { 0.70710678f, 0.0f, 0.0f, 0.70710678f }, product;
+    Mtx44 projection, copy;
+    int i;
+
+    PSMTXRotTrig(m, 'Z', 1.0f, 0.0f); // 90 degrees
+    PSMTXMultVec(m, &x, &out);
+    CHECK_NEAR(out.x, 0.0, 1e-6);
+    CHECK_NEAR(out.y, 1.0, 1e-6);
+    PSMTXRotTrig(m, 'x', 1.0f, 0.0f);
+    PSMTXMultVec(m, &y, &out);
+    CHECK_NEAR(out.z, 1.0, 1e-6);
+    PSMTXRotAxisRad(m, &axis, 1.57079633f);
+    PSMTXQuat(other, &q);
+    for (i = 0; i < 12; i++) {
+        CHECK_NEAR(m[0][i], other[0][i], 1e-6);
+    }
+    PSQUATMultiply(&q, &r, &product); // r first, then q
+    PSMTXQuat(m, &product);
+    PSMTXMultVec(m, &y, &out);
+    CHECK_NEAR(out.z, 1.0, 1e-6);
+    PSVECCrossProduct(&x, &y, &out);
+    CHECK(out.x == 0.0f && out.y == 0.0f && out.z == 1.0f);
+    PSVECNormalize(&axis, &out);
+    CHECK_NEAR(out.z, 1.0, 1e-6);
+
+    C_MTXPerspective(projection, 60.0f, 4.0f / 3.0f, 1.0f, 100.0f);
+    PSMTX44Identity(copy);
+    PSMTX44Concat(copy, projection, copy);
+    CHECK(memcmp(copy, projection, sizeof(copy)) == 0);
+    out.x = 1.0f, out.y = 2.0f, out.z = -100.0f;
+    PSMTX44MultVec(projection, &out, &out);
+    CHECK_NEAR(out.z, 0.0, 1e-6); // the far plane
+}
+
+// ---- Skinning ----
+
+void port_skin_one_floats(Mtx m, void* src, void* dst, u32 count, f32 scale);
+void port_skin_two_floats(Mtx m0, Mtx m1, void* weights, void* src, void* dst, u32 count, f32 scale);
+void port_skin_add_floats(Mtx m, void* weights, void* indices, void* src, void* dst, u32 count, f32 scale);
+void port_skin_one_shorts(Mtx m, void* src, void* dst, u32 count, f32 scale);
+void port_skin_two_shorts(Mtx m0, Mtx m1, void* weights, void* src, void* dst, u32 count, f32 scale);
+void port_skin_add_shorts(Mtx m, void* weights, void* indices, void* src, void* dst, u32 count, f32 scale);
+
+#define VERTICES 9
+
+static f64 skinned(Mtx m, const f64* vertex, int component, f64 scale) {
+    BOOL position = component < 3;
+    const f64* v = position ? vertex : vertex + 3;
+    return row_times(m[component % 3], v[0], v[1], v[2], position ? scale : 0.0);
+}
+
+void test_skinning_floats(void) {
+    Mtx a, b;
+    f32 in[VERTICES + 1][6], out[VERTICES + 1][6];
+    u8 weights[VERTICES * 2];
+    u16 indices[VERTICES];
+    u32 i, c;
+    check_seed = 3;
+    random_matrix(a);
+    random_matrix(b);
+    for (i = 0; i < VERTICES; i++) {
+        for (c = 0; c < 6; c++) {
+            in[i][c] = next_float(-10.0f, 10.0f);
+        }
+        weights[i * 2] = next_random();
+        weights[i * 2 + 1] = 255 - weights[i * 2];
+        indices[i] = VERTICES - 1 - i;
+    }
+    memset(out, 0, sizeof(out));
+    out[VERTICES][0] = 77.0f;
+    port_skin_one_floats(a, in, out, VERTICES, 1.0f);
+    for (i = 0; i < VERTICES * 6; i++) {
+        f64 vertex[6];
+        for (c = 0; c < 6; c++) {
+            vertex[c] = in[i / 6][c];
+        }
+        CHECK_NEAR(out[i / 6][i % 6], skinned(a, vertex, i % 6, 1.0), 1e-4);
+    }
+    CHECK(out[VERTICES][0] == 77.0f);
+    port_skin_two_floats(a, b, weights, in, out, VERTICES, 1.0f);
+    for (i = 0; i < VERTICES * 6; i++) {
+        f64 vertex[6];
+        for (c = 0; c < 6; c++) {
+            vertex[c] = in[i / 6][c];
+        }
+        CHECK_NEAR(out[i / 6][i % 6], (skinned(a, vertex, i % 6, 1.0) * weights[i / 6 * 2] +
+                                       skinned(b, vertex, i % 6, 1.0) * weights[i / 6 * 2 + 1]) / 256.0, 1e-4);
+    }
+    memset(out, 0, sizeof(out));
+    port_skin_add_floats(a, weights, indices, in, out, VERTICES, 1.0f);
+    port_skin_add_floats(b, weights + 1, indices, in, out, VERTICES, 1.0f);
+    for (i = 0; i < VERTICES * 6; i++) {
+        f64 vertex[6];
+        for (c = 0; c < 6; c++) {
+            vertex[c] = in[i / 6][c];
+        }
+        CHECK_NEAR(out[indices[i / 6]][i % 6], (skinned(a, vertex, i % 6, 1.0) * weights[i / 6] +
+                                                skinned(b, vertex, i % 6, 1.0) * weights[1 + i / 6]) / 256.0, 1e-4);
+    }
+}
+
+void test_skinning_shorts(void) {
+    Mtx a, b;
+    s16 in[VERTICES + 1][6], out[VERTICES + 1][6];
+    u8 weights[VERTICES * 2];
+    u16 indices[VERTICES];
+    u32 i, c;
+    check_seed = 4;
+    random_matrix(a);
+    random_matrix(b);
+    for (i = 0; i < VERTICES; i++) {
+        for (c = 0; c < 6; c++) {
+            in[i][c] = next_random() % 4000 - 2000;
+        }
+        weights[i * 2] = next_random();
+        weights[i * 2 + 1] = 255 - weights[i * 2];
+        indices[i] = i;
+    }
+    in[4][0] = 32767; // results that do not fit
+    in[5][1] = -32768;
+    memset(out, 0, sizeof(out));
+    out[VERTICES][0] = 77;
+    port_skin_one_shorts(a, in, out, VERTICES, 256.0f);
+    for (i = 0; i < VERTICES * 6; i++) {
+        f64 vertex[6], expected;
+        for (c = 0; c < 6; c++) {
+            vertex[c] = in[i / 6][c];
+        }
+        expected = skinned(a, vertex, i % 6, 256.0);
+        expected = expected > 32767.0 ? 32767.0 : expected < -32768.0 ? -32768.0 : expected;
+        CHECK_NEAR(out[i / 6][i % 6], expected, 1.01);
+    }
+    CHECK(out[VERTICES][0] == 77);
+    port_skin_two_shorts(a, b, weights, in, out, VERTICES, 256.0f);
+    for (i = 0; i < 4 * 6; i++) {
+        f64 vertex[6];
+        for (c = 0; c < 6; c++) {
+            vertex[c] = in[i / 6][c];
+        }
+        CHECK_NEAR(out[i / 6][i % 6], (skinned(a, vertex, i % 6, 256.0) * weights[i / 6 * 2] +
+                                       skinned(b, vertex, i % 6, 256.0) * weights[i / 6 * 2 + 1]) / 256.0, 1.01);
+    }
+    memset(out, 0, sizeof(out));
+    port_skin_add_shorts(a, weights, indices, in, out, VERTICES, 256.0f);
+    for (i = 0; i < 4 * 6; i++) {
+        f64 vertex[6];
+        for (c = 0; c < 6; c++) {
+            vertex[c] = in[i / 6][c];
+        }
+        CHECK_NEAR(out[i / 6][i % 6], skinned(a, vertex, i % 6, 256.0) * weights[i / 6] / 256.0, 1.01);
+    }
+}
+
+// ---- Compressed files ----
+
+static struct {
+    u8* out;
+    u32 word, used;
+} writer;
+
+// Values fill each 32-bit word from its low end. One that spans two words has its high bits in
+// the first.
+static void put_bits(u32 value, u32 count) {
+    u32 room = 32 - writer.used;
+    if (count > room) {
+        if (room) {
+            writer.word |= value >> (count - room) << writer.used;
+        }
+        *(u32*)writer.out = writer.word;
+        writer.out += 4;
+        count -= room;
+        writer.word = value & ((1 << count) - 1);
+        writer.used = count;
+    } else {
+        writer.word |= writer.used < 32 ? value << writer.used : 0;
+        writer.used += count;
+    }
+}
+
+static u32 compress(const u8* in, u32 size, u8* out, u32 backBits, u32 countBits) {
+    u32 at = 0;
+    writer.out = out;
+    writer.word = writer.used = 0;
+    while (at < size) {
+        u32 best = 0, bestBack = 0, back;
+        for (back = 1; back <= at && back <= 1u << backBits; back++) {
+            u32 length = 0;
+            while (at + length < size && length < (1u << countBits) + 1 && in[at + length] == in[at + length - back]) {
+                length++;
+            }
+            if (length > best) {
+                best = length;
+                bestBack = back;
+            }
+        }
+        if (best >= 2) {
+            put_bits(0, 1);
+            put_bits(bestBack - 1, backBits);
+            put_bits(best - 2, countBits);
+            at += best;
+        } else {
+            put_bits(1, 1);
+            put_bits(in[at++], 8);
+        }
+    }
+    *(u32*)writer.out = writer.word;
+    return writer.out + 4 - out;
+}
+
+void test_unpacking(void) {
+    static u8 in[6000], packed[8000], original[6010], fast[6010];
+    static const u8 formats[][2] = { { 11, 4 }, { 14, 5 }, { 8, 8 } };
+    u32 f, i;
+    check_seed = 5;
+    for (i = 0; i < sizeof(in); i++) {
+        // Runs, repeated phrases and noise.
+        in[i] = i % 1000 < 200 ? 7 : i % 1000 < 700 ? "The bases are loaded. "[i % 22] : next_random();
+    }
+    for (f = 0; f < 3; f++) {
+        AssetLoadInstructions file;
+        u32 constants = formats[f][1] << 8 | formats[f][0];
+        u32 size = compress(in, sizeof(in), packed, formats[f][0], formats[f][1]);
+        file.compressionConstants = constants;
+        file.compressionFlag = 1;
+        file.originalDiskSize = sizeof(in);
+        file.compressedSize = size;
+        memset(original, 0xEE, sizeof(original));
+        memset(fast, 0xEE, sizeof(fast));
+        SetReadParameters(&file, packed, original, FALSE);
+        DecompressDiskData();
+        CHECK(memcmp(in, original, sizeof(in)) == 0 && original[6000] == 0xEE);
+        port_memory_to_aram(0x123456, packed, size);
+        CHECK(port_aram_unpack(fast, 0x123456, size, sizeof(in), constants));
+        CHECK(memcmp(in, fast, sizeof(in)) == 0 && fast[6000] == 0xEE);
+        CHECK(!port_aram_unpack(fast, 0x123456, size / 2, sizeof(in), constants)); // truncated
+    }
+}
+
+// ---- Sound ----
+
+static void set_word(u16* to, u32 value) {
+    to[0] = value >> 16;
+    to[1] = value;
+}
+
+static _PB voice;
+static _SPB studioSettings;
+static s32 studio[480], surround[160], auxiliary[960];
+static s16 soundOut[320];
+
+// The commands of a frame with one studio, like salBuildCommandList writes them.
+static void mix_voice(void) {
+    static u16 list[64];
+    u16* c = list;
+    *c++ = 0, set_word(c, (u32)&studioSettings), c += 2;
+    *c++ = 2, set_word(c, (u32)&voice), c += 2;
+    *c++ = 3;
+    *c++ = 4, set_word(c, (u32)auxiliary), set_word(c + 2, (u32)(auxiliary + 480)), c += 4;
+    *c++ = 6, set_word(c, (u32)studio), c += 2;
+    *c++ = 17, set_word(c, (u32)surround), c += 2;
+    *c++ = 9, set_word(c, (u32)studio), c += 2;
+    *c++ = 14, set_word(c, (u32)surround), set_word(c + 2, (u32)soundOut), c += 4;
+    *c++ = 15;
+    port_dsp_run(list);
+}
+
+static void start_voice(u32 format, u32 current, u32 end, u32 ratio) {
+    memset(&voice, 0, sizeof(voice));
+    voice.state = 1;
+    voice.addr.format = format;
+    set_word(&voice.addr.currentAddressHi, current);
+    set_word(&voice.addr.endAddressHi, end);
+    set_word(&voice.src.ratioHi, ratio);
+    voice.coefSelect = 2;
+    voice.ve.currentVolume = 0x7FFF;
+    voice.mix.vL = 0x7FFF;
+    voice.mix.vR = 0x4000;
+    voice.mixerCtrl = 3;
+}
+
+void test_voice_16_bit(void) {
+    static s16 samples[400];
+    u32 i;
+    for (i = 0; i < 400; i++) {
+        samples[i] = (s16)(10000.0f * sinf(i * 0.1f));
+    }
+    port_memory_to_aram(0x2000, samples, sizeof(samples));
+    start_voice(0xA, 0x1000, 0x1000 + 399, 0x10000);
+    mix_voice();
+    for (i = 8; i < 160; i++) {
+        // The filter delays the voice by two samples. Right comes before left.
+        CHECK_NEAR(soundOut[i * 2 + 1], samples[i - 2], 3.0);
+        CHECK_NEAR(soundOut[i * 2], samples[i - 2] / 2, 3.0);
+    }
+    CHECK(voice.addr.currentAddressLo == 0x1000 + 160);
+    CHECK_NEAR((s16)voice.dpop.aL, samples[157], 3.0);
+
+    // One octave down, to the end of the sample. Each step reads half a sample.
+    start_voice(0xA, 0x1000, 0x1000 + 59, 0x8000);
+    mix_voice();
+    for (i = 16; i < 110; i += 2) {
+        CHECK_NEAR(soundOut[i * 2 + 1], (s32)(10000.0 * sinf((i / 2 - 2.5f) * 0.1f)), 30.0);
+    }
+    CHECK(voice.state == 0 && soundOut[159 * 2 + 1] == 0);
+}
+
+void test_voice_changes(void) {
+    static s16 samples[160];
+    static u16 updates[4] = { 7, 0, 0, 0 }; // stop
+    u32 i;
+    for (i = 0; i < 160; i++) {
+        samples[i] = 8000;
+    }
+    port_memory_to_aram(0, samples, sizeof(samples));
+    start_voice(0xA, 0, 159, 0x10000);
+    voice.mixerCtrl = 0x3 | 0x8 | 0x10; // both sides with a ramp, and an auxiliary bus
+    voice.mix.vL = 0;
+    voice.mix.vDeltaL = 100;
+    voice.mix.vR = 0x7FFF;
+    voice.mix.vAuxAL = 0x4000;
+    voice.srcSelect = 2;
+    voice.update.updNum[4] = 1;
+    set_word(&voice.update.dataHi, (u32)updates);
+    for (i = 0; i < 160; i++) {
+        auxiliary[480 + i] = 1000; // comes back from the game's reverb
+    }
+    set_word(&studioSettings.dpopRHi, 160);
+    studioSettings.dpopRDelta = -1;
+    mix_voice();
+    memset(&studioSettings, 0, sizeof(studioSettings));
+    memset(auxiliary + 480, 0, 480 * 4);
+    CHECK_NEAR(soundOut[1], 1000, 2.0);
+    CHECK_NEAR(soundOut[100 * 2 + 1], 1000 + 8000 * 100 * 100 / 32768, 2.0);
+    CHECK_NEAR(soundOut[100 * 2], 8000 + 60, 2.0);
+    CHECK_NEAR(soundOut[130 * 2 + 1], 1000, 0.0); // stopped after 4 ms
+    CHECK_NEAR(auxiliary[50], 4000, 2.0);
+    CHECK(voice.mix.vL == 12800 && voice.state == 0);
+}
+
+void test_voice_adpcm(void) {
+    static u8 file[24] = { 0x13, 0x17, 0x9F, 0x20, 0, 0, 0, 0, 0x02, 0x44, 0x44, 0x44, 0x44, 0x44, 0x44, 0x44 };
+    s32 expected[40], y1 = 0, y2 = 0;
+    u32 i;
+    static const s16 weights[2][2] = { { 0, 0 }, { 1800, -500 } };
+    port_memory_to_aram(0x400, file, sizeof(file));
+    start_voice(0, 0x802, 0x81F, 0x10000);
+    voice.adpcm.pred_scale = file[0];
+    voice.adpcm.a[0][0] = weights[0][0];
+    voice.adpcm.a[0][1] = weights[0][1];
+    voice.adpcm.a[1][0] = weights[1][0];
+    voice.adpcm.a[1][1] = weights[1][1];
+    voice.srcSelect = 2;
+    voice.addr.loopFlag = 1;
+    set_word(&voice.addr.loopAddressHi, 0x814);
+    voice.adpcmLoop.loop_pred_scale = 0x02;
+    for (i = 0; i < 40; i++) {
+        // 28 samples, then the last 12 of them again
+        u32 at = i < 28 ? i / 14 * 16 + 2 + i % 14 : 0x14 + (i - 28);
+        u8 header = file[at / 16 * 8];
+        s32 nibble = at & 1 ? file[at / 2] & 15 : file[at / 2] >> 4;
+        const s16* w = weights[header >> 4];
+        if (i == 28) {
+            y1 = y2 = 0;
+        }
+        nibble = nibble > 7 ? nibble - 16 : nibble;
+        expected[i] = (nibble << (header & 15)) + ((1024 + w[0] * y1 + w[1] * y2) >> 11);
+        y2 = y1;
+        y1 = expected[i];
+    }
+    mix_voice();
+    for (i = 0; i < 40; i++) {
+        CHECK_NEAR(soundOut[i * 2 + 1], expected[i], 2.0); // rounded down by two volumes
+    }
+}

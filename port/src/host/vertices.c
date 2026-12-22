@@ -588,7 +588,7 @@ static u32 find_distinct(const Layout *l, const u8 *p, const Run *run, u16 *orde
             hash ^= hash >> 15;
             u32 slot = hash % ARRAY_COUNT(table);
             while (table[slot] != 0xFFFF &&
-                   __builtin_memcmp((const u8 *)(uintptr_t)list[table[slot]] - bytes, low, bytes) != 0) {
+                   !same_bytes((const u8 *)(uintptr_t)list[table[slot]] - bytes, low, bytes)) {
                 slot = (slot + 1) % ARRAY_COUNT(table);
             }
             if (table[slot] == 0xFFFF) {

@@ -201,7 +201,7 @@ static u32 find_pipeline(const u32 *key, u32 words, u32 blocks) {
     u32 slot = hash % ARRAY_COUNT(pipeline_table);
     for (; pipeline_table[slot]; slot = (slot + 1) % ARRAY_COUNT(pipeline_table)) {
         const Pipeline *found = &pipelines[pipeline_table[slot]];
-        if (found->hash == hash && found->words == words && __builtin_memcmp(keys + found->start, key, words * 4) == 0) {
+        if (found->hash == hash && found->words == words && same_bytes(keys + found->start, key, words * 4)) {
             return pipeline_table[slot];
         }
     }
@@ -553,7 +553,7 @@ static void apply_view(void) {
     s32 box[4] = { left, top, pixels(view[3] - offset_x + width) - left, pixels(view[4] - offset_y + height) - top };
     f32 depth[2] = { (view[5] - view[2]) / 16777215.0f, view[5] / 16777215.0f };
     BOOL32 fresh = last_raster == ~0u;
-    if (fresh || __builtin_memcmp(box, last_view, sizeof(box)) || __builtin_memcmp(depth, last_depth, sizeof(depth))) {
+    if (fresh || !same_bytes(box, last_view, sizeof(box)) || !same_bytes(depth, last_depth, sizeof(depth))) {
         s32 *op = (s32 *)record_op(OP_VIEWPORT, 6);
         for (u32 i = 0; i < 4; i++) {
             op[i] = last_view[i] = box[i];
@@ -568,7 +568,7 @@ static void apply_view(void) {
     left = pixels(x0);
     top = pixels(y0);
     s32 scissor[4] = { left, top, x1 > x0 ? pixels(x1) - left : 0, y1 > y0 ? pixels(y1) - top : 0 };
-    if (fresh || __builtin_memcmp(scissor, last_scissor, sizeof(scissor))) {
+    if (fresh || !same_bytes(scissor, last_scissor, sizeof(scissor))) {
         s32 *op = (s32 *)record_op(OP_SCISSOR, 4);
         for (u32 i = 0; i < 4; i++) {
             op[i] = last_scissor[i] = scissor[i];

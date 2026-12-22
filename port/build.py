@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -71,7 +72,7 @@ def find_tool(name: str) -> str:
 class Build:
     def __init__(self, ninja: Writer):
         self.ninja = ninja
-        self.tools = {name: find_tool(name) for name in ("clang", "clang++", "opt", "llc", "wasm-ld", "llvm-config")}
+        self.tools = {name: find_tool(name) for name in ("clang", "clang++", "opt", "llc", "wasm-ld", "llvm-config", "llvm-nm")}
         self.plugin = str(OUT / "GuestMemory.so")
 
     def rules(self) -> None:
@@ -86,7 +87,11 @@ class Build:
             f"{tools['llc']} -O2 -filetype=obj $out.opt.bc -o $out",
             "GUEST $in", depfile="$out.d", deps="gcc",
         )
-        n.rule("host", f"{tools['clang']} {' '.join(HOST_FLAGS)} $flags -MMD -MF $out.d -c $in -o $out",
+        # The linker would connect these names to the game's own functions, which take guest
+        # addresses. Clang may add such calls by itself, so look at its output.
+        forbidden = "memcpy|memmove|memset|memcmp|bcmp"
+        n.rule("host", f"{tools['clang']} {' '.join(HOST_FLAGS)} $flags -MMD -MF $out.d -c $in -o $out && "
+                       f"! {tools['llvm-nm']} -u $out | grep -E ' ({forbidden})$$'",
                "HOST $in", depfile="$out.d", deps="gcc")
         n.rule("link", f"{tools['wasm-ld']} {' '.join(LINK_FLAGS)} $flags @$out.rsp -o $out", "LINK $out",
                rspfile="$out.rsp", rspfile_content="$in")
@@ -135,6 +140,10 @@ def game_objects(build: Build) -> list[str]:
     return objects
 
 
+def exports(names: list[str]) -> str:
+    return " ".join(f"--export={name}" for name in names)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("targets", nargs="*", default=["game"], help="game (default) or tests")
@@ -151,14 +160,13 @@ def main() -> None:
         build.rules()
         ninja.build(str(OUT / "generated/musyx_tables.inc"), "generate", implicit=["tools/musyx_tables.py"],
                     variables={"script": "tools/musyx_tables.py"})
-        final = build.wasm("game", game_objects(build), " ".join(f"--export={name}" for name in EXPORTS))
-        ninja.build("game", "phony", final)
-        tests = []
-        for test in sorted((ROOT / "port/tests").glob("*.guest.c")):
-            name = test.name.split(".")[0]
-            objects = [build.guest(str(test.relative_to(ROOT)), "test")]
-            tests.append(build.wasm(f"tests/{name}", objects, "--export-all"))
-        ninja.build("tests", "phony", tests)
+        objects = game_objects(build)
+        ninja.build("game", "phony", build.wasm("game", objects, exports(EXPORTS)))
+        # The tests use the whole game, so they are linked with it.
+        tests = sources("port/tests")
+        names = [name for test in tests for name in re.findall(r"^void (test_\w+)", (ROOT / test).read_text(), re.M)]
+        ninja.build("tests", "phony", build.wasm("tests", objects + [build.guest(test, "test") for test in tests],
+                                                 exports(EXPORTS + names)))
         ninja.default("game")
     command = ["ninja", "-f", str(OUT / "build.ninja"), f"-j{arguments.jobs}"]
     sys.exit(subprocess.run(command + (["-k0"] if arguments.keep_going else []) + arguments.targets).returncode)

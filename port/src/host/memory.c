@@ -21,6 +21,3 @@ void copy_from_guest(void *to, guest from, u32 size) {
 void copy_to_guest(guest to, const void *from, u32 size) {
     copy_reversed(host_bytes(to, size), (const u8 *)from + size, size);
 }
-
-// The compiler may call these for host code. Guest code has its own versions, which take
-// guest addresses, so these must not be exported under the usual names to guest objects.

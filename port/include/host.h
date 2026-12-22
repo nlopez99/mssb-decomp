@@ -52,6 +52,21 @@ static inline void store_f32(guest g, f32 value) { HOST(f32, g) = value; }
 static inline u32 min_u32(u32 a, u32 b) { return a < b ? a : b; }
 static inline u32 max_u32(u32 a, u32 b) { return a > b ? a : b; }
 
+static inline BOOL32 same_bytes(const void *a, const void *b, u32 size) {
+    const u8 *x = a, *y = b;
+    for (; size >= 16; size -= 16, x += 16, y += 16) {
+        if (!wasm_i8x16_all_true(wasm_i8x16_eq(wasm_v128_load(x), wasm_v128_load(y)))) {
+            return FALSE;
+        }
+    }
+    for (u32 i = 0; i < size; i++) {
+        if (x[i] != y[i]) {
+            return FALSE;
+        }
+    }
+    return TRUE;
+}
+
 // Copies between the two kinds of memory. Bytes keep their guest order.
 void copy_from_guest(void *to, guest from, u32 size);
 void copy_to_guest(guest to, const void *from, u32 size);

@@ -552,7 +552,7 @@ TextureBinding texture_bind(u32 map) {
     u32 format = now[2] >> 20 & 15;
     BOOL32 indexed = format >= CI4 && format <= CI14;
     const Source *palette = indexed ? &palettes[now[4] & 0x3FF] : NULL;
-    if (unit->clock == write_clock && (!indexed || unit->palette_hash == palette->hash) && !__builtin_memcmp(now, unit->regs, 20)) {
+    if (unit->clock == write_clock && (!indexed || unit->palette_hash == palette->hash) && same_bytes(now, unit->regs, 20)) {
         textures[unit->id].used = gpu.frame;
         return unit->binding;
     }
