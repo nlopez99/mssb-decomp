@@ -63,7 +63,7 @@ EXPORTS = ["port_init", "port_frame", "port_disc_done"]
 
 # The comparison with the original compiler's code, which lies behind the game's memory.
 ORIGINAL = OUT / "original"
-COMPARE_EXPORTS = ["__wasm_call_ctors", "__stack_pointer", "port_wide_result"]
+COMPARE_EXPORTS = ["__wasm_call_ctors", "__stack_pointer", "port_wide_result", "port_left_on_stack"]
 COMPARE_MEMORY = " --initial-memory=72417280 --max-memory=72417280"
 
 # Program modules. The console loaded the last three from disc on demand.

@@ -118,11 +118,14 @@ test('the game', { skip: available ? false : 'Playwright is not installed', conc
       assert.ok(watched[pitch][3] > 15 && flight > 15 && flight < 119, `from ${watched[pitch][3]} m to the batter in ${flight} frames`);
     }
     assert.ok(hits.length >= 1);
+    let bounces = 0;
     for (const hit of hits) {
-      const flight = watched.slice(hit, hit + 300).filter(([game]) => game === LIVE_BALL);
+      const flight = watched.slice(hit, hit + 300).filter(([game]) => game === LIVE_BALL), heights = flight.map(([, , height]) => height);
       assert.ok(Math.max(...flight.map(([, , , distance]) => distance)) > 10, 'the ball leaves the infield');
-      assert.ok(flight.every(([, , height]) => height > -0.5 && height < 100), 'and comes down');
+      assert.ok(heights.every((height) => height > -0.5 && height < 100), 'and comes down');
+      bounces += heights.filter((height, i) => i && height < 0.5 && height < heights[i - 1] && height < heights[i + 1]).length;
     }
+    assert.ok(bounces >= 1, 'a ball bounces off the ground');
   });
 
   // On slow devices the page draws only some of the frames. The game must not notice.
@@ -140,8 +143,21 @@ test('the game', { skip: available ? false : 'Playwright is not installed', conc
     const { watched } = await run(3000, presses(0, 3000, { minigame: BOB_OMB_DERBY }), watch);
     const played = watched.filter(([mode, number, status]) => mode === MINIGAMES && number === BOB_OMB_DERBY && status === AT_BAT);
     assert.ok(played.length > 400, `it goes on for ${played.length} frames`);
-    const middle = await row(325, 460, 560);
-    assert.ok(middle.some(([r, g, b]) => g > r + 60 && b > r + 60), `the batter is somewhere in ${middle.join(' ')}`);
+    const head = await row(297, 460, 560);
+    assert.ok(head.some(([r, g, b]) => g > r + 60 && b > r + 60), `the batter's head is somewhere in ${head.join(' ')}`);
+  });
+
+  // From the map to a castle, and after choosing a team and its positions into the match there.
+  const challenge = t.test('Challenge Mode', async () => {
+    const CLOCK = 6; // with these random numbers, the buttons get there early
+    const { run } = await start(`?draw=16&clock=${CLOCK}`);
+    const settings = addresses.g_d_GameSettings, GAME = 2, CHALLENGE = 5, MAP = 16, TEAM = 10, POSITIONS = 11;
+    const watch = [['u8', settings + 6], ['u8', settings + 7], ['u8', addresses.lbl_800E877C + 3], ['u8', addresses.g_GameLogic + 0x11E]];
+    const { watched } = await run(4900, presses(CLOCK, 4900, { mode: 'challenge' }), watch);
+    const frames = watched.filter(([, mode]) => mode === CHALLENGE), screens = new Set(frames.map(([, , screen]) => screen));
+    assert.ok([MAP, TEAM, POSITIONS].every((screen) => screens.has(screen)), `screens ${[...screens]}`);
+    const played = frames.filter(([program, , , status]) => program === GAME && status === AT_BAT);
+    assert.ok(played.length > 100, `the match goes on for ${played.length} frames`);
   });
 
   const reset = t.test('back to the start', async () => {
@@ -174,6 +190,6 @@ test('the game', { skip: available ? false : 'Playwright is not installed', conc
     assert.ok(after.has(LOAD) && !after.has(ASK) && !after.has(SAVE), `messages ${[...after]}`);
   });
 
-  await Promise.all([menus, match, complete, minigame, reset, saving]);
+  await Promise.all([menus, match, complete, minigame, challenge, reset, saving]);
   assert.equal(states.complete, states[2300], 'the game is the same with and without skipped pictures');
 });

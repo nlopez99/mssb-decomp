@@ -1,6 +1,8 @@
 // The original compiler's code inside the port, for compare.mjs. port/tools/original.py links it and
-// port/src/original/powerpc.c runs it. Here the two come together, and a game runs without a browser.
+// port/src/original/powerpc.c runs it. Here the two come together.
 import { readFileSync } from 'node:fs';
+
+import { HeadlessGame, MASK, MEMORY, Memory, REACH, addresses } from './headless.mjs';
 
 const build = (name) => readFileSync(new URL(`../../build/port/${name}`, import.meta.url));
 
@@ -20,36 +22,12 @@ export const SKINNING = ['fn_800BF2A8', 'SKNIt'];
 export const BAD_ADDRESS = 0, BAD_TARGET = 2; // the reasons that a test can do something about
 export const FUSED = 1, ESTIMATE = 2; // ways in which the console's arithmetic differs from the port's
 
-const MASK = 0x03FFFFFF, REACH = 0x10000; // see port/include/guest_layout.h
-export const MEMORY = MASK + 1 + REACH;
 const image = build('original/original.bin');
 export const { functions, fill, constants, code: codeSize, smallData } = JSON.parse(build('original/original.json'));
 functions.forEach((f, id) => { f.id = id; });
 
-// Guest memory from outside.
-export class Memory {
-  constructor(buffer) {
-    this.bytes = Buffer.from(buffer, 0, MEMORY);
-    this.view = new DataView(buffer);
-  }
-
-  static host(address, size) { return ((address & MASK) ^ MASK) + REACH + 1 - size; }
-  u8(address) { return this.bytes[Memory.host(address, 1)]; }
-  u32(address) { return this.view.getUint32(Memory.host(address, 4), true); }
-  f32(address) { return this.view.getFloat32(Memory.host(address, 4), true); }
-  put8(address, value) { this.bytes[Memory.host(address, 1)] = value; }
-  put32(address, value) { this.view.setUint32(Memory.host(address, 4), value, true); }
-
-  text(address, most = 60) {
-    let text = '';
-    for (; text.length < most && this.u8(address + text.length); ) {
-      text += String.fromCharCode(this.u8(address + text.length));
-    }
-    return text;
-  }
-}
-
 const byCode = functions.filter((f) => f.size).sort((a, b) => a.code - b.code);
+const helpers = byCode.filter(({ name }) => /^__(save|restore)_[fg]pr$/.test(name));
 
 // The function that contains an address of the code.
 export function functionAt(address) {
@@ -104,7 +82,7 @@ export class Original {
           : (words[n] & 0xFFFF0000) | (kind === ADDR16_LO ? entry & 0xFFFF : (entry + 0x8000) >>> 16);
       }
     }
-    this.configure(ways, limit);
+    this.configure({ ways, limit });
     this.setLow();
     exports.original_stops(functions.find(({ name }) => name === 'OSPanic').id);
     // Functions that this build has in both versions. The original's code always calls the original's
@@ -132,9 +110,13 @@ export class Original {
     }
   }
 
-  configure(ways, limit = 0, log = false) {
+  // How the interpreter works: with which arithmetic, after how many instructions it gives up,
+  // whether it keeps a list of what it loads, whether new frames contain what earlier ones left,
+  // and with which random numbers instead of that, see `spoil`.
+  configure({ ways = 0, limit = 0, log = false, keep = false, garbage = 0 } = {}) {
     const { exports } = this;
-    exports.original_settings(smallData, exports.port_wide_result.value, ways & FUSED ? 1 : 0, ways & ESTIMATE ? 1 : 0, limit, log ? 1 : 0);
+    exports.original_settings(smallData, exports.port_wide_result.value, ways & FUSED ? 1 : 0, ways & ESTIMATE ? 1 : 0, limit, log ? 1 : 0,
+      keep ? 1 : 0, garbage, helpers[0].code, helpers.at(-1).code + helpers.at(-1).size);
   }
 
   // Uses the original's version of these functions, and the port's version of all others.
@@ -143,6 +125,20 @@ export class Original {
     for (const id of this.both) {
       this.exports.original_use(id, wanted.has(id) ? 1 : 0);
     }
+  }
+
+  // With garbage, only these functions find random numbers in registers and frames.
+  spoil(ids) {
+    const wanted = new Set(ids);
+    for (const id of this.both) {
+      this.exports.original_spoil(id, wanted.has(id) ? 1 : 0);
+    }
+  }
+
+  // All frames of the original's functions, those in use and what is left of others.
+  get stack() {
+    const end = Memory.host(this.exports.original_stack(), 1) + 1;
+    return this.memory.bytes.subarray(end - this.exports.original_stack_size(), end);
   }
 
   // Functions that have run so far.
@@ -172,54 +168,14 @@ export class Original {
   }
 }
 
-// ---- A game without a browser ----
+// ---- A game with both ----
 
-const nothing = () => {};
-globalThis.Worker = class { postMessage() {} terminate() {} };
-globalThis.FileReaderSync = class { readAsArrayBuffer({ from, to, disc }) { return disc.read(from, to - from).buffer; } };
-
-const { Game } = await import('../web/game.js');
-const { formatCard } = await import('../web/card.js');
-const { makeDisc } = await import('./fake-disc.js');
-const { readTables } = await import('./tables.mjs');
-
-// Stands in for WebGL: every constant has a value, and every function does nothing.
-function screen() {
-  const source = readFileSync(new URL('../web/renderer.js', import.meta.url), 'utf8');
-  const gl = {};
-  [...new Set([...source.matchAll(/gl\.([A-Z][A-Z0-9_]+)/g)].map((m) => m[1]))].forEach((name, i) => { gl[name] = i + 1; });
-  Object.assign(gl, { TEXTURE0: 0x84C0, NEVER: 0x200 });
-  for (const [, name] of source.matchAll(/gl\.([a-z]\w+)\(/g)) {
-    gl[name] = name.startsWith('create') || name === 'fenceSync' ? () => ({}) : nothing;
-  }
-  return Object.assign(gl, {
-    getExtension: () => null, getParameter: () => 256, getProgramParameter: () => true, getShaderParameter: () => true,
-    getError: () => 0, getUniformBlockIndex: () => 0, getUniformLocation: () => ({}),
-    checkFramebufferStatus: () => gl.FRAMEBUFFER_COMPLETE,
-  });
-}
-
-
-const disc = makeDisc(readTables());
-
-export class HeadlessGame extends Game {
-  // `module` is compiled WebAssembly. With `original`, the options of Original, it has to be the
-  // comparison build.
-  constructor(module, { minigame = 0, seed = 0, original, log = nothing } = {}) {
-    const gl = screen();
-    super({
-      module, unpacker: new WebAssembly.Module(build('unpack.wasm')),
-      file: { size: disc.size, slice: (from, to) => ({ from, to, disc }) },
-      canvas: { getContext: () => gl, addEventListener: nothing }, scale: 1,
-      card: formatCard({ time: 1n, chip: new Uint8Array(12) }), clock: () => Date.UTC(2005, 7, 29) + seed * 1000,
-    }, { sound: nothing, rumble: nothing, cardWritten: nothing, log, pipeline: nothing });
-    this.renderer.options.patience = 0;
+export class ComparedGame extends HeadlessGame {
+  // `module` is the comparison build. `options` are those of HeadlessGame, and in `original` those
+  // of Original.
+  constructor(module, { original, ...options } = {}) {
+    super(module, options);
     this.options = original;
-    this.minigame = minigame; // the number of the one that the menu starts
-    this.pads = new Uint8Array(48);
-    for (let i = 1; i < 4; i++) {
-      this.pads[i * 12 + 10] = 0xFF; // not connected
-    }
   }
 
   imports() {
@@ -245,7 +201,7 @@ export class HeadlessGame extends Game {
         }
       }
       const instance = await instantiate.apply(WebAssembly, values);
-      this.original = this.options && new Original(instance.exports, this.options);
+      this.original = new Original(instance.exports, this.options);
       return instance;
     };
     try {
@@ -253,24 +209,7 @@ export class HeadlessGame extends Game {
     } finally {
       WebAssembly.instantiate = instantiate;
     }
-    this.memory = new Memory(this.exports.memory.buffer);
     this.stackPointer = this.exports.__stack_pointer.value;
-  }
-
-  // One frame with these buttons on the first controller. Everything it reads arrives at its end.
-  play(buttons = 0) {
-    if (this.minigame && this.memory.u8(settings + 7) === 7) {
-      this.memory.put8(settings + 0x12, 2); // all minigames can be chosen, see fn_3_10EFAC
-      if (this.memory.u8(logic + 0x11E) === 0x1D) {
-        this.memory.put8(minigames + 0x19E1, [0, 0, 1, 4, 2, 3, 5, 6][this.minigame]); // the menu's line, see lbl_3_data_21268
-      }
-    }
-    new DataView(this.pads.buffer).setUint16(0, buttons, true);
-    this.setPads(this.pads);
-    this.frame(false);
-    while (this.reads.size) {
-      this.finishReads(true);
-    }
   }
 
   // The graphics commands of the last frame, and older ones where it had fewer. They run downwards.
@@ -302,9 +241,7 @@ export class HeadlessGame extends Game {
 export const variables = readFileSync(new URL('../../build/port/generated/addresses.txt', import.meta.url), 'latin1').trim().split('\n')
   .map((line) => { const [address, size, , , , name] = line.split(' '); return { address: parseInt(address, 16), size: parseInt(size, 16), name }; });
 // Where the original keeps pointers into the locked cache.
-const [skinning, settings, logic, minigames] = ['lbl_803CB6FC', 'g_d_GameSettings', 'g_GameLogic', 'g_Minigame']
-  .map((wanted) => variables.find(({ name }) => name === wanted).address);
-const CACHE_BUFFERS = Array.from({ length: 14 }, (_, i) => skinning + i * 4);
+const CACHE_BUFFERS = Array.from({ length: 14 }, (_, i) => addresses.lbl_803CB6FC + i * 4);
 const FIXED_START = variables[0].address, LAST = variables.at(-1), HEAPS = (LAST.address + LAST.size + 63) & ~31;
 export const HEAPS_END = HEAPS + 0x1800000;
 
@@ -327,6 +264,9 @@ export function describe(address) {
 
 const NEAR = 0x4000; // how deep the port's stack is where it matters
 const COMMAND_BYTES = 0x100000; // see commands.c
+// Where the fielders run to. In Toy Field the original finds these numbers on its stack, see fn_3_57BB4.
+// Addresses that lie there are as good as zero: as numbers they are smaller than 1e-35.
+const TARGETS = new Set(Array.from({ length: 9 }, (_, i) => [0x14, 0x1C, 0x20, 0x24].map((field) => addresses.g_Fielders + i * 0x268 + field)).flat());
 // The guest address of a byte in the program's memory.
 describe.address = (host) => ((host - REACH) ^ MASK) & MASK;
 
@@ -366,7 +306,8 @@ export function differences(port, other, { start = PORT_STACK, end = HEAPS_END, 
   const from = Memory.host(end - 4, 4), to = Memory.host(start, 4) + 4, found = [], BLOCK = 0x4000;
   const a = port.memory, b = other.memory;
   const stack = other.exports.original_stack(), stackEnd = stack + other.exports.original_stack_size();
-  const result = port.exports.port_wide_result.value; // of the last call only
+  const { port_wide_result: { value: result }, port_left_on_stack: { value: left } } = port.exports;
+  const own = [result, result + 4, left]; // The port's own variables: the result of the last call, and see rep_AC8.c.
   const sameContents = (x, y) => {
     if (x < PORT_STACK || x >= HEAPS || y < FIXED_START || y >= HEAPS) {
       return false;
@@ -390,7 +331,7 @@ export function differences(port, other, { start = PORT_STACK, end = HEAPS_END, 
       const onStacks = x < PORT_STACK && ((y >= stack && y < stackEnd) || (x > PORT_STACK - NEAR && y > PORT_STACK - NEAR && y < PORT_STACK));
       const isBuffer = x === 0 && y >= CACHE && y < CACHE + 0x4000;
       const address = ((at + 3 - REACH) ^ MASK) & MASK;
-      if (!onStacks && !isBuffer && address !== result && address !== result + 4 && !(x === 0 && unused.has(address)) && !sameContents(x, y)) {
+      if (!onStacks && !isBuffer && !(x === 0 && y < MASK && TARGETS.has(address)) && !own.includes(address) && !(x === 0 && unused.has(address)) && !sameContents(x, y)) {
         found.push([address, x, y]);
       }
     }

@@ -594,8 +594,15 @@ void fn_80054B00(SpaniTask* task, s32 port) {
 void fn_80054910(void* task, s32 port) {
     s8 cur;
     s8 next;
+#ifdef __MWERKS__
     s8 a;
     s8 b;
+#else
+    // In the first row the original compares what is left in two registers. The switch there has to stop at
+    // the right frame like the others, so the port always waits for it.
+    s8 a = 1;
+    s8 b = 0;
+#endif
     s32 done;
     s32 waited;
 

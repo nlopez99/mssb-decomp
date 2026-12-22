@@ -70,6 +70,10 @@ static s16 lbl_3_bss_170[0x48];
 static s16 lbl_3_bss_16C;
 static s16 lbl_3_bss_CC[4][20];
 static s16 lbl_3_bss_C8[2];
+#ifndef __MWERKS__
+// Only for the port: what fn_3_57BB4 finds on the console's stack.
+f32 port_left_on_stack;
+#endif
 
 // Frames the fielder needs to run to (x, z); written out in fn_3_52560, inlined in fn_3_26A74
 static inline s32 framesToReach(UnkAC8Fielder* f, f32 x, f32 z) {
@@ -678,6 +682,14 @@ void fn_3_57BB4(void) {
     f32 dist;
     f32 reach;
 
+#ifndef __MWERKS__
+    // In Toy Field, fn_3_50DD8 does not set the target of a computer-controlled fielder. The original
+    // uses what earlier functions have left on the stack: nothing, or the last thing that fn_3_544B8
+    // has written for the fielder before, if that one is controlled by the computer, too.
+    dx = 0.0f;
+    dz = port_left_on_stack;
+    port_left_on_stack = 0.0f;
+#endif
     if (g_d_GameSettings.minigamesEnabled) {
         fielder = g_Minigame.minigameRelatedIndex;
     }
@@ -1605,6 +1617,9 @@ void fn_3_544B8(void) {
             ray.dst.x = f->_000;
             ray.dst.y = 1.0f;
             ray.dst.z = f->_008;
+#ifndef __MWERKS__
+            port_left_on_stack = f->_008;
+#endif
             type = checkCollision(&ray, &hit, 0, 0);
             if (type == 0) {
                 f->_00C = 0.0f;
@@ -1764,6 +1779,9 @@ void fn_3_53F48(void) {
                 b->_000 = nx * lbl_3_data_476C[b->_1C9] + mx;
                 b->_008 = nz * lbl_3_data_476C[b->_1C9] + mz;
             }
+#ifndef __MWERKS__
+            port_left_on_stack = 0.0f;
+#endif
             if (fn_3_51798(i, &pos)) {
                 a->_000 = a->_0D4;
                 a->_008 = a->_0D8;
@@ -9936,6 +9954,9 @@ void fn_3_2F484(void) {
     s32 i;
 
     fn_3_58688();
+#ifndef __MWERKS__
+    port_left_on_stack = 0.0f;
+#endif
     for (i = 0; i < 4; i++) {
         if (g_Minigame.minigameFielderIndex[i] < 0) {
             continue;
@@ -9948,6 +9969,9 @@ void fn_3_2F484(void) {
         }
         if (g_Minigame.minigameControlStruct.cpuControlled[i] == 0) {
             fn_3_2EEC4(i);
+#ifndef __MWERKS__
+            port_left_on_stack = 0.0f;
+#endif
         } else if (g_Minigame.GameMode_MiniGame == MINI_GAME_ID_STAR_DASH) {
             fn_3_2EEC4(i);
         } else {
@@ -10472,6 +10496,9 @@ s32 fn_3_2CBE0(s32 player) {
     s32 fielder = g_Minigame.minigameFielderIndex[player];
     UnkAC8Fielder* f;
 
+#ifndef __MWERKS__
+    port_left_on_stack = 0.0f;
+#endif
     g_Minigame._1922 = player;
     g_Minigame.minigameRelatedIndex = fielder;
     f = &g_Fielders[fielder];

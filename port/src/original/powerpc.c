@@ -47,6 +47,7 @@ static struct {
     u8 on[FUNCTIONS];      // use the original
     u32 original[ENTRIES]; // by number in the table: address of the original if it is in use
     u8 kind[ENTRIES];
+    u8 result[ENTRIES]; // the type of its result
     u32 kinds[FUNCTIONS];
     u32 params[FUNCTIONS][2]; // their types
 } functions;
@@ -56,6 +57,9 @@ static struct {
     u32 estimate; // the console's inexact square roots and reciprocals
     u32 log;      // keep a list of the addresses that the game reads
     u32 limit;    // stop before this instruction of a call from the port, 0 for never
+    u32 keep;     // new frames contain what earlier ones left, like on the console
+    u32 garbage;  // not 0: see below
+    u32 helpers, helpers_end; // code that saves and restores registers for other functions
     u32 small_data;
     guest wide_result;
 } settings;
@@ -72,13 +76,104 @@ static guest guest_address(const u8 *byte) { return ((u32)(uintptr_t)byte - GUES
 static guest stack_start(void) { return guest_address(stack_bytes + STACK_SIZE - 1); }
 static guest stack_top(void) { return guest_address(stack_bytes) - 63; }
 
-// Every frame starts empty, like in the port's part of the comparison. Some functions read
-// variables that they have not set.
+// ---- Garbage ----
+
+// Tests can look for functions that read what nobody has set. These find random numbers in new
+// frames, in registers that are not among their arguments, and after calls in those that a call may
+// change. None of the numbers is a valid pointer.
+enum { INTEGERS = 0xF, FLOATS = 4, RESULT = 8, KNOWN = 0x1000, SPOIL = 0x2000 };
+static u16 facts[CODE_WORDS]; // for a function's first instruction: how many registers it gets, and its result
+
+// The functions that are running, and the registers that belong to their callers.
+static struct {
+    u32 back, facts, r[18];
+    f64 f[18], p[18];
+} active[128];
+static u32 active_count;
+
+static u32 random_state, occasions;
+// Each occasion has its own numbers, whether or not the ones before were for a chosen function.
+static BOOL32 next_occasion(void) {
+    random_state = (settings.garbage + ++occasions) * 0x9E3779B1u;
+    random_state = (random_state ^ random_state >> 15) * 0x85EBCA6Bu | 1;
+    return active_count && active[active_count - 1].facts & SPOIL;
+}
+static u32 garbage(void) {
+    random_state ^= random_state << 13;
+    random_state ^= random_state >> 17;
+    random_state ^= random_state << 5;
+    return random_state < GUEST_SPACE + 0x10000 ? random_state ^ 0x55000000 : random_state;
+}
+
+static void spoil(Cpu *cpu, u32 integers, u32 floats) {
+    for (u32 i = 0; i < 32; i++) {
+        if (integers >> i & 1) {
+            cpu->r[i] = garbage();
+        }
+        if (floats >> i & 1) {
+            cpu->f[i] = cpu->p[i] = (f32)(s32)garbage() / 65536;
+        }
+    }
+    cpu->cr = (cpu->cr & 0x00FFF0F0) | (garbage() & 0xFF000F0F); // without a flag for arguments
+}
+
+static u32 bits(u32 from, u32 to) { return to > from ? (1u << to) - (1u << from) : 0; }
+
+// A function starts that will return to `back`.
+static void enter(Cpu *cpu, u32 code, u32 back) {
+    if (!settings.garbage || code - settings.helpers < settings.helpers_end - settings.helpers) {
+        return;
+    }
+    if (active_count == 128) {
+        fault(TOO_DEEP, code, active_count, cpu->r[1]);
+    }
+    u32 known = facts[(code - CODE) / 4];
+    active[active_count].back = back;
+    active[active_count].facts = known;
+    __builtin_memcpy(active[active_count].r, cpu->r + 14, sizeof active->r);
+    __builtin_memcpy(active[active_count].f, cpu->f + 14, sizeof active->f);
+    __builtin_memcpy(active[active_count++].p, cpu->p + 14, sizeof active->p);
+    if (next_occasion()) {
+        u32 integers = known & KNOWN ? known & INTEGERS : 8, floats = known & KNOWN ? known >> FLOATS & 15 : 8;
+        spoil(cpu, 0xFFFFD801 | bits(3 + integers, 11), 0xFFFFFE01 | bits(1 + floats, 9));
+    }
+}
+
+// Back in a function after a call with this type of result, see TYPES in calls.mjs. It keeps every
+// register that a result of this type can be in.
+static void spoil_after(Cpu *cpu, u32 type) {
+    if (settings.garbage && next_occasion()) {
+        BOOL32 is_float = type == 7 || type == 8, is_long = type == 9;
+        spoil(cpu, 0x1FE1 | (type == 0 || is_float ? 0x18 : is_long ? 0 : 0x10), 0x3FFD | (is_float || is_long ? 0 : 2));
+        cpu->ctr = garbage();
+    }
+}
+
+// A function returns.
+static void leave(Cpu *cpu, u32 back) {
+    if (active_count && active[active_count - 1].back == back) {
+        __builtin_memcpy(cpu->r + 14, active[--active_count].r, sizeof active->r);
+        __builtin_memcpy(cpu->f + 14, active[active_count].f, sizeof active->f);
+        __builtin_memcpy(cpu->p + 14, active[active_count].p, sizeof active->p);
+        spoil_after(cpu, active[active_count].facts & KNOWN ? active[active_count].facts >> RESULT & 15 : 9);
+    }
+}
+
+// ---- The stack ----
+
+// A frame starts empty unless `keep` is set. Some functions read variables that they have not set.
 static void make_frame(guest start, u32 pc, guest end) {
     if (start < stack_start() + 0x100) {
         fault(TOO_DEEP, pc, start, end);
     }
-    __builtin_memset(&HOST(u8, end - 1), 0, end - start);
+    if (!settings.keep) {
+        __builtin_memset(&HOST(u8, end - 1), 0, end - start);
+    }
+    if (settings.garbage && next_occasion()) {
+        for (guest at = start; at < end; at += 4) {
+            store_u32(at, garbage());
+        }
+    }
 }
 
 guest port_original_cache(void) { return guest_address(cache_bytes + CACHE_SIZE - 1); }
@@ -349,6 +444,7 @@ static u32 go(Cpu *cpu, u32 target, u32 pc) {
         return functions.original[target];
     }
     call_port(cpu, target);
+    spoil_after(cpu, functions.result[target]);
     return cpu->lr;
 }
 
@@ -390,6 +486,7 @@ static void execute(Cpu *cpu, u32 pc) {
             }
             call_port(cpu, at);
             pc = cpu->lr;
+            leave(cpu, pc);
             break;
         case 4:
             switch (w >> 1 & 31) {
@@ -500,8 +597,13 @@ static void execute(Cpu *cpu, u32 pc) {
                 if (w & 1) {
                     cpu->lr = pc;
                     called[called_count++ % 64] = target;
+                } else if (w >> 26 == 19 && kind == 16) {
+                    leave(cpu, target);
                 }
                 pc = go(cpu, target, pc - 4);
+                if (w & 1 && pc != cpu->lr) {
+                    enter(cpu, pc, cpu->lr);
+                }
             } else {
                 reached[(pc - CODE) / 4] = 1;
             }
@@ -512,6 +614,9 @@ static void execute(Cpu *cpu, u32 pc) {
                 cpu->lr = pc;
             }
             pc = go(cpu, (w & 2 ? 0 : pc - 4) + (u32)((s32)(w << 6) >> 6 & ~3), pc - 4);
+            if (w & 1 && pc != cpu->lr) {
+                enter(cpu, pc, cpu->lr);
+            }
             break;
         case 20: { // rlwimi
             u32 mask = rotate_mask(C, w >> 1 & 31);
@@ -766,6 +871,7 @@ static void execute(Cpu *cpu, u32 pc) {
 // Every function of the game and of the port announces itself. `id` is its line in functions.txt.
 u32 port_original_register(s32 id, u32 entry, u32 kind, u32 first, u32 second) {
     functions.kind[entry] = (u8)(kind & (KIND_MASK | VARIADIC));
+    functions.result[entry] = kind >> 4 & 15;
     if (id >= 0 && (!functions.entry[id] || (kind & REPLACES))) {
         functions.entry[id] = entry;
         functions.kinds[id] = kind;
@@ -806,7 +912,10 @@ s32 port_original_run(u32 code, u32 kind, s32 r3, s32 r4, s32 r5, s32 r6, s32 r7
     cpu.r[1] = frame;
     cpu.r[2] = cpu.r[13] = settings.small_data;
     cpu.lr = RETURN;
+    u32 running = active_count;
+    enter(&cpu, code, RETURN);
     execute(&cpu, code);
+    active_count = running;
     depth--;
     if ((kind & KIND_MASK) == RETURNS_FLOAT) {
         HOST(f64, settings.wide_result) = cpu.f[1];
@@ -833,18 +942,44 @@ EXPORT("original_written") const u8 *written_blocks(void) { return written; }
 EXPORT("original_stack") guest lowest_stack(void) { return stack_start(); }
 EXPORT("original_stack_size") u32 stack_size(void) { return STACK_SIZE; }
 
-EXPORT("original_settings") void set(u32 small_data, guest wide_result, u32 fused, u32 estimate, u32 limit, u32 log) {
+EXPORT("original_settings") void set(u32 small_data, guest wide_result, u32 fused, u32 estimate, u32 limit, u32 log,
+                                       u32 keep, u32 garbage, u32 helpers, u32 helpers_end) {
     settings.small_data = small_data;
     settings.wide_result = wide_result;
     settings.fused = fused;
     settings.estimate = estimate;
     settings.limit = limit;
     settings.log = log;
+    settings.keep = keep;
+    settings.garbage = garbage;
+    occasions = 0;
+    settings.helpers = helpers;
+    settings.helpers_end = helpers_end;
 }
 
 EXPORT("original_place") void place(u32 id, u32 code) {
     functions.code[id] = code;
     functions.first[id] = words[(code - CODE) / 4];
+    u32 integers = 0, floats = 0, known = functions.entry[id] && !(functions.kinds[id] & VARIADIC);
+    for (u32 i = 0; i < 16; i++) {
+        u32 type = functions.params[id][i / 8] >> i % 8 * 4 & 15;
+        if (type == 7 || type == 8) {
+            floats++;
+        } else if (type == 9) {
+            integers += 2 + integers % 2;
+        } else if (type) {
+            integers++;
+        }
+    }
+    integers = integers > 8 ? 8 : integers;
+    floats = floats > 8 ? 8 : floats;
+    facts[(code - CODE) / 4] = (u16)(integers | floats << FLOATS | (functions.kinds[id] >> 4 & 15) << RESULT | (known ? KNOWN : 0) | SPOIL);
+}
+
+// Whether garbage is for this function.
+EXPORT("original_spoil") void set_spoil(u32 id, u32 on) {
+    u16 *known = &facts[(functions.code[id] - CODE) / 4];
+    *known = (u16)((*known & ~SPOIL) | (on ? SPOIL : 0));
 }
 
 // Chooses between the original (1) and the port's version.
@@ -863,7 +998,7 @@ EXPORT("original_stops") void set_stops(u32 id) { functions.kind[functions.entry
 // Forgets a call that an error has ended.
 EXPORT("original_reset") void reset(void) {
     stack = 0;
-    depth = further_count = load_count = called_count = 0;
+    depth = further_count = load_count = called_count = active_count = occasions = 0;
 }
 
 // Where the next command for the graphics chip will end. The commands run downwards.

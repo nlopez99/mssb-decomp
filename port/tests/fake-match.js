@@ -6,10 +6,12 @@ import { compressed, sprites, textureFile, tiles } from './fake-pictures.js';
 
 const GRASS = 1, WALL = 2, FOUL_LINE = 4, DIRT = 6;
 
-// A model is its bones and its geometry. This one is a box on each of its bones.
-const boxModel = (size, texture = 0, count = 1) => [
-  skeleton(Array.from({ length: count }, (_, i) => ({ object: 0, parent: i ? 0 : undefined, at: [0, i ? size : 0, 0] }))),
-  geometry([{ shape: box(0, 0, 0, size, size, size), texture }]),
+// A model is its bones and its geometry. This one is a box on each of its bones. With `colored`, each
+// box has a color of its own, which the game can change.
+const boxModel = (size, texture = 0, count = 1, colored = false) => [
+  skeleton(Array.from({ length: count }, (_, i) => ({ object: colored ? i : 0, parent: i ? 0 : undefined, at: [0, i ? size : 0, 0] }))),
+  geometry(Array.from({ length: colored ? count : 1 }, (_, i) => (
+    { shape: box(0, 0, 0, size, size, size), texture, ...(colored && { color: 0xC0C0C0FF - i * 0x10101000 }) }))),
 ];
 
 // ---- Animated textures, see fn_80025DDC and fn_80025FFC ----
@@ -69,19 +71,20 @@ const EXTRAS = [
 ];
 
 // The most bones that the game expects in the simple models of each stadium.
-const EXTRA_BONES = [2, 14, 4, 2, 2, 2, 3];
+const EXTRA_BONES = [2, 14, 4, 2, 2, 2, 7];
+const TOY_FIELD = 6; // changes the colors of its models
 
 const moves = (bones = 4) => animations(32, Array.from({ length: bones }, (_, i) => i), { keys: 3 });
 
-function parts(kinds, bones) {
+function parts(kinds, bones, colored) {
   let sheets = 0;
   return bundle(...kinds.flatMap((kind) => {
     switch (kind) {
       case 0: return [sheets++ === 0 ? textureFile(tiles(8)) : sprites(24, 8)]; // the pictures, then their animations
       case 1: return [textureFile(tiles(16))];
-      case 2: return boxModel(1, 0, bones);
-      case 3: { const { bones, shape, skinning } = snake(); return [bones, shape, skinning]; }
-      case 4: return [...boxModel(1, 1, 4), moves()];
+      case 2: return boxModel(1, 0, bones, colored);
+      case 3: { const { bones, shape, skinning } = snake(18); return [bones, shape, skinning]; } // see fn_3_E3B88
+      case 4: return [...boxModel(1, 1, 4, colored), moves()];
       case 6: return [collision([{ shape: box(0, 0, 0, 1, 1, 1), type: WALL }])];
       case 7: return [moves()];
       case 8: return [textureAnimation()];
@@ -190,6 +193,9 @@ function signs() {
   return bundle(...all.flat(), textureAnimation(), textureStates(), skinning, moves(6), moves(6), moves(6), ...pictures);
 }
 
+// See fn_3_166448.
+const practice = () => bundle(...boxModel(0.3, 0, 2), textureFile(tiles(4, 16, 16)), textureAnimation(), textureStates());
+
 // The ways of the camera, see fn_3_104B3C. Each has two channels: a camera, and what it looks at.
 // The game knows many by number, and here they are all one of a few.
 function cameras() {
@@ -285,7 +291,7 @@ export function matchFiles(lists, heavy = false) {
     const more = heavy ? Math.min(120, Math.floor((size - 800000) / 4400)) : 0;
     return once(`stadium ${more}`, () => stadium(more))();
   });
-  add(lists.extras, (size, i) => parts(EXTRAS[i], EXTRA_BONES[i]));
+  add(lists.extras, (size, i) => parts(EXTRAS[i], EXTRA_BONES[i], i === TOY_FIELD));
   add(lists.things, once('things', things));
   add(lists.effects, effects);
   add(lists.moreEffects, moreEffects);
@@ -294,6 +300,7 @@ export function matchFiles(lists, heavy = false) {
   add(lists.fieldThings, fieldThings);
   add(lists.oneThing, () => bundle(...boxModel(0.3), textureFile(tiles(4, 16, 16))));
   add(lists.signs, signs);
+  add(lists.practice, practice);
   add(lists.pack, (size) => storage(size, lists.packed, animationsOf));
   // A player has 19 files: a detailed and a simple model, then animations.
   add(lists.players, (size, i) => {

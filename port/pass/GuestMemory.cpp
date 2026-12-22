@@ -214,59 +214,33 @@ struct ConsoleSemantics : PassInfoMixin<ConsoleSemantics> {
         f.addFnAttr("target-features", GUEST_FEATURES);
     }
 
-    // Whether a local variable can live in registers: nothing keeps its address or an index into it.
-    static bool staysInRegisters(Value *pointer, SmallVectorImpl<Instruction *> &markers) {
-        return all_of(pointer->users(), [&](User *user) {
-            if (auto *marker = dyn_cast<IntrinsicInst>(user); marker && marker->isLifetimeStartOrEnd()) {
-                markers.push_back(marker);
-                return true;
-            }
-            if (auto *step = dyn_cast<GetElementPtrInst>(user)) {
-                return step->hasAllConstantIndices() && staysInRegisters(step, markers);
-            }
-            if (auto *store = dyn_cast<StoreInst>(user)) {
-                return store->getValueOperand() != pointer && !store->isVolatile();
-            }
-            if (auto *copy = dyn_cast<MemIntrinsic>(user)) {
-                return !copy->isVolatile();
-            }
-            auto *load = dyn_cast<LoadInst>(user);
-            return load && !load->isVolatile();
-        });
-    }
-
-    // The game leaves some variables unset in cases that never occur or do not matter. LLVM would
-    // take that as a promise and simplify the code around them. Let them start with zero. Like a
-    // register, they also keep their value from one round of a loop to the next. This costs nothing
-    // for variables that are always set.
+    // The game leaves some variables unset. Often that never matters, and LLVM would take it as a
+    // promise and simplify the code around them. But some structs start with flags that nobody has
+    // set, and only work because of what the console had on its stack. Let all variables start with
+    // zero. Like a register, they also keep their value from one round of a loop to the next. This
+    // costs nothing where the function sets them. No function depends on unset parts of the few
+    // large arrays, see compare.mjs.
     static void unsetVariables(Function &f, const DataLayout &layout) {
+        constexpr uint64_t LARGE = 2048;
+        for (Instruction &i : make_early_inc_range(instructions(f))) {
+            if (auto *marker = dyn_cast<IntrinsicInst>(&i); marker && marker->isLifetimeStartOrEnd()) {
+                marker->eraseFromParent();
+            }
+        }
         SmallVector<AllocaInst *, 16> locals;
         for (Instruction &i : f.getEntryBlock()) {
             if (auto *local = dyn_cast<AllocaInst>(&i); local && local->isStaticAlloca()) {
                 locals.push_back(local);
             }
         }
-        if (comparing()) {
-            // Then all of them start with zero, because the two versions leave different things on the stack.
-            for (Instruction &i : make_early_inc_range(instructions(f))) {
-                if (auto *marker = dyn_cast<IntrinsicInst>(&i); marker && marker->isLifetimeStartOrEnd()) {
-                    marker->eraseFromParent();
-                }
-            }
-        }
         for (AllocaInst *local : locals) {
-            SmallVector<Instruction *, 4> markers;
-            if (!staysInRegisters(local, markers) && !comparing()) {
-                continue;
-            }
+            Type *type = local->getAllocatedType();
+            uint64_t size = layout.getTypeAllocSize(type);
             IRBuilder<> b(&*f.getEntryBlock().getFirstNonPHIOrDbgOrAlloca());
-            if (Type *type = local->getAllocatedType(); type->isSingleValueType()) {
+            if (type->isSingleValueType()) {
                 b.CreateStore(Constant::getNullValue(type), local);
-            } else {
-                b.CreateMemSet(local, b.getInt8(0), layout.getTypeAllocSize(type), local->getAlign());
-            }
-            for (Instruction *marker : markers) {
-                marker->eraseFromParent();
+            } else if (size <= LARGE || comparing()) {
+                b.CreateMemSet(local, b.getInt8(0), size, local->getAlign());
             }
         }
     }

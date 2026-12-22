@@ -53,27 +53,43 @@ function readMatch({ memory, symbols }) {
     things: list('lbl_800EE910', 2), effects: list('lbl_3_data_11380', 1), moreEffects: list('lbl_3_data_115EC', 1),
     menuPlayers: [...list('lbl_2_data_241C', 54), ...list('lbl_2_data_2F990', 13), ...list('lbl_2_data_2FA60', 54)],
     toyField: list('lbl_2_data_2FE48', 1), fieldThings: list('lbl_2_data_2FE58', 1), oneThing: list('lbl_800EE930', 1),
-    signs: list('lbl_3_data_225F0', 3).slice(1, 2), cameras: list('lbl_3_data_20FDC', 1), pack: list('lbl_800F1D68', 1), packed: list('lbl_800EFD38', 515),
+    signs: list('lbl_3_data_225F0', 3).slice(1, 2), practice: list('lbl_3_data_284E8', 2).slice(1), cameras: list('lbl_3_data_20FDC', 1), pack: list('lbl_800F1D68', 1), packed: list('lbl_800EFD38', 515),
   };
 }
 
 // Which animations place others, by file of sprites: { offset of the file: { number of the
 // animation: how many layers it needs } }. The game knows such a file by a number while it is
 // loaded. A list of SpaniDesc (32 bytes) ends with type 3. An entry can name another one as its
-// parent, and is only drawn while a certain layer of the parent's animation is.
+// parent, and is only drawn while a certain layer of the parent's animation is. The program can
+// give a parent another animation, which then needs the same layers.
 function readSprites(sources, { memory, symbols }) {
   const numbers = {}, files = {};
   const calls = (pattern) => sources.flatMap((source) => [...source.matchAll(pattern)]);
-  for (const [, name] of calls(/(?:fn_(?:80034E20|2_4E878)\([^;{]*\W|\bdesc = )(lbl_\w+)(?:\[[^;]*\])?\)?;/g)) {
-    const at = symbols.get(name);
-    if (at === undefined) {
-      continue;
-    }
-    for (let entry = 0; memory.readUInt16BE(at + entry * 32) < 2; entry++) {
-      const parent = memory.readInt16BE(at + entry * 32 + 0x12), layer = memory.readInt16BE(at + entry * 32 + 0x1E);
-      if (entry > 0 && parent >= 0 && parent < entry) {
-        const animation = memory.readUInt16BE(at + parent * 32 + 2), parents = numbers[memory[at + parent * 32 + 0x14]] ??= {};
-        parents[animation] = Math.max(parents[animation] ?? 0, layer + 1);
+  for (const source of sources) {
+    // lbl_80371C30[first entry + others that are not constant].obj->_64 = animation;
+    const changes = [...source.matchAll(/lbl_80371C30\[([^;]*?)\]\.\w+->_64 = (0x\w+|\d+);/g)].map(([, index, animation]) => (
+      [index.split(' + ').reduce((sum, term) => sum + (Number(term) || 0), 0), Number(animation)]));
+    for (const [, name] of source.matchAll(/(?:fn_(?:80034E20|2_4E878)\([^;{]*\W|\bdesc = )(lbl_\w+)(?:\[[^;]*\])?\)?;/g)) {
+      const at = symbols.get(name), layers = [];
+      if (at === undefined) {
+        continue;
+      }
+      for (let entry = 0; memory.readUInt16BE(at + entry * 32) < 2; entry++) {
+        const parent = memory.readInt16BE(at + entry * 32 + 0x12), layer = memory.readInt16BE(at + entry * 32 + 0x1E);
+        if (entry > 0 && parent >= 0 && parent < entry) {
+          layers[parent] = Math.max(layers[parent] ?? 0, layer + 1);
+        }
+      }
+      const animationOf = (entry) => memory.readUInt16BE(at + entry * 32 + 2);
+      const need = (entry, animation) => {
+        const parents = numbers[memory[at + entry * 32 + 0x14]] ??= {};
+        parents[animation] = Math.max(parents[animation] ?? 0, layers[entry]);
+      };
+      layers.forEach((_, entry) => need(entry, animationOf(entry)));
+      for (const [first, animation] of changes) {
+        for (let entry = first; layers[entry] && animationOf(entry) === animationOf(first); entry++) {
+          need(entry, animation);
+        }
       }
     }
   }
@@ -81,7 +97,8 @@ function readSprites(sources, { memory, symbols }) {
   const boxes = numbers[memory[symbols.get('lbl_800FE96C') + 32 + 0x14]];
   for (let kind = 0; kind < 11; kind++) {
     const [one, other] = memory.subarray(symbols.get('lbl_800FEAF0') + kind * 2);
-    boxes[memory.readUInt16BE(symbols.get('lbl_800FEAAC') + kind * 6)] = Math.max(one, other) + 1;
+    const animation = memory.readUInt16BE(symbols.get('lbl_800FEAAC') + kind * 6);
+    boxes[animation] = Math.max(boxes[animation] ?? 0, one + 1, other + 1);
   }
   // fn_80035838(&table[index], number). If the index is not a constant, take all that may follow.
   const later = [];

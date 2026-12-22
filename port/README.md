@@ -8,7 +8,7 @@ You need your own disc image, as for the rest of this repository. The page reads
 
 The main program and all three modules are complete, with graphics, sound, music, movies, memory cards, four controllers, rumble and buttons on the screen for phones.
 
-**The port has not met the real disc yet.** It was developed without one. The [tests](#tests) use a made-up disc with the file layout of the original, simple boxes as players and beeps as sounds. With it, the game goes from the health warning through the title and the menus into a match or one of the seven minigames and plays it. Real pictures, models and sounds will show faults that this disc cannot. Challenge Mode has only been tested function by function, and the port has not run on a real phone or with a real gamepad.
+**The port has not met the real disc yet.** It was developed without one. The [tests](#tests) use a made-up disc with the file layout of the original, simple boxes as players and beeps as sounds. With it, the game goes from the health warning through the title and the menus and plays matches, all seven minigames and Challenge Mode. It does the same as the [original machine code](#against-the-original-machine-code), frame by frame. Real pictures, models and sounds will still show faults that this disc cannot. The port has not run on a real phone or with a real gamepad either.
 
 ## Build and play
 
@@ -74,7 +74,7 @@ Clang reads C more strictly than the original compiler. The build and the pass s
 - **Small integers** — The original compiler cut them to size on both sides of a call. Clang trusts the other side.
 - **Arithmetic** — Division by zero, large shifts and conversions of large numbers give the console's results.
 - **Evaluation order** — The original compiler evaluates operands from right to left. Four expressions depended on it and now spell it out.
-- **Variables that are never set** — They start with zero instead of allowing the optimizer any result.
+- **Variables that are never set** — They start with zero, up to a size of 2 KB. On the console they have what earlier code left in registers and on the stack. This decides something in two functions, and there the port has its own starting values: `unsure_FillRosterPositions` and `fn_80054910`.
 - **Assembly** — PowerPC assembly has C versions, for instance in [matrix.c](src/guest/matrix.c).
 
 The linker optimizes across all files, so the many small functions disappear into their callers.
@@ -140,13 +140,23 @@ python3 port/build.py && python3 port/build.py compare
 node port/tests/compare.mjs                 # a match
 node port/tests/compare.mjs --seed 3        # random buttons, for the menus
 node port/tests/compare.mjs --minigame 5    # one of the seven minigames
+node port/tests/compare.mjs --mode challenge --seed 6
 node port/tests/calls.mjs
 ```
 
-- [compare.mjs](tests/compare.mjs) plays with both versions. After every frame it compares all of the game's memory and the graphics commands.
-- [calls.mjs](tests/calls.mjs) calls every function on its own with made-up arguments. This also reaches code that a game rarely uses, and challenge mode, which the made-up disc lacks.
+- [compare.mjs](tests/compare.mjs) plays with both versions. After every frame it compares all of the game's memory and the graphics commands. With `--leftovers`, the original plays against itself instead and finds random numbers in unused registers and on the stack. This shows which functions depend on them.
+- [calls.mjs](tests/calls.mjs) calls every function on its own with made-up arguments. This also reaches code that a game rarely uses, and the program `challenge`. That one is a developers' tool that the game never starts. Challenge Mode itself is in the programs `menus` and `game`.
 
-Both name the function that is responsible for a difference. In matches, menus and minigames, only the last digits of a few numbers differ. Most of what `calls.mjs` reports is as made up as its arguments: for team number 57, both versions read whatever lies behind the table. A report counts if the same values can occur in the game. If it says "bad address", the original itself used an empty pointer, and the console would have crashed there.
+Both name the function that is responsible for a difference. When playing, only these differ, and none of them matters:
+
+- The last digit of some numbers, in `fn_3_595C4` and `fn_800BF2A8`. See [below](#known-differences-from-the-console).
+- Unused bits that the original fills with leftovers, in color palettes (`fn_80033B58`, `fn_80033CC8` and others) and in `fn_3_13C7BC`.
+- The light on models that are flattened to nothing, in `DOVARender`.
+- How long a switch in the options before a match takes, in `fn_80054910`. The port has its own starting value there, see [above](#two-compilers).
+
+`--leftovers` reports the two functions with their own starting values, and also `fn_80036134`, `fn_3_B99E4` and `fn_2_76650`. The first of these only misses something in the made-up pictures. The others leave a value unset that is never used, or that is right when it is zero.
+
+Most of what `calls.mjs` reports is as made up as its arguments: for team number 57, both versions read whatever lies behind the table. A report counts if the same values can occur in the game. If it says "bad address", the original itself used an empty pointer, and the console would have crashed there.
 
 What `src/guest` and `src/host` replace has no counterpart here: the graphics processor, the sound mixer and the system.
 

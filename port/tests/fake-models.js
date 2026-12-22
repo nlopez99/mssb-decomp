@@ -123,9 +123,10 @@ export function geometry(objects) {
     primitives.data.u8(0, 0x90).u16(1, corners);
     shape.triangles.forEach((corner, i) => primitives.data[wide ? 'u16' : 'u8'](3 + i * each, corner, corner, corner));
     const type = wide ? INDEX16 : INDEX8, states = file.add(3 * 16);
-    states.data.u8(0, 1).u32(4, texture | 0x110000); // repeats. The game expects this one first.
-    states.data.u8(16, 3).u32(20, 1); // the texture times the light
-    states.data.u8(32, 2).u32(36, type << 2 | type << 4 | type << 10, at(primitives), primitives.data.bytes.length);
+    // The game expects the first and the last one at these places.
+    states.data.u8(0, 1).u32(4, texture | 0x110000); // repeats
+    states.data.u8(16, 2).u32(20, type << 2 | type << 4 | type << 10, at(primitives), primitives.data.bytes.length);
+    states.data.u8(32, 3).u32(36, 1); // the texture times the light
     display.data.u32(0, at(primitives), at(states)).u16(8, 3);
 
     layout.data.u32(0, at(positions), colors ? at(colors) : 0, at(textures), at(normals), at(display)).u8(0x14, 1);
@@ -238,12 +239,13 @@ export function animations(count, bones, { different = 3, keys = 5, player = fal
 // ---- What a ball bounces off, see didCollideWithBoundingBoxes ----
 
 // `groups` are { shape, type }. Each has a box around it and a list of separate triangles, which
-// ends with one that is empty.
+// ends with one that is empty. A ball only bounces off the side from which the corners of a triangle
+// run counterclockwise. In what is drawn they run clockwise.
 export function collision(groups) {
   const file = new File(), header = file.add(4 + (groups.length + 1) * 4), boxes = file.add(groups.length * 0x18);
   header.data.u16(0, groups.length).u32(4, boxes.at);
   groups.forEach(({ shape, type }, i) => {
-    const corners = shape.triangles.map((corner) => shape.points[corner]), group = file.add(4 + corners.length * 0x10 + 4);
+    const corners = shape.triangles.map((_, k, all) => shape.points[all[k + 2 - k % 3 * 2]]), group = file.add(4 + corners.length * 0x10 + 4);
     header.data.u32(8 + i * 4, group.at);
     group.data.u16(2, corners.length / 3);
     corners.forEach((corner, k) => group.data.f32(4 + k * 0x10, ...corner).u16(0x10 + k * 0x10, type));

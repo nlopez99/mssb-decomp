@@ -5,44 +5,65 @@
 //     [--from 0]        play this many frames without comparing them
 //     [--seed 0]        which random buttons to press, 0 for none
 //     [--minigame 0]    play this minigame, from 1 to 7, instead of the match that the title shows
-//     [--challenge]     play Challenge Mode
+//     [--stadium 0]     play the title's match in this stadium, from 0 to 5
+//     [--mode challenge] choose this line of the main menu: exhibition, challenge, toy-field, minigames
+//                       or practice
+//     [--subject 0]     choose this subject of Practice, from 0 to 4
+//     [--players 1]     move the sticks of so many controllers, too, from 1 to 4
 //     [--console]       with the console's arithmetic instead of the port's: it multiplies and adds
 //                       in one step, and its square roots start with a rough estimate
+//     [--leftovers]     compare the original with itself, with random numbers in registers and frames
+//                       that a function should not depend on
 //     [--repeat 2]      how often to report the same function
 // Both versions start every frame from the same state. If they differ afterwards, this finds the
 // function that is responsible, reports it, and goes on with the port's result.
+// Variables that are never set are zero in the port. In the original they are what earlier functions
+// have left in registers and on the stack, as on the console.
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 
-import { ESTIMATE, FUSED, HeadlessGame, SKINNING, commandDifferences, describe, differences, functions } from './original.mjs';
-import { presses } from './presses.mjs';
+import { ComparedGame, ESTIMATE, FUSED, SKINNING, commandDifferences, describe, differences, functions } from './original.mjs';
+import { crowd, presses } from './presses.mjs';
 
 const { values: options } = parseArgs({
   options: {
     frames: { type: 'string', default: '3000' }, from: { type: 'string', default: '0' }, seed: { type: 'string', default: '0' },
-    minigame: { type: 'string', default: '0' }, challenge: { type: 'boolean', default: false },
-    console: { type: 'boolean', default: false }, repeat: { type: 'string', default: '2' },
+    minigame: { type: 'string', default: '0' }, mode: { type: 'string' }, stadium: { type: 'string' }, subject: { type: 'string', default: '0' },
+    players: { type: 'string' },
+    console: { type: 'boolean', default: false }, leftovers: { type: 'boolean', default: false }, repeat: { type: 'string', default: '2' },
   },
 });
+const { leftovers } = options;
 const [frames, from, seed, minigame, repeat] = [options.frames, options.from, options.seed, options.minigame, options.repeat].map(Number);
+const stadium = options.stadium && Number(options.stadium);
 const ways = options.console ? FUSED | ESTIMATE : 0;
 const module = new WebAssembly.Module(readFileSync(new URL('../../build/port/compare.wasm', import.meta.url)));
 
 // One game with the port's code, one with the original's, and one that stays a frame behind.
 async function start() {
-  const game = new HeadlessGame(module, { seed, minigame, original: { ways } });
+  const game = new ComparedGame(module, { seed, minigame, stadium, original: { ways } });
   await game.start();
   return game;
 }
 const port = await start(), original = await start(), behind = await start();
-port.original.use([]);
-behind.original.use([]);
-if (from > 0) {
-  original.original.use([]);
-}
 const both = original.original.both;
+port.original.use(leftovers ? both : []);
+behind.original.use(leftovers ? both : []);
+// What is special about the third game: which functions run as the original's code, or get garbage.
+let frame = 0;
+function choose(ids) {
+  original.original.configure({ ways, keep: !leftovers, garbage: leftovers ? frame + 1 : 0 });
+  leftovers ? original.original.spoil(ids) : original.original.use(ids);
+}
+if (from > 0) {
+  choose([]);
+}
 let enabled = new Set(both);
-const reached = new Set(), reports = new Map(), press = presses(seed, frames, { minigame, challenge: options.challenge });
+const reached = new Set(), reports = new Map();
+let press = presses(seed, frames, { minigame, mode: options.mode, subject: Number(options.subject) });
+if (options.players) {
+  press = crowd(press, frames, { seed, players: Number(options.players), mode: options.mode });
+}
 
 const unused = new Set(); // addresses that the port does not store, see SKINNING
 
@@ -53,12 +74,18 @@ const show = (word) => {
   return `0x${word.toString(16)}${size > 1e-6 && size < 1e7 ? ` (${+value.toPrecision(9)})` : ''}`;
 };
 
+// Continues from another game. What the original's functions have left on their stack stays.
+let left; // at the start of this frame
+function follow(game) {
+  original.copy(game);
+  original.original.stack.set(left);
+}
+
 // Repeats a frame with the original's version of the given functions.
 function attempt(ids, buttons) {
-  original.copy(behind);
-  original.original.configure(ways);
+  follow(behind);
+  choose(ids);
   original.exports.original_reset();
-  original.original.use(ids);
   return step(buttons);
 }
 
@@ -113,7 +140,7 @@ function report(frame, { id, alone, result }) {
 }
 
 let started = Date.now();
-for (let frame = 0; frame < frames; frame++) {
+for (; frame < frames; frame++) {
   const buttons = press[frame] ?? 0;
   port.play(buttons);
   if (port.restartCode !== undefined) {
@@ -124,12 +151,16 @@ for (let frame = 0; frame < frames; frame++) {
     behind.play(buttons);
     original.play(buttons);
     if (frame === from - 1) {
-      original.original.use([...enabled]);
+      choose([...enabled]);
       original.original.forget();
       started = Date.now();
     }
     continue;
   }
+  if (leftovers) {
+    choose([...enabled]);
+  }
+  left = Buffer.from(original.original.stack);
   let result = step(buttons);
   const ran = original.original.reached().filter((f) => enabled.has(f.id)).map((f) => f.id);
   original.original.forget();
@@ -149,10 +180,9 @@ for (let frame = 0; frame < frames; frame++) {
       }
       result = candidates.length ? attempt(candidates, buttons) : null;
     }
-    original.copy(port);
-    original.original.configure(ways);
+    follow(port);
+    choose([...enabled]);
     original.exports.original_reset();
-    original.original.use([...enabled]);
     original.original.forget();
   }
   behind.play(buttons);

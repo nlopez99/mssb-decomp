@@ -31,18 +31,23 @@ function font(size) {
 }
 
 // What a screen of the game typically loads: pictures, animations, and more pictures. The size is
-// given, so this takes the largest version that fits.
-function screen(size, parents = {}) {
+// given, so this takes the largest version that fits, also after `store` has packed it.
+function screen(size, packedSize, store, parents = {}) {
   const tracksNeeded = Math.max(8, ...Object.keys(parents).map((track) => Number(track) + 1));
-  const versions = [[32, 700, 13, 16], [16, 700, 13, 16], [8, 700, 13, 8], [8, 700, 10, 8], [8, 700, 4, 8], [8, 350, 4, 8], [8, 100, 4, 0], [4, 30, 4, 0], [1, 1, 1, 0]];
-  for (const [images, tracks, layers, more] of versions) {
+  const versions = [[32, 700, 13, 64, 16], [16, 700, 13, 64, 16], [8, 700, 13, 64, 8], [8, 700, 10, 64, 8], [8, 700, 4, 64, 8],
+    [8, 350, 4, 64, 8], [8, 100, 13, 32, 0], [8, 100, 4, 32, 0], [4, 30, 4, 8, 0], [1, 1, 1, 2, 0]];
+  for (const [images, tracks, layers, entries, more] of versions) {
     const others = more ? Array.from({ length: 14 }, () => textureFile(tiles(8, more, more))) : [];
-    const file = bundle(textureFile(tiles(images)), sprites(Math.max(tracks, tracksNeeded), images, parents, layers), ...others);
-    if (file.length <= size) {
-      return file;
+    const file = bundle(textureFile(tiles(images)), sprites(Math.max(tracks, tracksNeeded), images, parents, layers, entries), ...others);
+    if (file.length > size) {
+      continue;
+    }
+    const stored = store(file);
+    if (stored.length <= packedSize) {
+      return stored;
     }
   }
-  return new Uint8Array(0);
+  return store(new Uint8Array(0));
 }
 
 // ---- The movie ----
@@ -224,15 +229,16 @@ export function makeDisc({ tables, music = [], sprites = {}, texts: menus = [], 
         offset: base + offset, length: align(packedSize, 32), own: own[offset] !== undefined || isSounds(offset),
         empty: !packed && !own[offset] && !isSounds(offset),
         make() {
-          const made = typeof own[offset] === 'function' ? own[offset](length) : own[offset];
-          const content = made ?? (isSounds(offset) ? silence : packed ? screen(length, sprites[offset]) : new Uint8Array(0));
-          if (content.length > (packed ? length : packedSize)) {
-            throw new Error(`the made-up file at ${offset.toString(16)} is ${content.length - length} bytes too large`);
-          }
-          const bytes = new Uint8Array(Math.max(length, content.length));
-          bytes.set(content);
-          const stored = packed ? pack(bytes, constants) : bytes;
-          return stored.length <= align(packedSize, 32) || made ? stored : pack(new Uint8Array(length), constants);
+          const store = (content) => {
+            if (content.length > (packed ? length : packedSize)) {
+              throw new Error(`the made-up file at ${offset.toString(16)} is ${content.length - length} bytes too large`);
+            }
+            const bytes = new Uint8Array(Math.max(length, content.length));
+            bytes.set(content);
+            return packed ? pack(bytes, constants) : bytes;
+          };
+          const made = (typeof own[offset] === 'function' ? own[offset](length) : own[offset]) ?? (isSounds(offset) ? silence : undefined);
+          return made ? store(made) : packed ? screen(length, align(packedSize, 32), store, sprites[offset]) : store(new Uint8Array(0));
         },
       });
     }

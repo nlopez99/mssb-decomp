@@ -73,17 +73,18 @@ export function textureFile(images) {
 // a match for the end of the announcements.) `parents` are the animations that only say where
 // others are: { number: layers }, counted from the last layer. The game also changes the pictures of
 // some layers, counted from the first, so there are at least `least`. Only those are empty that are
-// neither the first, which places texts, nor asked for by number.
-export function sprites(tracks, images, parents = {}, least = 13) {
-  const LENGTH = 120, KEY = 0x50, LAYER = 4 + 2 * KEY, WIDTH = 640, HEIGHT = 480, list = 0x10;
-  const places = Math.max(images, 48), layersOf = (track) => Math.max(parents[track] ?? 1, least);
+// neither the first nor asked for by number. The first layer is also a table: the game finds places
+// for texts, pictures and colors in its key frames, by number from the last. It has `entries`.
+export function sprites(tracks, images, parents = {}, least = 13, entries = 8) {
+  const LENGTH = 120, KEY = 0x50, WIDTH = 640, HEIGHT = 480, list = 0x10;
+  const layersOf = (track) => Math.max(parents[track] ?? 1, least);
   let end = list + 8 + tracks * 4;
-  const starts = Array.from({ length: tracks }, (_, track) => {
-    const start = end;
-    end += 8 + 4 * (1 + layersOf(track));
-    return start;
-  });
-  const keys = end, layers = keys + 16, empty = layers + places * LAYER, data = new Data(empty + 4);
+  const place = (size) => (end += size) - size;
+  const starts = Array.from({ length: tracks }, (_, track) => place(8 + 4 * (1 + layersOf(track))));
+  const keys = place(16);
+  const layers = [[Math.min(16, tracks), entries], [Math.max(images, Math.min(48, tracks * 2)), 2]].map(([count, keys]) => (
+    Array.from({ length: count }, () => ({ at: place(4 + keys * KEY), keys }))));
+  const empty = place(4), data = new Data(end);
   data.u16(0, WIDTH, HEIGHT).u8(5, KEY / 4).u16(6, 1).u32(8, list);
   data.u32(list, tracks);
   for (let track = 0; track < tracks; track++) {
@@ -91,19 +92,21 @@ export function sprites(tracks, images, parents = {}, least = 13) {
     data.u32(list + 8 + track * 4, start - list);
     data.u32(start, (count | (parents[track] ? 0x80000000 : 0)) >>> 0, 0, keys - start);
     for (let layer = 1; layer < count; layer++) {
-      const fromLast = count - 1 - layer, needed = layer === 1 || fromLast < (parents[track] ?? 0);
-      data.u32(start + 8 + layer * 4, (needed ? layers + (track + layer - 1) % places * LAYER : empty) - start);
+      const some = layers[layer === 1 ? 0 : 1], needed = layer === 1 || count - 1 - layer < (parents[track] ?? 0);
+      data.u32(start + 8 + layer * 4, (needed ? some[(track + layer - 1) % some.length].at : empty) - start);
     }
   }
   data.u16(empty, 0, KEY);
   data.u16(keys, 1, 0, LENGTH, 1); // once
-  for (let place = 0; place < places; place++) {
-    const layer = layers + place * LAYER;
-    data.u16(layer, 2, KEY);
-    for (const [key, frame, x] of [[layer + 4, 0, 0], [layer + 4 + KEY, LENGTH, 16]]) {
-      data.u16(key, 1, frame).u8(key + 4, 4).u16(key + 6, place % images).u16(key + 0xC, 1024, 1024);
-      data.u16(key + 0x14, 40 + place % 8 * 70 + x, 40 + (place >> 3) * 60).u32(key + 0x1C, 0xFFFFFFFF);
-    }
+  for (const some of layers) {
+    some.forEach(({ at, keys }, n) => {
+      data.u16(at, keys, KEY);
+      for (let i = 0; i < keys; i++) {
+        const key = at + 4 + i * KEY, done = i / Math.max(1, keys - 1), gray = 0xFF - i;
+        data.u16(key, 1, done * LENGTH).u8(key + 4, 4).u16(key + 6, (n + i) % images).u16(key + 0xC, 1024, 1024);
+        data.u16(key + 0x14, 40 + n % 8 * 70 + done * 16, 40 + (n >> 3) % 6 * 60 + i % 8).u8(key + 0x1C, gray, gray, gray, 0xFF);
+      }
+    });
   }
   return data.bytes;
 }

@@ -10,6 +10,8 @@
 //     [--press 0]      the random buttons that lead there, see compare.mjs
 //     [--jobs 4]       how many at the same time
 //     [--roundings]    also report results that differ in the last digit only
+//     [--leftovers]    compare the original with itself, with random numbers in registers and frames that
+//                      a function should not depend on
 // Each function starts with random arguments. The interpreter tells which variables it read, and the
 // next calls change some of those. Calls that reach new code are the starting point for further ones.
 // Where the original followed an empty pointer, the next call has a valid one there.
@@ -24,6 +26,7 @@ const { values: options } = parseArgs({
     tries: { type: 'string', default: '60' }, seed: { type: 'string', default: '1' }, only: { type: 'string' },
     file: { type: 'string', default: '' }, frame: { type: 'string', default: '2000' }, press: { type: 'string', default: '0' },
     jobs: { type: 'string', default: String(availableParallelism()) }, roundings: { type: 'boolean', default: false },
+    leftovers: { type: 'boolean', default: false },
   },
 });
 const LIMIT = 200000; // instructions, for loops that do not end
@@ -90,16 +93,17 @@ async function main() {
 }
 
 async function work() {
-  const { BAD_ADDRESS, BAD_TARGET, HEAPS_END, HeadlessGame, Memory, MEMORY, SKINNING, commandDifferences, constants, describe, differences, functions,
+  const { BAD_ADDRESS, BAD_TARGET, ComparedGame, HEAPS_END, SKINNING, commandDifferences, constants, describe, differences, functions,
     nearly, variables } = await import('./original.mjs');
-const { presses } = await import('./presses.mjs');
+  const { MEMORY, Memory } = await import('./headless.mjs');
+  const { presses } = await import('./presses.mjs');
   const { module, progress, job } = workerData;
   const [tries, seed, frame, press] = [options.tries, options.seed, options.frame, options.press].map(Number);
   const only = options.only?.split(',');
 
   // Both versions play the same game up to here, with the port's code.
   const start = async () => {
-    const game = new HeadlessGame(module, { seed: press, original: {} });
+    const game = new ComparedGame(module, { seed: press, original: {} });
     await game.start();
     game.original.use([]);
     const buttons = presses(press, frame);
@@ -110,7 +114,9 @@ const { presses } = await import('./presses.mjs');
   };
   const port = await start(), original = await start(), { replaced } = original.original;
   const both = original.original.both.filter((id) => !SKINNING.includes(functions[id].name));
-  const all = [...both, ...replaced];
+  const { leftovers } = options, all = leftovers ? both : [...both, ...replaced];
+  // The functions that run as the original's code.
+  const use = (ids) => (leftovers ? [port, original] : [original]).forEach((game) => game.original.use(ids));
 
   // ---- Random numbers ----
 
@@ -161,7 +167,7 @@ const { presses } = await import('./presses.mjs');
 
   const BLOCK = 0x10000;
   const games = [port, original].map((game) => ({ game, bytes: Buffer.from(game.bytes.buffer, 0, MEMORY) }));
-  original.original.use(both);
+  use(both);
   for (const each of games) {
     each.before = Buffer.from(each.bytes);
   }
@@ -249,10 +255,11 @@ const { presses } = await import('./presses.mjs');
     }
     return { params, result: TYPES[exports.original_kind(id) >>> 4 & 15] };
   };
+  const signatures = new Map(all.map((id) => [id, signature(id)])); // now, because a call may overwrite them
 
   // Calls one version. Returns what it returned, or the error.
   const call = (game, code, id, args, params) => {
-    const integers = [], numbers = [];
+    const integers = [], numbers = [], others = leftovers && game === original;
     params.forEach((type, i) => {
       if (type === 'float' || type === 'double') {
         numbers.push(args[i]);
@@ -265,8 +272,8 @@ const { presses } = await import('./presses.mjs');
     const { exports: e } = game;
     integers.slice(8).forEach((value, i) => e.original_put(i, value));
     for (let i = 0; i < 8; i++) {
-      integers[i] ??= 0;
-      numbers[i] ??= 0;
+      integers[i] ??= others ? (id + 1) * (i + 3) * 0x9E3779B1 | 0 : 0;
+      numbers[i] ??= others ? (id + 1) * (i + 3) / 7 : 0;
     }
     game.calls = [];
     try {
@@ -299,8 +306,8 @@ const { presses } = await import('./presses.mjs');
   const compare = (result, mine, theirs, blocks) => {
     const found = [];
     const note = (what, x, y) => { found.push({ what, x, y, rounding: nearly(x, y) }); };
-    if (mine.error) {
-      return [{ what: `port: ${mine.error.message}`, x: 0, y: 0 }];
+    if (mine.error || theirs.error) {
+      return [{ what: mine.error ? `port: ${mine.error.message}` : `original: ${theirs.error.message}`, x: 0, y: 0 }];
     }
     const mask = { s8: 0xFF, u8: 0xFF, s16: 0xFFFF, u16: 0xFFFF, word: 0xFFFFFFFF }[result] ?? 0;
     if ((mine.word & mask) !== (theirs.word & mask)) {
@@ -361,11 +368,14 @@ const { presses } = await import('./presses.mjs');
     apply(original, attempt.changes);
     attempt.changes.forEach(({ at }) => { written[at >>> 16] = 1; });
     const theirs = call(original, code, id, attempt.args, attempt.params);
-    if (theirs.error) {
+    if (theirs.error && !leftovers) {
       return { theirs };
     }
     apply(port, attempt.changes);
-    const mine = call(port, 0, id, attempt.args, attempt.params);
+    const mine = call(port, leftovers ? code : 0, id, attempt.args, attempt.params);
+    if (theirs.error && !mine.error) { // only because of the random numbers
+      return { theirs: { ...theirs, error: null }, mine: { error: theirs.error } };
+    }
     return { theirs, mine };
   };
   // Functions of the port itself do not note where they write. It is enough to look everywhere now
@@ -394,7 +404,7 @@ const { presses } = await import('./presses.mjs');
     const ran = [...both, ...(replaced.includes(id) ? [id] : [])].filter((n) => reached[(functions[n].code - CODE) / 4]);
     const differs = (ids) => {
       startOver(true);
-      original.original.use(ids);
+      use(ids);
       const { theirs, mine } = attemptWith(attempt, id, ids.includes(id) ? functions[id].code : 0);
       if (theirs.error) {
         return true;
@@ -407,7 +417,7 @@ const { presses } = await import('./presses.mjs');
       differs(ran.slice(0, middle)) ? high = middle : low = middle;
     }
     startOver();
-    original.original.use(both);
+    use(both);
     return ran[low] ?? id;
   };
 
@@ -415,9 +425,9 @@ const { presses } = await import('./presses.mjs');
   // What the original has read in the last call, and the function pointers that it has called.
   const loads = () => {
     const list = new Uint32Array(exports.memory.buffer, exports.original_loads(), LOADS * 3);
-    return Array.from({ length: Math.min(exports.original_load_count(), LOADS) }, (_, i) => ({ at: list[i * 3], how: list[i * 3 + 1], now: list[i * 3 + 2] }));
+    return Array.from({ length: Math.min(exports.original_load_count() >>> 0, LOADS) }, (_, i) => ({ at: list[i * 3], how: list[i * 3 + 1], now: list[i * 3 + 2] }));
   };
-  const calledFunctions = () => new Set(new Uint32Array(exports.memory.buffer, exports.original_called(), Math.min(exports.original_called_count(), CALLED)));
+  const calledFunctions = () => new Set(new Uint32Array(exports.memory.buffer, exports.original_called(), Math.min(exports.original_called_count() >>> 0, CALLED)));
   // Much of the game's state is empty at this moment, like that of menus and minigames. If the
   // original has followed a pointer to nowhere, the next call has a valid one in its place. Where
   // the function that it called was made up, the next call has one that only returns 0 or 1.
@@ -452,7 +462,7 @@ const { presses } = await import('./presses.mjs');
       continue;
     }
     seedWith(id * 1000 + seed);
-    const { params, result } = signature(id), numbers = numbersOf(f), span = [(f.code - CODE) / 4, (f.code - CODE + f.size) / 4];
+    const { params, result } = signatures.get(id), numbers = numbersOf(f), span = [(f.code - CODE) / 4, (f.code - CODE + f.size) / 4];
     const covered = () => { let n = 0; for (let i = span[0]; i < span[1]; i++) { n += reached[i]; } return n; };
     const corpus = [];
     let best = covered(), returned = false, reports = 0, next = null;
@@ -475,7 +485,8 @@ const { presses } = await import('./presses.mjs');
       next = null;
       startOver();
       totals.calls++;
-      original.original.configure(0, LIMIT, true);
+      original.original.configure({ limit: LIMIT, log: true, garbage: leftovers ? n + 1 : 0 });
+      leftovers && port.original.configure({ limit: LIMIT });
       const { theirs, mine } = attemptWith(attempt, id, f.code);
       // Remember what it read, for the next calls.
       const read = loads(), called = calledFunctions();
