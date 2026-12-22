@@ -36,14 +36,14 @@ async function connect() {
 
 const handlers = {
   opened({ name }) {
-    show('ready', 'Ready to play');
+    show('ready', 'Ready');
     get('choose').hidden = true;
     get('play').hidden = false;
     get('hint').textContent = name;
     get('play').focus();
   },
   refused({ message }) {
-    show('choose', 'Choose a disc image');
+    show('choose', 'No disc');
     notify(message);
   },
   progress({ done, total }) {
@@ -133,7 +133,7 @@ get('speed').onclick = () => {
 function open(file) {
   if (file) {
     get('notice').hidden = true;
-    show('choose', 'Reading the disc');
+    show('choose', 'Reading');
     send({ type: 'open', file });
   }
 }
@@ -264,4 +264,4 @@ document.addEventListener('visibilitychange', () => {
 addEventListener('pointerdown', () => sound?.resume());
 
 send = await connect();
-show('choose', 'Choose a disc image');
+show('choose', 'No disc');

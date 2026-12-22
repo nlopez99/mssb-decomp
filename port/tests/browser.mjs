@@ -19,6 +19,7 @@ try {
   // Not installed.
 }
 export const available = playwright !== null;
+export const devices = playwright?.devices ?? {};
 
 // Serves the repository on a free port of this computer.
 export async function serve(extra = {}) {

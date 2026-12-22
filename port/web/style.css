@@ -58,15 +58,16 @@ button:disabled { opacity: .8; cursor: wait; }
 #notice button { background: #5b2c28; padding: 7px 14px; }
 #report { max-height: 40vh; overflow: auto; font-size: 12px; white-space: pre-wrap; user-select: text; }
 
-.toolbar { min-height: 55px; gap: 8px; padding: 6px 12px 6px 20px; background: var(--bar); font-size: 14px; }
+.toolbar { min-height: 55px; white-space: nowrap; gap: 8px; padding: 6px 12px 6px 20px; background: var(--bar); font-size: 14px; }
 .toolbar button { min-width: 40px; min-height: 40px; }
 .toolbar button:hover { background: #21384a; }
 .toolbar svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-#status { font-weight: 550; }
+#status { font-weight: 550; overflow: hidden; text-overflow: ellipsis; }
 #status::before { content: ""; display: inline-block; width: 8px; height: 8px; margin: 0 10px 1px 0; border-radius: 50%; background: #6cdfa9; }
 [data-state="failed"] #status::before { background: var(--coral); }
 #speed { margin-right: auto; padding: 0 8px; font: 12px/1.3 ui-monospace, Menlo, Consolas, monospace; color: var(--quiet); }
-#speed:empty { visibility: hidden; }
+#speed:empty { display: none; }
+#speed:empty + .picture { margin-left: auto; }
 .picture { color: var(--quiet); }
 select { margin-left: 6px; min-height: 36px; padding: 0 8px; font: inherit; color: white; background: #21384a; border: 1px solid #41586a; border-radius: 7px; }
 .silence, .muted .waves { display: none; }
@@ -78,24 +79,31 @@ table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
 tr { border-bottom: 1px solid #1d3346; }
 th, td { padding: 8px 10px 8px 0; text-align: left; font-weight: normal; }
 th { color: var(--quiet); }
+td:nth-child(2) { white-space: nowrap; }
 kbd { display: inline-block; padding: 1px 5px; min-width: 24px; margin-right: 3px; background: #172e42; border: 1px solid #41586a; border-bottom-width: 3px; border-radius: 5px; font: 600 12px/1.4 ui-monospace, Menlo, monospace; text-align: center; }
 p { margin: 0 0 24px; color: var(--quiet); line-height: 1.55; }
 
 /* Buttons on the screen. They lie on top of the picture where there is no room beside it. */
-#touch { position: absolute; inset: 0 0 55px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; z-index: 1; --size: clamp(46px, 13vmin, 76px); }
+#player {
+  --size: clamp(46px, 13vmin, 76px);
+  --left: max(3vw, env(safe-area-inset-left, 0px));
+  --right: max(3vw, env(safe-area-inset-right, 0px));
+  --bar-height: 55px;
+}
+#touch { position: absolute; inset: 0 0 var(--bar-height); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; z-index: 1; }
 #touch button, .stick { position: absolute; background: #0b1a27a0; border: 2px solid #ffffff70; color: white; font-weight: 700; }
 #touch button { width: var(--size); height: var(--size); border-radius: 50%; }
 #touch .pressed { background: #ffffff90; color: #081827; }
-.stick { left: 3vw; bottom: 5vh; width: calc(var(--size) * 2.3); height: calc(var(--size) * 2.3); border-radius: 50%; }
+.stick { left: var(--left); bottom: 5vh; width: calc(var(--size) * 2.3); height: calc(var(--size) * 2.3); border-radius: 50%; }
 .stick i { position: absolute; inset: 27%; border-radius: 50%; background: #ffffff80; }
-#touch [data-button="A"] { right: 3vw; bottom: 9vh; width: calc(var(--size) * 1.35); height: calc(var(--size) * 1.35); background: #1d8a5ba0; }
-#touch [data-button="B"] { right: calc(3vw + var(--size) * 1.45); bottom: 3vh; background: #b3372ba0; }
-#touch [data-button="X"] { right: 2vw; bottom: calc(9vh + var(--size) * 1.5); }
-#touch [data-button="Y"] { right: calc(3vw + var(--size) * 1.25); bottom: calc(9vh + var(--size) * 1.25); }
+#touch [data-button="A"] { right: var(--right); bottom: 9vh; width: calc(var(--size) * 1.35); height: calc(var(--size) * 1.35); background: #1d8a5ba0; }
+#touch [data-button="B"] { right: calc(var(--right) + var(--size) * 1.45); bottom: 3vh; background: #b3372ba0; }
+#touch [data-button="X"] { right: calc(var(--right) - 1vw); bottom: calc(9vh + var(--size) * 1.5); }
+#touch [data-button="Y"] { right: calc(var(--right) + var(--size) * 1.25); bottom: calc(9vh + var(--size) * 1.25); }
 #touch [data-button="L"], #touch [data-button="R"], #touch [data-button="Z"], #touch [data-button="Start"] { width: calc(var(--size) * 1.3); height: calc(var(--size) * .75); border-radius: 12px; top: 3vh; }
-#touch [data-button="L"] { left: 3vw; }
-#touch [data-button="Z"] { right: calc(4vw + var(--size) * 1.35); }
-#touch [data-button="R"] { right: 3vw; }
+#touch [data-button="L"] { left: var(--left); }
+#touch [data-button="Z"] { right: calc(var(--right) + 1vw + var(--size) * 1.35); }
+#touch [data-button="R"] { right: var(--right); }
 #touch [data-button="Start"] { left: 50%; transform: translateX(-50%); top: auto; bottom: 2vh; }
 
 /* The game fills the screen. Phones without a fullscreen mode get the same by other means. */
@@ -106,7 +114,7 @@ p { margin: 0 0 24px; color: var(--quiet); line-height: 1.55; }
 #player:fullscreen .toolbar, .filled .toolbar { width: 100%; }
 
 @media (max-width: 960px) {
-  main { grid-template-columns: 1fr; padding: 20px 0 30px; }
+  main { grid-template-columns: minmax(0, 1fr); padding: 20px 0 30px; }
   header { padding: 15px 0; }
 }
 @media (max-width: 560px) {
@@ -116,7 +124,33 @@ p { margin: 0 0 24px; color: var(--quiet); line-height: 1.55; }
   select { font-size: 14px; }
   #hint { font-size: 13px; }
 }
+/* Low screens show the whole player at once. */
+@media (max-height: 560px) {
+  header { display: none; }
+  main { padding: 10px 0; }
+  #player { width: min(100%, calc((100vh - 75px) * 4 / 3)); justify-self: center; }
+}
+@media (hover: none) and (pointer: coarse) {
+  .keyboard { display: none; }
+}
+@media (hover: hover), (pointer: fine) {
+  .touch-only { display: none; }
+}
 /* Upright phones: the picture on top, the buttons below it. */
 @media (orientation: portrait) and (pointer: coarse) {
-  #player:fullscreen .view, .filled .view { align-self: start; }
+  #player { --bar-height: calc(55px + env(safe-area-inset-bottom, 0px)); }
+  #player:fullscreen .view, .filled .view { align-self: start; margin-top: env(safe-area-inset-top, 0px); }
+  #player:fullscreen .toolbar, .filled .toolbar { padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (max-aspect-ratio: 3/4) and (pointer: coarse) {
+  #touch [data-button="L"], #touch [data-button="R"], #touch [data-button="Z"] { top: calc(75vw + 3vh + env(safe-area-inset-top, 0px)); }
+}
+/* Wide phones: the toolbar moves beside the picture, which gets the whole height. */
+@media (min-aspect-ratio: 8/5) and (pointer: coarse) {
+  #player { --bar-height: 0px; }
+  #player:fullscreen, .filled #player { width: 100%; }
+  #player:fullscreen .view, .filled .view { width: calc(100vh * 4 / 3); width: calc(100dvh * 4 / 3); }
+  #player:fullscreen .toolbar, .filled .toolbar { position: absolute; left: var(--left); top: calc(3vh + var(--size) * .75 + 6px); width: auto; min-height: 0; padding: 0; background: none; gap: 0; z-index: 2; }
+  #player:fullscreen #status, .filled #status, #player:fullscreen .picture, .filled .picture { display: none; }
+  #player:fullscreen #speed, .filled #speed { margin: 0; padding: 0 4px 0 0; }
 }

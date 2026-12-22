@@ -4,6 +4,8 @@
 export const TO_MEMORY = 0, TO_AUXILIARY = 1, UNPACK = 2;
 
 const HEADER_SIZE = 0x440, GAMECUBE = 0xC2339F3D;
+// The first bytes of compressed images.
+const COMPRESSED = { 0x52565A01: 'RVZ', 0x57494101: 'WIA', 0x01C00BB1: 'GCZ', 0x4349534F: 'CISO', 0x504B0304: 'ZIP', 0x377ABCAF: '7z' };
 
 // A problem with the disc image that the person can do something about.
 export class DiscError extends Error {}
@@ -65,6 +67,10 @@ export class Disc {
   // What the console's loader leaves in memory: the disc's label and the table of its files.
   open() {
     const header = this.read(0, HEADER_SIZE), view = new DataView(header.buffer, header.byteOffset);
+    const kind = COMPRESSED[view.getUint32(0)];
+    if (kind) {
+      throw new DiscError(`This image is compressed (${kind}). The port needs a plain .iso or .gcm file. Dolphin can make one: right-click the game there and choose "Convert File".`);
+    }
     if (view.getUint32(0x1C) !== GAMECUBE) {
       throw new DiscError('This is not a GameCube disc image.');
     }

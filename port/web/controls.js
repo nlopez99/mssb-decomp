@@ -157,7 +157,7 @@ export function connectTouch(area, controls) {
     x /= size;
     y /= size;
     controls.touchStick = [x, -y];
-    knob.style.translate = `${x * 60}% ${y * 60}%`;
+    knob.style.transform = `translate(${x * 60}%, ${y * 60}%)`;
     controls.update();
   };
   const press = (id, button) => {
@@ -196,7 +196,7 @@ export function connectTouch(area, controls) {
   const lift = (event) => {
     if (pointers.get(event.pointerId) === stick) {
       controls.touchStick = [0, 0];
-      knob.style.translate = '';
+      knob.style.transform = '';
       controls.update();
     } else if (pointers.has(event.pointerId)) {
       press(event.pointerId, null);
