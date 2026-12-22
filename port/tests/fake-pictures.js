@@ -71,28 +71,31 @@ export function textureFile(images) {
 // Animated sprites, see fn_8000C194 and fn_8000BA3C. Each of the `tracks` animations moves one
 // picture a little, for two seconds, and ends. (The title waits for frame 100 of an animation, and
 // a match for the end of the announcements.) `parents` are the animations that only say where
-// others are: { number: layers }.
-export function sprites(tracks, images, parents = {}) {
-  const LENGTH = 120, KEY = 0x50, LAYER = 4 + 2 * KEY, WIDTH = 640, HEIGHT = 480;
-  const list = 0x10, layersOf = (track) => parents[track] ?? 1;
+// others are: { number: layers }, counted from the last layer. The game also changes the pictures of
+// some layers, counted from the first, so there are at least `least`. Only those are empty that are
+// neither the first, which places texts, nor asked for by number.
+export function sprites(tracks, images, parents = {}, least = 10) {
+  const LENGTH = 120, KEY = 0x50, LAYER = 4 + 2 * KEY, WIDTH = 640, HEIGHT = 480, list = 0x10;
+  const places = Math.max(images, 48), layersOf = (track) => Math.max(parents[track] ?? 1, least);
   let end = list + 8 + tracks * 4;
   const starts = Array.from({ length: tracks }, (_, track) => {
     const start = end;
     end += 8 + 4 * (1 + layersOf(track));
     return start;
   });
-  const keys = end, places = Math.max(images, 48), layers = keys + 16;
-  const data = new Data(layers + places * LAYER);
+  const keys = end, layers = keys + 16, empty = layers + places * LAYER, data = new Data(empty + 4);
   data.u16(0, WIDTH, HEIGHT).u8(5, KEY / 4).u16(6, 1).u32(8, list);
   data.u32(list, tracks);
-  starts.forEach((start, track) => {
-    const count = 1 + layersOf(track);
+  for (let track = 0; track < tracks; track++) {
+    const count = 1 + layersOf(track), start = starts[track];
     data.u32(list + 8 + track * 4, start - list);
     data.u32(start, (count | (parents[track] ? 0x80000000 : 0)) >>> 0, 0, keys - start);
     for (let layer = 1; layer < count; layer++) {
-      data.u32(start + 8 + layer * 4, layers + (track + layer - 1) % places * LAYER - start);
+      const fromLast = count - 1 - layer, needed = layer === 1 || fromLast < (parents[track] ?? 0);
+      data.u32(start + 8 + layer * 4, (needed ? layers + (track + layer - 1) % places * LAYER : empty) - start);
     }
-  });
+  }
+  data.u16(empty, 0, KEY);
   data.u16(keys, 1, 0, LENGTH, 1); // once
   for (let place = 0; place < places; place++) {
     const layer = layers + place * LAYER;

@@ -137,10 +137,10 @@ const PLAYER_BONES = PLAYER.map(({ id }) => id);
 
 // There is a detailed model of every player and a simple one, which has no small parts.
 const SMALL = [1, 2, 8, 9, 10, 11, 12, 13, 14, 15, 20, 21, 26, 27, 31, 35, 36, 37, 38];
-function player(number, simple) {
+function player(number, simple, moves = null) {
   const all = simple ? PLAYER.map((bone) => (SMALL.includes(bone.id) ? { ...bone, size: undefined } : bone)) : PLAYER;
   const { bones, shape, skinning } = creature(all, number % 4);
-  return bundle(textureFile(simple ? tiles(4, 16, 16) : tiles(8, 32, 32)), bones, shape, skinning, null);
+  return bundle(textureFile(simple ? tiles(4, 16, 16) : tiles(8, 32, 32)), bones, shape, skinning, moves);
 }
 
 // ---- What all matches share ----
@@ -163,6 +163,22 @@ function moreEffects() {
     states.forEach((i) => { files[i] = textureStates(); });
   }
   return bundle(...files);
+}
+
+// ---- Menus with models ----
+
+const models = (count, size) => Array.from({ length: count }, () => [...boxModel(size, 0, 2), textureFile(tiles(4, 16, 16))]).flat();
+// See fn_2_8C910 and fn_2_8B2C0.
+const toyField = () => bundle(...models(19, 1), ...Array.from({ length: 16 }, () => moves(2)));
+const fieldThings = () => bundle(...models(4, 0.5));
+
+// See fn_3_11D3AC: 27 models, one of them with a skin, and what they share.
+function signs() {
+  const all = Array.from({ length: 27 }, () => [...boxModel(0.3, 0, 2), textureFile(tiles(4, 16, 16))]);
+  const { bones, shape, skinning } = snake();
+  all[17] = [bones, shape, textureFile(tiles(4, 16, 16))];
+  const pictures = Array.from({ length: 3 }, () => textureFile(tiles(16, 16, 16)));
+  return bundle(...all.flat(), textureAnimation(), textureStates(), skinning, moves(6), moves(6), moves(6), ...pictures);
 }
 
 // The ways of the camera, see fn_3_104B3C. Each has two channels: a camera, and what it looks at.
@@ -252,6 +268,10 @@ export function matchFiles(lists) {
   add(lists.effects, effects);
   add(lists.moreEffects, moreEffects);
   add(lists.cameras, cameras);
+  add(lists.toyField, toyField);
+  add(lists.fieldThings, fieldThings);
+  add(lists.oneThing, () => bundle(...boxModel(0.3), textureFile(tiles(4, 16, 16))));
+  add(lists.signs, signs);
   add(lists.pack, (size) => storage(size, lists.packed, animationsOf));
   // A player has 19 files: a detailed and a simple model, then animations.
   add(lists.players, (size, i) => {
@@ -259,5 +279,7 @@ export function matchFiles(lists) {
     return once(`${kind < 2 ? `${number} ${kind}` : size}`, () => (kind < 2 ? player(number, kind === 1)
       : kind === 14 ? animations(8, PLAYER_BONES, { different: 1, keys: 2 }) : animationsOf(size)))();
   });
+  // The menus show players of their own, each with a few animations.
+  add(lists.menuPlayers, (size, i) => once(`menu ${i % 4}`, () => player(i % 4, false, animations(64, PLAYER_BONES, { different: 1 })))());
   return files;
 }

@@ -134,8 +134,8 @@ void port_audio_frame(void) {
     while (dmaUnits >= samples * UNITS) {
         dmaUnits -= samples * UNITS;
         port_audio_output(dmaRunning ? OSPhysicalToCached(dmaAddress) : NULL, samples);
-        if (dmaRunning && dmaCallback) {
-            dmaCallback();
+        if (dmaRunning) {
+            port_interrupt(dmaCallback, 0);
         }
         samples = dmaRunning ? dmaLength / 4 : 160;
     }
@@ -143,8 +143,8 @@ void port_audio_frame(void) {
         streamUnits += STREAM_RATE * 100;
         streamSamples += streamUnits / UNITS;
         streamUnits %= UNITS;
-        if (streamCallback && streamSamples >= streamTrigger) {
-            streamCallback(streamSamples);
+        if (streamSamples >= streamTrigger) {
+            port_interrupt(streamCallback, streamSamples);
         }
     }
 }

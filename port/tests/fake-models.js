@@ -123,8 +123,8 @@ export function geometry(objects) {
     primitives.data.u8(0, 0x90).u16(1, corners);
     shape.triangles.forEach((corner, i) => primitives.data[wide ? 'u16' : 'u8'](3 + i * each, corner, corner, corner));
     const type = wide ? INDEX16 : INDEX8, states = file.add(3 * 16);
-    states.data.u8(0, 3).u32(4, 1); // the texture times the light
-    states.data.u8(16, 1).u32(20, texture | 0x110000); // repeats in both directions
+    states.data.u8(0, 1).u32(4, texture | 0x110000); // repeats. The game expects this one first.
+    states.data.u8(16, 3).u32(20, 1); // the texture times the light
     states.data.u8(32, 2).u32(36, type << 2 | type << 4 | type << 10, at(primitives), primitives.data.bytes.length);
     display.data.u32(0, at(primitives), at(states)).u16(8, 3);
 

@@ -54,9 +54,7 @@ VIRetraceCallback VISetPostRetraceCallback(VIRetraceCallback callback) {
 
 void port_video_frame(void) {
     retraceCount++;
-    if (postRetrace) {
-        postRetrace(retraceCount);
-    }
+    port_interrupt(postRetrace, retraceCount);
 }
 
 // ---- src/static/graphic.c ----

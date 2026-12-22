@@ -1,10 +1,11 @@
 // A made-up disc for tests. It has the files that the game looks for, at the places where it
-// looks, but nothing from the real game: pictures are plain tiles, sounds are silent and most
+// looks, but nothing from the real game: pictures are plain tiles, sounds are beeps and most
 // other files are empty. It is enough for the program to start, load and draw.
 
 import { Data, align, bundle, join, pack } from './fake-data.js';
 import { matchFiles } from './fake-match.js';
 import { I4, glyphs, sprites, textureFile, tiles } from './fake-pictures.js';
+import { sounds } from './fake-sounds.js';
 
 const ALIGNMENT = 0x800;
 
@@ -12,52 +13,36 @@ const text = (string) => Uint8Array.from(string, (c) => c.charCodeAt(0));
 
 // ---- Other files ----
 
-// The game's font: tables that turn letters into places on the sheet, see FontHeader.
-function font() {
-  const letters = 0x900, start = 0x40;
-  const data = new Data(start + letters * 2 + 0x40);
-  data.u16(0, 8);
-  data.u32(4, ...[0, 0, 0, 0, 0, 0, 0, letters * 2].map((offset) => start + offset));
-  for (let i = 0; i < letters; i++) {
-    data.u16(start + i * 2, i);
+// The texts of a menu, see RelocTable: where each one is, and then its letters. 0x4000 ends a text.
+function texts(size) {
+  const LETTERS = 4, all = 8 * (LETTERS + 1) * 2, count = Math.min(2000, (size - 4 - all) >> 2);
+  const data = new Data(4 + count * 4 + all).u16(0, count);
+  for (let i = 0; i < count; i++) {
+    data.u32(4 + i * 4, 4 + count * 4 + i % 8 * (LETTERS + 1) * 2);
   }
-  data.u16(start + letters * 2, 0x4001);
-  return data.bytes;
+  return data.u16(4 + count * 4, ...Array.from({ length: 8 }, (_, i) => [40 + i, 50 + i, 60 + i, 70 + i, 0x4000]).flat()).bytes;
+}
+
+// The game's font, see FontHeader. The first texts are tables that turn letters into places on the sheet.
+function font(size) {
+  const letters = 0x900, tables = letters * 2 + 2, data = new Data(size).set(0, texts(size - tables));
+  data.u32(4, ...[0, 0, 0, 0, 0, 0, 0, letters * 2].map((offset) => size - tables + offset));
+  return data.u16(size - tables, ...Array.from({ length: letters }, (_, i) => i), 0x4001).bytes;
 }
 
 // What a screen of the game typically loads: pictures, animations, and more pictures. The size is
 // given, so this takes the largest version that fits.
 function screen(size, parents = {}) {
-  const least = Math.max(8, ...Object.keys(parents).map((track) => Number(track) + 1));
-  for (const [images, tracks, more] of [[32, 700, 16], [16, 700, 16], [8, 700, 8], [8, 350, 8], [8, 100, 0], [4, 30, 0], [1, 1, 0]]) {
+  const tracksNeeded = Math.max(8, ...Object.keys(parents).map((track) => Number(track) + 1));
+  const versions = [[32, 700, 10, 16], [16, 700, 10, 16], [8, 700, 10, 8], [8, 700, 4, 8], [8, 350, 4, 8], [8, 100, 4, 0], [4, 30, 4, 0], [1, 1, 1, 0]];
+  for (const [images, tracks, layers, more] of versions) {
     const others = more ? Array.from({ length: 14 }, () => textureFile(tiles(8, more, more))) : [];
-    const file = bundle(textureFile(tiles(images)), sprites(Math.max(tracks, least), images, parents), ...others);
+    const file = bundle(textureFile(tiles(images)), sprites(Math.max(tracks, tracksNeeded), images, parents, layers), ...others);
     if (file.length <= size) {
       return file;
     }
   }
   return new Uint8Array(0);
-}
-
-// A file of sounds with groups of every number, but without any sounds in them. See sndPushGroup.
-function sounds() {
-  const GROUPS = 256, SIZE = 0x28, last = GROUPS * SIZE, end = last + SIZE;
-  const project = new Data(end + 0x18);
-  for (let group = 0; group < GROUPS; group++) {
-    project.u32(group * SIZE, (group + 1) * SIZE).u16(group * SIZE + 4, group, 1);
-    project.u32(group * SIZE + 8, end, end, end, end, end, end + 4);
-  }
-  project.u32(last, 0xFFFFFFFF).u16(end, 0xFFFF);
-  const pool = new Data(0x40).u32(0, 0x10, 0x10, 0x10, 0x10).u32(0x10, 0xFFFFFFFF);
-  const list = new Data(0x40).u32(0, 0xFFFFFFFF, 0xFFFFFFFF);
-  const parts = [project, list, pool, new Data(0x40)].map((part) => part.bytes);
-  const header = new Data(0x20);
-  let at = header.bytes.length;
-  parts.forEach((part, i) => {
-    header.u32(i * 8, at);
-    at += part.length;
-  });
-  return join(header.bytes, ...parts);
 }
 
 // ---- The movie ----
@@ -169,13 +154,15 @@ const program = (id) => new Data(0x4C).u32(0, id).u32(0x20, 0x20).bytes;
 function contents() {
   const sheet = { width: 1012, height: 198, format: I4, bytes: glyphs(1012, 198, 22, 22) };
   const small = { width: 828, height: 108, format: I4, bytes: glyphs(828, 108, 18, 18) };
+  const film = movie(0x100000);
   return {
     programs: { 0x800: program(2), 0x5B800: program(3), 0x150000: program(1) },
     data: {
+      0x07742000: sounds(0x1E), // the group that stays loaded
       0x08E77000: bundle(...[sheet, small, small, small].map((image) => textureFile([image]))),
       0x08E97000: textureFile(tiles(9, 16, 8)),
-      0x08E8B800: font(),
-      [MOVIE.offset]: movie(0x100000),
+      0x08E8B800: font,
+      [MOVIE.offset]: film, 0x05245800: film, 0x0557A000: film,
     },
   };
 }
@@ -219,11 +206,11 @@ function fileTable(files) {
 // `tables` are the entries [constants, flag and size, offset, packed size] of the game's own
 // lists of files, `music` the names and sizes of the files next to the archives, `sprites` says
 // which animations place others, and `match` where the files of a match are. See tables.mjs.
-export function makeDisc({ tables, music = [], sprites = {}, match = {} }) {
+export function makeDisc({ tables, music = [], sprites = {}, texts: menus = [], match = {} }) {
   const parts = []; // { offset, bytes() }
   const PROGRAMS = 0x100000, DATA = 0x300000, DATA_SIZE = 0x1AE00000;
   const { programs, data } = contents(), silence = sounds();
-  Object.assign(data, matchFiles(match));
+  Object.assign(data, matchFiles(match), Object.fromEntries(menus.map(([, , offset]) => [offset, texts])));
   const add = (base, own) => {
     for (const [constants, size, offset, packedSize] of tables) {
       const packed = size >>> 30 !== 0, length = size & 0xFFFFFFF;

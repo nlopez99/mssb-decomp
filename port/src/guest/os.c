@@ -31,10 +31,12 @@ void port_post(void* event, u32 a, u32 b) {
     lastEvent++;
 }
 
+static void handle(Event handler, u32 a, u32 b);
+
 void port_deliver(void) {
     while (firstEvent != lastEvent) {
         u32 i = firstEvent++ % EVENT_COUNT;
-        events[i].event(events[i].a, events[i].b);
+        handle(events[i].event, events[i].a, events[i].b);
     }
 }
 
@@ -54,12 +56,20 @@ static struct {
 } pending[32];
 static u32 pendingCount;
 
+// Handlers run with interrupts off. Returning from one brings back the state from before, which
+// the sound library needs: its handler switches them on and off again.
+static void handle(Event handler, u32 a, u32 b) {
+    BOOL enabled = OSDisableInterrupts();
+    handler(a, b);
+    OSRestoreInterrupts(enabled);
+}
+
 void port_interrupt(void* handler, u32 argument) {
     if (!handler) {
         return;
     }
     if (!interruptsDisabled) {
-        ((Event)handler)(argument, 0);
+        handle((Event)handler, argument, 0);
     } else if (pendingCount < ARRAY_COUNT(pending)) {
         pending[pendingCount].handler = (Event)handler;
         pending[pendingCount++].argument = argument;
@@ -82,7 +92,7 @@ BOOL OSEnableInterrupts(void) {
         u32 argument = pending[0].argument;
         pendingCount--;
         memmove(&pending[0], &pending[1], pendingCount * sizeof(pending[0]));
-        handler(argument, 0);
+        handle(handler, argument, 0);
     }
     return enabled;
 }

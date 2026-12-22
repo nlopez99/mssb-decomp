@@ -42,14 +42,16 @@ function readData() {
   return { memory, symbols };
 }
 
-// Where the files of a match are, see fake-match.js: { kind: [entries of the game's list] }.
+// Where the files of matches and menus with models are, see fake-match.js: { kind: [entries of the game's list] }.
 function readMatch({ memory, symbols }) {
   const list = (name, count) => Array.from({ length: count }, (_, i) =>
     [0, 4, 8, 12].map((at) => memory.readUInt32BE(symbols.get(name) + i * 16 + at)));
   return {
     stadiums: list('lbl_800EFBE8', 21), extras: list('lbl_3_data_10ACC', 7), players: list('lbl_800F1D78', 54 * 19),
     things: list('lbl_800EE910', 2), effects: list('lbl_3_data_11380', 1), moreEffects: list('lbl_3_data_115EC', 1),
-    cameras: list('lbl_3_data_20FDC', 1), pack: list('lbl_800F1D68', 1), packed: list('lbl_800EFD38', 515),
+    menuPlayers: [...list('lbl_2_data_241C', 54), ...list('lbl_2_data_2F990', 13), ...list('lbl_2_data_2FA60', 54)],
+    toyField: list('lbl_2_data_2FE48', 1), fieldThings: list('lbl_2_data_2FE58', 1), oneThing: list('lbl_800EE930', 1),
+    signs: list('lbl_3_data_225F0', 3).slice(1, 2), cameras: list('lbl_3_data_20FDC', 1), pack: list('lbl_800F1D68', 1), packed: list('lbl_800EFD38', 515),
   };
 }
 
@@ -73,6 +75,12 @@ function readSprites(sources, { memory, symbols }) {
       }
     }
   }
+  // The message box takes its animation and its layers from other tables, see fn_8004D0F0.
+  const boxes = numbers[memory[symbols.get('lbl_800FE96C') + 32 + 0x14]];
+  for (let kind = 0; kind < 11; kind++) {
+    const [one, other] = memory.subarray(symbols.get('lbl_800FEAF0') + kind * 2);
+    boxes[memory.readUInt16BE(symbols.get('lbl_800FEAAC') + kind * 6)] = Math.max(one, other) + 1;
+  }
   // fn_80035838(&table[index], number). If the index is not a constant, take all that may follow.
   const later = [];
   for (const [, name, index, number] of calls(/fn_80035838\(&?(lbl_\w+)(?:\[(.*)\])?, (\w+)\)/g)) {
@@ -95,6 +103,15 @@ function readSprites(sources, { memory, symbols }) {
   return files;
 }
 
+// The entries of the files with the texts of the menus.
+function readTexts(sources, { memory, symbols }) {
+  const pattern = /fonts\[[1-9]\] = ARAMTransfer\((?:\(\w+\*\))?&?(lbl_\w+)(?:\[(\d+)\])?,/g;
+  return sources.flatMap((source) => [...source.matchAll(pattern)]).map(([, name, index]) => {
+    const entry = symbols.get(name) + (index ?? 0) * 16;
+    return [0, 4, 8, 12].map((at) => memory.readUInt32BE(entry + at));
+  });
+}
+
 export function readTables() {
   const tables = new Map(), music = [], sources = [], data = readData(), match = readMatch(data);
   const add = (entry) => tables.set(entry.join(), entry);
@@ -112,6 +129,7 @@ export function readTables() {
       music.push([path, Number(length)]);
     }
   }
-  Object.values(match).flat().forEach(add);
-  return { tables: [...tables.values()], music, sprites: readSprites(sources, data), match };
+  const texts = readTexts(sources, data);
+  [...Object.values(match).flat(), ...texts].forEach(add);
+  return { tables: [...tables.values()], music, sprites: readSprites(sources, data), texts, match };
 }

@@ -6,13 +6,15 @@
   // Runs the whole game as fast as possible, but without any of its content. Every run gives the
   // same result, because reading the disc always takes one frame and the clock always starts at
   // the same time. The game gets its random numbers from the clock, so ?clock=1 shows another
-  // stadium. ?scale=2 draws in a higher resolution, ?reads lists what the game reads. Used by
+  // stadium. ?scale=2 draws in a higher resolution, ?draw=4 draws only every fourth frame like the
+  // page does on slow devices, and ?reads lists what the game reads. Used by
   // port/tests/game.test.mjs.
   import { formatCard } from '/port/web/card.js';
   import { Game } from '/port/web/game.js';
   import { makeDisc, toFile } from '/port/tests/fake-disc.js';
 
   const parameters = new URL(location).searchParams;
+  const every = Number(parameters.get('draw') ?? 1);
   const compile = (name) => WebAssembly.compileStreaming(fetch(`/build/port/${name}.wasm`));
   const canvas = document.getElementById('screen');
   const log = [], sound = { samples: 0, loudest: 0 }, card = formatCard();
@@ -59,7 +61,7 @@
         new DataView(pads.buffer).setUint16(0, press[game.frames] ?? 0, true);
         game.setPads(pads);
         const started = performance.now();
-        game.frame();
+        game.frame(game.frames % every === 0 || game.frames === end - 1);
         times.push(performance.now() - started);
         if (game.restartCode !== undefined) {
           log.push(`${game.frames}: restarts with code ${game.restartCode}`);
