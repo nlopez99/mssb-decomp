@@ -152,7 +152,14 @@ static inline f32 dolsqrtf(f32 x)
 }
 #else
 // The refinement above converges to the correctly rounded root, which this instruction gives.
-static inline f32 dolsqrtf(f32 x) { return x > 0.0f ? __builtin_sqrtf(x) : x; }
+// Adding x - x makes the root of infinity NaN, like the refinement does.
+static inline f32 dolsqrtf(f32 x)
+{
+	if (x > 0.0f) {
+		return __builtin_sqrtf(x) + (x - x);
+	}
+	return x;
+}
 #endif
 
 #ifndef SQRT2_LINKAGE
@@ -179,7 +186,9 @@ SQRT2_LINKAGE inline float dolsqrtf2(float x) {
         return x;
 }
 #else
-static inline float dolsqrtf2(float x) { return __builtin_sqrtf(x); }
+static inline float dolsqrtf2(float x) {
+    return __builtin_sqrtf(x) + (x - x);
+}
 #endif
 
 static inline f32 scaleValue(f32 scale, f32 value) { return scale * value; }

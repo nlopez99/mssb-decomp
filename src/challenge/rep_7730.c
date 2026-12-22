@@ -3148,7 +3148,11 @@ void fn_1_1D944(void) {
 
 // .text:0x0001D694 size:0x2B0
 void fn_1_1D694(DrawEntry7730* entry) {
+#ifdef __MWERKS__
     Mtx proj; // a 3x4 matrix in the original (its frame), though C_MTXOrtho writes 4x4
+#else
+    Mtx44 proj; // The console's excess landed in m, before m was set.
+#endif
     Mtx m;
 
     if (entry->_18 != 0) {

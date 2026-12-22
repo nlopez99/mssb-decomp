@@ -107,6 +107,23 @@ void test_rotations(void) {
     CHECK_NEAR(out.z, 0.0, 1e-6); // the far plane
 }
 
+// The console refines an estimate to get a root, which gives NaN where an exact root is infinite.
+// The game's comparisons take another way with NaN than with infinity.
+void test_extreme_lengths(void) {
+    Vec zero = { 0.0f, 0.0f, 0.0f }, endless = { __builtin_inff(), 0.0f, 0.0f }, out;
+    Mtx away, m;
+
+    CHECK(PSVECMag(&zero) == 0.0f);
+    CHECK(__builtin_isnan(PSVECMag(&endless)));
+    CHECK(__builtin_isnan(PSVECDistance(&zero, &endless)));
+    CHECK(__builtin_isnan(dolsqrtf(endless.x)) && __builtin_isnan(dolsqrtf2(endless.x)));
+    PSVECNormalize(&zero, &out);
+    CHECK(__builtin_isnan(out.x));
+    PSMTXTrans(away, endless.x, 0.0f, 0.0f);
+    PSMTXConcat(away, away, m); // An infinite distance leaves the rotation alone.
+    CHECK(m[0][0] == 1.0f && m[0][1] == 0.0f);
+}
+
 // ---- Skinning ----
 
 void port_skin_one_floats(Mtx m, void* src, void* dst, u32 count, f32 scale);

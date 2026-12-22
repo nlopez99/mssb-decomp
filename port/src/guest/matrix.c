@@ -1,12 +1,15 @@
 // The SDK's vector, matrix and quaternion math. The originals in src/Dolphin/mtx are written
 // in PowerPC paired-single assembly. These versions read every input before they write a
-// result, because the game often passes the same object for both.
+// result, because the game often passes the same object for both. They add up in the
+// originals' order, so that only the console's fused multiply-add and its estimated roots
+// and reciprocals can lead to another last digit.
 #include "Dolphin/mtx.h"
 #include "Dolphin/mtxext.h"
 #include "math.h"
 
 // Four floats that need no alignment. A matrix row fits one.
 typedef f32 Row __attribute__((vector_size(16), aligned(4)));
+typedef s32 Bits __attribute__((vector_size(16), aligned(4)));
 
 static inline Row load_row(const f32* row) { return *(const Row*)row; }
 static inline void store_row(f32* row, Row value) { *(Row*)row = value; }
@@ -26,19 +29,27 @@ void PSVECScale(const Vec* a, f32 scale, Vec* out) {
     *out = scaled;
 }
 
-f32 PSVECDotProduct(const Vec* a, const Vec* b) { return a->x * b->x + (a->y * b->y + a->z * b->z); }
+f32 PSVECDotProduct(const Vec* a, const Vec* b) { return a->x * b->x + a->y * b->y + a->z * b->z; }
 
 void PSVECCrossProduct(const Vec* a, const Vec* b, Vec* out) {
     Vec cross = {a->y * b->z - a->z * b->y, a->z * b->x - a->x * b->z, a->x * b->y - a->y * b->x};
     *out = cross;
 }
 
-// A zero vector becomes NaN here and on the console.
-void PSVECNormalize(const Vec* a, Vec* out) {
-    PSVECScale(a, 1.0f / __builtin_elementwise_sqrt(PSVECDotProduct(a, a)), out);
+// 1 / sqrt(square). The console refined an estimate with this formula. The root here is already
+// exact, but zero, infinity and the smallest numbers give NaN or -infinity only this way.
+static f32 inverse_root(f32 square) {
+    f32 inverse = 1.0f / __builtin_elementwise_sqrt(square);
+    return (3.0f - inverse * inverse * square) * (inverse * 0.5f);
 }
 
-f32 PSVECMag(const Vec* a) { return __builtin_elementwise_sqrt(PSVECDotProduct(a, a)); }
+static f32 root(f32 square) { return square == 0.0f ? square : square * inverse_root(square); }
+
+static f32 square_length(const Vec* a) { return a->z * a->z + a->x * a->x + a->y * a->y; }
+
+void PSVECNormalize(const Vec* a, Vec* out) { PSVECScale(a, inverse_root(square_length(a)), out); }
+
+f32 PSVECMag(const Vec* a) { return root(square_length(a)); }
 
 f32 PSVECSquareDistance(const Vec* a, const Vec* b) {
     Vec difference;
@@ -46,7 +57,7 @@ f32 PSVECSquareDistance(const Vec* a, const Vec* b) {
     return PSVECDotProduct(&difference, &difference);
 }
 
-f32 PSVECDistance(const Vec* a, const Vec* b) { return __builtin_elementwise_sqrt(PSVECSquareDistance(a, b)); }
+f32 PSVECDistance(const Vec* a, const Vec* b) { return root(PSVECSquareDistance(a, b)); }
 
 static void set_rows(Mtx m, f32 m00, f32 m01, f32 m02, f32 m03, f32 m10, f32 m11, f32 m12, f32 m13, f32 m20, f32 m21,
                      f32 m22, f32 m23) {
@@ -65,12 +76,14 @@ void PSMTXCopy(const Mtx from, Mtx to) {
 }
 
 void PSMTXConcat(const Mtx a, const Mtx b, Mtx out) {
+    // An infinite translation doesn't reach the first two columns.
     const Row translation = {0.0f, 0.0f, 0.0f, 1.0f};
+    const Bits reached = {0, 0, -1, -1};
     Row row0 = load_row(b[0]), row1 = load_row(b[1]), row2 = load_row(b[2]);
     Row result[3];
     int i;
     for (i = 0; i < 3; i++) {
-        result[i] = a[i][0] * row0 + a[i][1] * row1 + a[i][2] * row2 + a[i][3] * translation;
+        result[i] = a[i][0] * row0 + a[i][1] * row1 + a[i][2] * row2 + (Row)((Bits)(a[i][3] * translation) & reached);
     }
     store_row(out[0], result[0]);
     store_row(out[1], result[1]);
@@ -85,18 +98,21 @@ u32 PSMTXInverse(const Mtx a, Mtx out) {
     f32 m00 = a[0][0], m01 = a[0][1], m02 = a[0][2], m03 = a[0][3];
     f32 m10 = a[1][0], m11 = a[1][1], m12 = a[1][2], m13 = a[1][3];
     f32 m20 = a[2][0], m21 = a[2][1], m22 = a[2][2], m23 = a[2][3];
-    f32 c00 = m11 * m22 - m12 * m21, c10 = m12 * m20 - m10 * m22, c20 = m10 * m21 - m11 * m20;
-    f32 determinant = m00 * c00 + (m01 * c10 + m02 * c20);
+    f32 c00 = m11 * m22 - m12 * m21, c01 = m02 * m21 - m01 * m22, c02 = m01 * m12 - m02 * m11;
+    f32 determinant = m00 * c00 + m10 * c01 + m20 * c02;
     f32 scale;
 
     if (determinant == 0.0f) {
         return 0;
     }
+    // The console refines an estimate this way, which overflows for the smallest determinants.
     scale = 1.0f / determinant;
+    scale = scale + scale - determinant * (scale * scale);
     {
-        f32 i00 = c00 * scale, i01 = (m02 * m21 - m01 * m22) * scale, i02 = (m01 * m12 - m02 * m11) * scale;
-        f32 i10 = c10 * scale, i11 = (m00 * m22 - m02 * m20) * scale, i12 = (m02 * m10 - m00 * m12) * scale;
-        f32 i20 = c20 * scale, i21 = (m01 * m20 - m00 * m21) * scale, i22 = (m00 * m11 - m01 * m10) * scale;
+        f32 i00 = c00 * scale, i01 = c01 * scale, i02 = c02 * scale;
+        f32 i10 = (m12 * m20 - m10 * m22) * scale, i11 = (m00 * m22 - m02 * m20) * scale;
+        f32 i12 = (m02 * m10 - m00 * m12) * scale, i20 = (m10 * m21 - m11 * m20) * scale;
+        f32 i21 = (m01 * m20 - m00 * m21) * scale, i22 = (m00 * m11 - m01 * m10) * scale;
         set_rows(out, i00, i01, i02, -(i00 * m03 + i01 * m13 + i02 * m23), i10, i11, i12,
                  -(i10 * m03 + i11 * m13 + i12 * m23), i20, i21, i22, -(i20 * m03 + i21 * m13 + i22 * m23));
     }
@@ -154,27 +170,35 @@ void PSMTXRotAxisRad(Mtx m, const Vec* axis, f32 angle) {
 }
 
 void PSMTXQuat(Mtx m, const Quaternion* q) {
-    f32 scale = 2.0f / (q->x * q->x + q->y * q->y + q->z * q->z + q->w * q->w);
-    f32 x = q->x * scale, y = q->y * scale, z = q->z * scale;
-    f32 xx = q->x * x, xy = q->x * y, xz = q->x * z, yy = q->y * y, yz = q->y * z, zz = q->z * z;
-    f32 wx = q->w * x, wy = q->w * y, wz = q->w * z;
-    set_rows(m, 1.0f - (yy + zz), xy - wz, xz + wy, 0.0f, xy + wz, 1.0f - (xx + zz), yz - wx, 0.0f, xz - wy, yz + wx,
-             1.0f - (xx + yy), 0.0f);
+    f32 x = q->x, y = q->y, z = q->z, w = q->w;
+    f32 xx = x * x, yy = y * y, zz = z * z, zw = z * w, yw = y * w, xw = x * w;
+    f32 xy = x * y, xz_yw = x * z + yw, yz_xw = y * z + xw;
+    f32 square = zz + xx + (w * w + yy), scale = 1.0f / square;
+    scale = scale * (2.0f - square * scale) * 2.0f; // NaN for zero and infinity, like the console
+    set_rows(m, 1.0f - (zz + yy) * scale, (xy - zw) * scale, xz_yw * scale, 0.0f, (xy + zw) * scale,
+             1.0f - (zz + xx) * scale, (yz_xw - xw * 2.0f) * scale, 0.0f, (xz_yw - yw * 2.0f) * scale, yz_xw * scale,
+             1.0f - (xx + yy) * scale, 0.0f);
+}
+
+static f32 multiply_row(const f32* row, f32 x, f32 y, f32 z) {
+    return row[2] * z + row[0] * x + (row[3] + row[1] * y);
 }
 
 void PSMTXMultVec(const Mtx m, const Vec* v, Vec* out) {
     f32 x = v->x, y = v->y, z = v->z;
-    Vec result = {
-        m[0][0] * x + m[0][1] * y + (m[0][2] * z + m[0][3]),
-        m[1][0] * x + m[1][1] * y + (m[1][2] * z + m[1][3]),
-        m[2][0] * x + m[2][1] * y + (m[2][2] * z + m[2][3]),
-    };
+    Vec result = {multiply_row(m[0], x, y, z), multiply_row(m[1], x, y, z), multiply_row(m[2], x, y, z)};
     *out = result;
 }
 
 void PSMTXMultVecArray(const Mtx m, const Vec* v, Vec* out, u32 count) {
-    while (count-- != 0) {
-        PSMTXMultVec(m, v++, out++);
+    for (; count != 0; count--, v++, out++) {
+        f32 x = v->x, y = v->y, z = v->z;
+        Vec result = {
+            m[0][0] * x + m[0][3] + m[0][1] * y + m[0][2] * z,
+            m[1][0] * x + m[1][3] + m[1][1] * y + m[1][2] * z,
+            multiply_row(m[2], x, y, z),
+        };
+        *out = result;
     }
 }
 
@@ -192,7 +216,13 @@ void PSMTXMultVecSR(const Mtx m, const Vec* v, Vec* out) {
 void PSMTXMultVecArraySR(const Mtx m, f32* v, f32* out, f32* count) {
     u32 i;
     for (i = 0; i < (u32)count; i++) {
-        PSMTXMultVecSR(m, (const Vec*)v + i, (Vec*)out + i);
+        f32 x = v[i * 3], y = v[i * 3 + 1], z = v[i * 3 + 2];
+        Vec result = {
+            m[0][0] * x + m[0][1] * y + m[0][2] * z,
+            m[1][0] * x + m[1][1] * y + m[1][2] * z,
+            m[2][2] * z + m[2][0] * x + m[2][1] * y,
+        };
+        ((Vec*)out)[i] = result;
     }
 }
 
@@ -230,13 +260,14 @@ void PSMTX44Concat(const Mtx44 a, const Mtx44 b, Mtx44 out) {
 }
 
 void PSMTX44RotTrig(Mtx44 m, char axis, f32 s, f32 c) {
-    PSMTXRotTrig(m, axis, s, c);
-    store_row(m[3], (Row){0.0f, 0.0f, 0.0f, 1.0f});
+    if ((axis | 0x20) >= 'x' && (axis | 0x20) <= 'z') {
+        PSMTXRotTrig(m, axis, s, c);
+        store_row(m[3], (Row){0.0f, 0.0f, 0.0f, 1.0f});
+    }
 }
 
 void PSMTX44MultVec(const Mtx44 m, const Vec* v, Vec* out) {
-    f32 x = v->x, y = v->y, z = v->z;
-    f32 scale = 1.0f / (m[3][0] * x + m[3][1] * y + (m[3][2] * z + m[3][3]));
+    f32 scale = 1.0f / multiply_row(m[3], v->x, v->y, v->z);
     PSMTXMultVec(m, v, out);
     PSVECScale(out, scale, out);
 }
@@ -259,15 +290,15 @@ f32 PSQUATDotProduct(const Quaternion* a, const Quaternion* b) {
 
 void PSQUATMultiply(const Quaternion* a, const Quaternion* b, Quaternion* out) {
     Quaternion product = {
-        a->w * b->x + a->x * b->w + a->y * b->z - a->z * b->y,
-        a->w * b->y - a->x * b->z + a->y * b->w + a->z * b->x,
-        a->w * b->z + a->x * b->y - a->y * b->x + a->z * b->w,
-        a->w * b->w - a->x * b->x - a->y * b->y - a->z * b->z,
+        a->y * b->z + a->w * b->x + (a->x * b->w - a->z * b->y),
+        a->z * b->x - a->x * b->z + (a->y * b->w + a->w * b->y),
+        a->w * b->z - a->y * b->x + (a->z * b->w + a->x * b->y),
+        a->w * b->w - a->y * b->y - (a->z * b->z + a->x * b->x),
     };
     *out = product;
 }
 
 void PSQUATNormalize(const Quaternion* a, Quaternion* out) {
     f32 square = PSQUATDotProduct(a, a);
-    PSQUATScale(a, square >= 0.00001f ? 1.0f / __builtin_elementwise_sqrt(square) : 0.0f, out);
+    PSQUATScale(a, square >= 0.00001f ? inverse_root(square) : 0.0f, out);
 }
