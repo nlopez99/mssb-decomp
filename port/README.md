@@ -1,0 +1,136 @@
+# WebAssembly port
+
+This folder builds the game for web browsers. It compiles the C sources of this repository straight to WebAssembly and replaces the console's system libraries with small ones for the browser. There is no emulator in between, which leaves enough speed for cheap phones and old laptops.
+
+You need your own disc image, as for the rest of this repository. The page reads it in the browser and never sends it anywhere.
+
+## Status
+
+The main program and all three modules are complete, with graphics, sound, music, movies, memory cards, four controllers, rumble and buttons on the screen for phones.
+
+**The port has not met the real disc yet.** It was developed without one. The [tests](#tests) use a made-up disc with the file layout of the original, simple boxes as players and beeps as sounds. With it, the game goes from the health warning through the title and the menus into a match and plays it. Real pictures, models and sounds will show faults that this disc cannot. Nobody has played Challenge Mode or the minigames in the port, and it has not run on a real phone or with a real gamepad.
+
+## Build and play
+
+Install Python 3, [Ninja](https://ninja-build.org/) and LLVM 18 with Clang, LLD and the development headers. On Ubuntu:
+
+```sh
+sudo apt install clang-18 lld-18 llvm-18-dev ninja-build
+```
+
+Then run these commands from the repository root and open <http://localhost:8000>.
+
+```sh
+python3 port/build.py
+python3 -m http.server --directory build/port/web 8000
+```
+
+Choose an `.iso` or `.gcm` image of the USA Rev 0 version. If yours has another format, take `build/GYQE01/GYQE01.iso` from [`build_disc.py`](../README.md#from-a-full-disc) or convert it with Dolphin.
+
+The folder `build/port/web` is a complete site of 1.2 MB when compressed. Any web server can host it, without special headers. Browsers need WebGL 2 and WebAssembly SIMD: Chrome 91, Firefox 89, Safari 16.4 or newer.
+
+Set `LLVM_BIN` if your LLVM is not in `/usr/lib/llvm-18/bin`. On macOS, Homebrew has it as `llvm@18` and `lld@18`; nobody has tried this yet. On Windows, use WSL, because LLVM does not load compiler passes there.
+
+## How it works
+
+| Folder | Contents |
+| --- | --- |
+| `pass` | A compiler pass that gives the game's code the console's memory and arithmetic |
+| `src/guest` | Replacements for the parts of the console's libraries that touched hardware. Compiled like the game |
+| `src/host` | The graphics processor, the sound mixer and other work that needs speed. Ordinary WebAssembly |
+| `web` | The page: disc, screen, speakers, controllers, storage |
+| `tools` | Build steps, and checks that the original build stays the same |
+| `tests` | Tests, the made-up disc and the speed measurement |
+
+`port/build.py` and `port/sources.py` list what goes in. Changes to the game's own sources keep the original compiler's output unchanged, which `python3 port/tools/check_matching.py` verifies without game files.
+
+### Memory
+
+The game was written for a big-endian processor. Its files, unions and pointer casts all depend on that, while WebAssembly is little-endian. Converting every file format would mean finding every one, and swapping bytes at every access would cost speed.
+
+The port turns the memory around instead. The byte with guest address `A` is at WebAssembly address `0x400FFFF - A`, so a big-endian number is a little-endian number when seen from the other side. The pass [GuestMemory.cpp](pass/GuestMemory.cpp) rewrites the addresses after optimization. One XOR per pointer remains, and no byte is ever swapped. Files from the disc and saved games work unchanged.
+
+Code in `src/host` sees the same memory from the outside, see [host.h](include/host.h).
+
+The game's variables keep their console addresses, minus `0x80000000`. Some code reads past the end of one variable into the next, so their order matters. The addresses come from the [symbol tables](../docs/symbols.md) through [addresses.py](tools/addresses.py). For the main program, a memory dump from Dolphin therefore has the same variables at the same places. The three modules follow behind it, because the port links them all at once.
+
+| Guest address | Contents |
+| --- | --- |
+| `0x000401A0` | The port's own data, texts and tables of the libraries |
+| `0x000E6340` | Variables of the main program |
+| `0x003CD320` | Variables of the modules: `challenge`, `menus`, `game` |
+| `0x0080BF60` | The game's heaps, 24 MB |
+| behind them | The console's 16 MB of auxiliary memory, graphics and sound buffers |
+
+The whole game takes 64 MB, which never grows.
+
+### Two compilers
+
+Clang reads C more strictly than the original compiler. The build and the pass settle the differences:
+
+- **Function types** — WebAssembly checks them at every call, but the game's files sometimes disagree about them. [check_calls.py](tools/check_calls.py) compares all files before linking. Calls through pointers use one common form that stands for the console's registers.
+- **Small integers** — The original compiler cut them to size on both sides of a call. Clang trusts the other side.
+- **Arithmetic** — Division by zero, large shifts and conversions of large numbers give the console's results.
+- **Evaluation order** — The original compiler evaluates operands from right to left. Four expressions depended on it and now spell it out.
+- **Variables that are never set** — They start with zero instead of allowing the optimizer any result.
+- **Assembly** — PowerPC assembly has C versions, for instance in [matrix.c](src/guest/matrix.c).
+
+The linker optimizes across all files, so the many small functions disappear into their callers.
+
+### Console services
+
+The console ran several threads and waited for hardware. The port has [one thread and no waiting](src/guest/os.c): the page asks for a frame, the game's main loop runs once, and events such as finished disc reads are delivered at fixed points. The same start time and inputs always produce the same game.
+
+- **Disc** — A worker reads and unpacks whole files while the game goes on. The original read 32 KB at a time.
+- **Memory card** — The original card library works on an image like Dolphin's `.raw` files. The browser stores it.
+- **Movies** — The original decoder does one step per frame.
+
+### Graphics
+
+The original graphics library still writes the console's commands. The pass turns these writes into appends to a buffer, and `src/host` translates them once per frame:
+
+1. [commands.c](src/host/commands.c) reads the commands and keeps the registers.
+2. [vertices.c](src/host/vertices.c) turns primitives into triangles. Small ones are transformed right there and join into few draws. Display lists stay in the graphics processor's memory, without duplicate vertices.
+3. [textures.c](src/host/textures.c) decodes textures once and notices when the game changes them.
+4. [state.c](src/host/state.c) reduces the registers to what affects the picture, so that few shaders are needed.
+5. [renderer.js](web/renderer.js) plays the result back with WebGL 2, normally in a worker. [shaders.js](web/shaders.js) writes shaders that contain only what each setting uses.
+
+Shaders compile in the background. A new effect may be missing for up to 20 frames, but the game does not stop. The browser remembers the shaders of earlier games and prepares them at the start.
+
+### Sound
+
+The original sound library [MusyX](../src/Musyx) runs unchanged and produces its command lists. [mixer.c](src/host/mixer.c) does the work of the console's sound processor. The browser's audio thread plays the result and adjusts its speed slightly to the game's clock.
+
+### Slow devices
+
+The game always runs at 59.94 frames per second. If the device cannot draw that many, [pace.js](web/pace.js) leaves out drawing, not game logic. If only the graphics processor is too slow, it lowers the resolution step by step and keeps the best setting. Players can also choose a resolution themselves.
+
+## Speed
+
+A match between computer players, with models as large as the real ones, in Chromium on a server processor:
+
+| | Median | 95 % below | 99 % below | Later than 1/60 s |
+| --- | --- | --- | --- | --- |
+| Full speed | 0.8 ms | 1.5 ms | 2.3 ms | 0 of 900 |
+| Processor slowed down 6 times | 6.2 ms | 10.7 ms | 13.5 ms | 3 of 900 |
+
+These times include the game, the sound and all WebGL calls, but not the work of the graphics processor. One frame has 82 draw calls, 14,000 triangles and 167 KB of new data. Measure it yourself with `node port/tests/speed.mjs`, or with `--slower 6` for a slow processor. The button on the left below the picture shows the numbers of a running game.
+
+## Tests
+
+The tests need no game files. They use Node 22, and Playwright with Chromium for everything visible. Without Playwright those are skipped.
+
+```sh
+python3 port/build.py && python3 port/build.py tests
+node --test --test-timeout=100000 port/tests/*.test.mjs
+```
+
+[fake-disc.js](tests/fake-disc.js) makes the disc from the game's own tables, so that every file the game asks for exists. The files have the original formats with made-up contents.
+
+If you change a source file outside this folder, also run `python3 port/tools/check_matching.py`. It compiles the file with the original compiler before and after your change.
+
+## Known differences from the console
+
+- The console multiplied and added in one step without rounding in between. WebAssembly rounds twice, so the last digit of a position or an angle can differ, and after a while a match can take another course than on a console. Two copies of the port always agree.
+- Loading takes less time, so animations on loading screens are shorter.
+- After some errors, the original stops in an endless loop. So does the port.

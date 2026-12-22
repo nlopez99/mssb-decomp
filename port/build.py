@@ -87,7 +87,8 @@ class Build:
     def rules(self) -> None:
         n, tools = self.ninja, self.tools
         cxxflags = subprocess.run([tools["llvm-config"], "--cxxflags"], check=True, capture_output=True, text=True).stdout.split()
-        n.rule("plugin", f"{tools['clang++']} -shared -fPIC -O2 {' '.join(cxxflags)} $in -o $out", "PLUGIN $out")
+        shared = "-dynamiclib -undefined dynamic_lookup" if sys.platform == "darwin" else "-shared"
+        n.rule("plugin", f"{tools['clang++']} {shared} -fPIC -O2 {' '.join(cxxflags)} $in -o $out", "PLUGIN $out")
         n.rule(
             "guest",
             f"{tools['clang']} {' '.join(GUEST_FLAGS)} $flags -MMD -MF $out.d -MT $out -emit-llvm -c $in -o $out.bc && "
