@@ -5,10 +5,18 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 
+// Where the game's variables are in the console's memory: { name: address }.
+export function readAddresses() {
+  const map = readFileSync(`${root}build/port/game.raw.wasm.map`, 'latin1');
+  // Each line has an address, the place in the file, the size and a name.
+  const found = map.matchAll(/^ *([0-9a-f]+) +[0-9a-f]+ +[0-9a-f]+ +(lbl_\w+|g_\w+)$/gm);
+  return Object.fromEntries([...found].map(([, address, name]) => [name, parseInt(address, 16)]));
+}
+
 // The game's static data as the linker placed it: ascending guest addresses, big-endian numbers.
 function readData() {
   const image = readFileSync(`${root}build/port/game.raw.wasm`);
-  const memory = Buffer.alloc(0x1000000), symbols = new Map();
+  const memory = Buffer.alloc(0x1000000), symbols = new Map(Object.entries(readAddresses()));
   let at = 8;
   const number = () => {
     let value = 0, shift = 0, byte;
@@ -32,12 +40,6 @@ function readData() {
       }
     }
     at = end;
-  }
-  for (const line of readFileSync(`${root}build/port/game.raw.wasm.map`, 'latin1').split('\n')) {
-    const [, address, name] = /^\s*([0-9a-f]+)\s+[0-9a-f]+\s+[0-9a-f]+\s+(lbl_\w+)$/.exec(line) ?? [];
-    if (name) {
-      symbols.set(name, parseInt(address, 16));
-    }
   }
   return { memory, symbols };
 }

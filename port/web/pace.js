@@ -5,7 +5,8 @@ export const FRAME = 1000 / 59.94;
 
 const MOST = 4; // of the game's frames per picture. Devices that need more play in slow motion.
 const PAUSE = 250; // milliseconds without a picture, for instance in another tab
-const MEASURED = 40;
+const MEASURED = 120; // pictures
+const INACCURACY = 4; // of the browser's times, in milliseconds
 
 // Turns the display's refreshes into the game's frames. No two clocks agree exactly, so this
 // follows the display's rhythm: at 60 pictures per second each one shows the next frame.
@@ -48,15 +49,16 @@ export class Pacer {
     }
     intervals.splice(0, intervals.length - MEASURED);
     // Short intervals are single refreshes, others are several because something took too long.
-    const single = intervals.toSorted((a, b) => a - b)[Math.floor(intervals.length / 5)];
+    const single = [...intervals].sort((a, b) => a - b)[Math.floor(intervals.length / 5)];
     const time = intervals.reduce((sum, one) => sum + one, 0);
     const refreshes = intervals.reduce((sum, one) => sum + Math.max(1, Math.round(one / single)), 0);
     this.interval = time / refreshes;
     this.rate = this.interval / FRAME;
     // Prefer a steady rhythm to the exact speed. Nobody notices half a percent.
+    const tolerance = 0.005 + INACCURACY / time;
     for (let i = 1; i <= 6; i++) {
       const steady = Math.round(this.rate * i) / i;
-      if (steady > 0 && Math.abs(steady / this.rate - 1) < 0.005) {
+      if (steady > 0 && Math.abs(steady / this.rate - 1) < tolerance) {
         this.rate = steady;
         break;
       }
@@ -112,7 +114,7 @@ export class Quality {
         return this.scale;
       }
     }
-    const lower = SCALES.findLast((scale) => scale < this.scale);
+    const lower = SCALES.filter((scale) => scale < this.scale).pop();
     if (late && waiting && lower) {
       this.before = mean;
       this.scale = lower;

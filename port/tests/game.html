@@ -17,7 +17,7 @@
   const every = Number(parameters.get('draw') ?? 1);
   const compile = (name) => WebAssembly.compileStreaming(fetch(`/build/port/${name}.wasm`));
   const canvas = document.getElementById('screen');
-  const log = [], sound = { samples: 0, loudest: 0 }, card = formatCard();
+  const log = [], sound = { samples: 0, loudest: 0 }, recent = [], card = formatCard();
   let game;
 
   window.start = async (tables) => {
@@ -28,6 +28,8 @@
       sound: (samples) => {
         sound.samples += samples.length / 2;
         sound.loudest = samples.reduce((most, one) => Math.max(most, Math.abs(one)), sound.loudest);
+        recent.push(samples);
+        recent.splice(0, recent.length - 60);
       },
       rumble: () => {},
       cardWritten: () => { window.cardWrites = (window.cardWrites ?? 0) + 1; },
@@ -47,10 +49,27 @@
     await game.start();
   };
 
+  // The last second of sound, on the left side.
+  window.heard = () => recent.flatMap((samples) => [...samples.filter((_, i) => i % 2 === 0)]);
+
+  // A number in the game's memory, for instance read('f32', address).
+  const READ = { u8: [1, 'getUint8'], u16: [2, 'getUint16'], s16: [2, 'getInt16'], u32: [4, 'getUint32'], f32: [4, 'getFloat32'] };
+  window.read = (kind, address) => {
+    const [size, get] = READ[kind];
+    return new DataView(game.exports.memory.buffer)[get]((address ^ 0x03FFFFFF) + 0x10001 - size, true);
+  };
+
+  // A number for everything in the game's memory, to compare two games.
+  window.state = () => {
+    const { buffer } = game.exports.memory, words = new Uint32Array(buffer, buffer.byteLength - 0x1C00000);
+    return words.reduce((sum, word) => Math.imul(sum ^ word, 0x01000193) >>> 0, 0x811C9DC5);
+  };
+
   // Runs up to a frame while pressing buttons: `press` maps frames to the state of controller 1.
-  // Returns what happened, with `error` if the game stopped, and the last picture.
-  window.run = async (end, press = {}) => {
-    const pads = new Uint8Array(48), times = [];
+  // Returns what happened, with `error` if the game stopped, the last picture, and for each frame
+  // the numbers to watch, [[kind, address], ...].
+  window.run = async (end, press = {}, watch = []) => {
+    const pads = new Uint8Array(48), times = [], watched = [];
     for (let i = 1; i < 4; i++) {
       pads[i * 12 + 10] = 0xFF; // not connected
     }
@@ -63,6 +82,9 @@
         const started = performance.now();
         game.frame(game.frames % every === 0 || game.frames === end - 1);
         times.push(performance.now() - started);
+        if (watch.length) {
+          watched.push(watch.map((one) => window.read(...one)));
+        }
         if (game.restartCode !== undefined) {
           log.push(`${game.frames}: restarts with code ${game.restartCode}`);
           await game.start(game.restartCode);
@@ -76,7 +98,7 @@
       error ??= `WebGL error 0x${code.toString(16)}`;
     }
     times.sort((a, b) => a - b);
-    return { picture: canvas.toDataURL(), frame: game.frames, error, log: log.splice(0), sound: { ...sound }, stats: { ...stats }, median: times[times.length >> 1], longest: times.at(-1) };
+    return { picture: canvas.toDataURL(), frame: game.frames, error, log: log.splice(0), sound: { ...sound }, stats: { ...stats }, watched, median: times[times.length >> 1], longest: times.at(-1) };
   };
 
   window.ready = true;

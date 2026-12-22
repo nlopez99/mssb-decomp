@@ -32,9 +32,12 @@ button:focus-visible, select:focus-visible, .main-action:focus-within { outline:
 button:disabled { opacity: .8; cursor: wait; }
 .main-action {
   text-transform: uppercase;
-  font: italic 1000 clamp(15px, 3cqw, 27px)/1 "Arial Black", Arial, sans-serif;
+  font: italic 1000 20px/1 "Arial Black", Arial, sans-serif;
+  font-size: clamp(15px, 3cqw, 27px);
+  gap: 10px;
   gap: 1.5cqw;
   min-height: 44px;
+  padding: 15px 30px;
   padding: 2.3cqw 4.6cqw;
   background: #f64b2f;
   color: white;
@@ -93,13 +96,13 @@ p { margin: 0 0 24px; color: var(--quiet); line-height: 1.55; }
 #touch [data-button="L"] { left: 3vw; }
 #touch [data-button="Z"] { right: calc(4vw + var(--size) * 1.35); }
 #touch [data-button="R"] { right: 3vw; }
-#touch [data-button="Start"] { left: 50%; translate: -50%; top: auto; bottom: 2vh; }
+#touch [data-button="Start"] { left: 50%; transform: translateX(-50%); top: auto; bottom: 2vh; }
 
 /* The game fills the screen. Phones without a fullscreen mode get the same by other means. */
 #player:fullscreen, .filled #player { display: grid; grid-template-rows: 1fr auto; justify-items: center; align-items: center; border-radius: 0; }
 .filled { overflow: hidden; }
 .filled #player { position: fixed; inset: 0; z-index: 3; }
-#player:fullscreen .view, .filled .view { width: min(100vw, calc((100dvh - 55px) * 4 / 3)); }
+#player:fullscreen .view, .filled .view { width: min(100vw, calc((100vh - 55px) * 4 / 3)); width: min(100vw, calc((100dvh - 55px) * 4 / 3)); }
 #player:fullscreen .toolbar, .filled .toolbar { width: 100%; }
 
 @media (max-width: 960px) {
