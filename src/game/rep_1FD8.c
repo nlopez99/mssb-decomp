@@ -2118,7 +2118,13 @@ void fn_3_C19C8(void) {
     lbl_3_bss_9D90->_24 = 10 - rand() % 20;
     i = 2;
     while (i-- != 0) {
+#ifdef __MWERKS__
         lbl_3_bss_9D90->_20[i] = rand() * (((0x1FFF - rand() * 0x3FFF / 32767) >> (1 - i)) + 0x1FFF) / 32767;
+#else
+        // The original compiler evaluates the right operand first.
+        s32 range = ((0x1FFF - rand() * 0x3FFF / 32767) >> (1 - i)) + 0x1FFF;
+        lbl_3_bss_9D90->_20[i] = rand() * range / 32767;
+#endif
         lbl_3_bss_9D90->_25[i] = lbl_3_bss_9D90->_24 + 2 - rand() % 2;
         lbl_3_bss_9D90->_27[i] = rand() % 2 + 1;
     }

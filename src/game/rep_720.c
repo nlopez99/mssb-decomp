@@ -2068,9 +2068,19 @@ void fn_3_14BB4(camera_803c639c_s* arg) {
     } else {
         Mtx sp14;
         Vec sp8;
+#ifdef __MWERKS__
         sp8.x = ((rand() / 32767.f) * 0.02 + 0.02) * (-(rand() % 2 * 2) + 1);
         sp8.y = ((rand() / 32767.f) * 0.05 + 0.05) * (-(rand() % 2 * 2) + 1);
         sp8.z = ((rand() / 32767.f) * 0.0f + 0.0f) * (-(rand() % 2 * 2) + 1);
+#else
+        // The original compiler evaluates the right operands first.
+        s32 sign = -(rand() % 2 * 2) + 1;
+        sp8.x = ((rand() / 32767.f) * 0.02 + 0.02) * sign;
+        sign = -(rand() % 2 * 2) + 1;
+        sp8.y = ((rand() / 32767.f) * 0.05 + 0.05) * sign;
+        sign = -(rand() % 2 * 2) + 1;
+        sp8.z = ((rand() / 32767.f) * 0.0f + 0.0f) * sign;
+#endif
         PSMTXInverse(arg->view, sp14);
         PSMTXMultVecSR(sp14, &sp8, &sp8);
         VEC_ADD(&arg->eye, &arg->eye, &sp8);
