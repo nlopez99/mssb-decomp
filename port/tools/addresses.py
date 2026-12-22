@@ -18,6 +18,21 @@ CONFIG = Path("config/GYQE01")
 MODULES = ("challenge", "menus", "game")  # in the order of their numbers on the disc
 CODE = (".init", ".text", "extab", "extabindex")
 BSS = (".bss", ".sbss", ".sbss2")
+# Static variables that the sources name differently from the symbol list: name, size. A name with a
+# number belongs to a function, see ConsoleAddresses in the compiler pass.
+RENAMED = {
+    0x80111670: [("edges", 0x18)],
+    0x80111688: [("faces", 0x18)],
+    0x801116A0: [("flipY", 0x30)],
+    0x801116D0: [("flipX", 0x30)],
+    0x801123F8: [("kf$1", 0x1A)],
+    0x80112840: [("toneup_tab", 0x200)],
+    0x80112A40: [("tonedown_tab", 0x200)],
+    0x80114E38: [("musyx_vol_tab", 0x204), ("pan_tab", 0x10), ("pan_tab_dpl2", 0x10)],
+    0x80115060: [("dirtyMask$1", 0x10)],
+    0x80115070: [("dirtyMask$2", 0x10)],
+    0x801177C0: [("lens$1", 0x20)],
+}
 
 
 @dataclass
@@ -37,8 +52,11 @@ def read_symbols(module: str) -> list[tuple[str, str, int, int, bool]]:
     for line in path.read_text().splitlines():
         match = re.match(r"(\S+) = ([\w.]+):0x([0-9A-F]+); // (.*)", line)
         if match and match[2] not in CODE and "type:object" in match[4]:
-            size = re.search(r"size:0x([0-9A-F]+)", match[4])
-            found.append((match[1], match[2], int(match[3], 16), int(size[1], 16) if size else 0, "scope:local" in match[4]))
+            size, address = re.search(r"size:0x([0-9A-F]+)", match[4]), int(match[3], 16)
+            names = RENAMED.get(address) if module == "main" else None
+            for name, length in names or [(match[1], int(size[1], 16) if size else 0)]:
+                found.append((name, match[2], address, length, names is not None or "scope:local" in match[4]))
+                address += length
     return sorted(found, key=lambda symbol: symbol[2])
 
 
@@ -55,30 +73,42 @@ def read_files(module: str) -> dict[str, list[tuple[int, int, str]]]:
     return files
 
 
+def place_sections() -> dict[str, dict[str, tuple[int, int, int]]]:
+    """Return {module: {section: (base, start, end)}}. The base belongs to the addresses in the tables."""
+    places: dict[str, dict[str, tuple[int, int, int]]] = {}
+    last = 0
+    for module in ("main", *MODULES):
+        places[module] = {}
+        sections: dict[str, tuple[int, int]] = {}
+        for _, section, address, size, _ in read_symbols(module):
+            start, end = sections.get(section, (address, address))
+            sections[section] = min(start, address), max(end, address + size)
+        for section, parts in read_files(module).items():
+            if section in sections:
+                start, end = sections[section]
+                sections[section] = min(start, *(p[0] for p in parts)), max(end, *(p[1] for p in parts))
+        # A module's sections all start at 0. Data comes first, because loading a module resets it.
+        for section in sorted(sections, key=lambda s: (s in BSS, sections[s][0])):
+            start, end = sections[section]
+            base = -0x80000000 if module == "main" else (last + 31 & ~31) - start
+            last = max(last, base + end)
+            places[module][section] = base, base + start, base + end
+    return places
+
+
 def layout() -> tuple[list[Variable], dict[str, dict[str, tuple[int, int]]]]:
     """Return all variables, and for each module the ranges of its "data" and its "bss"."""
     variables: list[Variable] = []
     ranges: dict[str, dict[str, tuple[int, int]]] = {}
     end = 0
-    for module in ("main", *MODULES):
+    for module, sections in place_sections().items():
         symbols, files = read_symbols(module), read_files(module)
         ranges[module] = {}
-        sections: dict[str, tuple[int, int]] = {}
-        for _, section, address, size, _ in symbols:
-            start, stop = sections.get(section, (address, address))
-            sections[section] = min(start, address), max(stop, address + size)
-        for section, parts in files.items():
-            if section in sections:
-                start, stop = sections[section]
-                sections[section] = min(start, *(p[0] for p in parts)), max(stop, *(p[1] for p in parts))
-        # A module's sections all start at 0. Data comes first, because loading a module resets it.
-        for section in sorted(sections, key=lambda s: (s in BSS, sections[s][0])):
-            start, stop = sections[section]
-            base = -0x80000000 if module == "main" else (end + 31 & ~31) - start
-            end = max(end, base + stop)
+        for section, (base, start, stop) in sections.items():
+            end = max(end, stop)
             kind = "bss" if section in BSS else "data"
-            low, high = ranges[module].get(kind, (base + start, base + stop))
-            ranges[module][kind] = min(low, base + start), max(high, base + stop)
+            low, high = ranges[module].get(kind, (start, stop))
+            ranges[module][kind] = min(low, start), max(high, stop)
             for name, _, address, size, local in (s for s in symbols if s[1] == section):
                 file = next((f for a, b, f in files.get(section, []) if a <= address < b), "-")
                 variables.append(Variable(base + address, size, f"src/{file}", local, name))

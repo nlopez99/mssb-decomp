@@ -398,6 +398,8 @@ void test_shifts(void) {
 void test_conversions(void) {
     CHECK((s32)hide_float(-1.9f) == -1 && (s32)hide_float(3.0e10f) == 0x7FFFFFFF);
     CHECK((s32)hide_float(-3.0e10f) == (s32)0x80000000);
+    CHECK((s32)(hide_float(0.0f) / hide_float(0.0f)) == (s32)0x80000000 && (u32)(hide_float(0.0f) / hide_float(0.0f)) == 0xFFFFFFFF);
+    CHECK((u8)(hide_float(0.0f) / hide_float(0.0f)) == 0 && (s16)(hide_float(0.0f) / hide_float(0.0f)) == 0);
     CHECK((u8)hide_float(300.0f) == 44 && (s16)hide_float(40000.0f) == (s16)40000);
     CHECK((u32)hide_float(3.0e9f) == 3000000000u && (u32)hide_double(4294967295.0) == 0xFFFFFFFF);
     CHECK((f32)(s32)hide(-5) == -5.0f && (f32)hide(0xFFFFFFFF) == 4294967296.0f);

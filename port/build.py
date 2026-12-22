@@ -3,6 +3,7 @@
 
     python3 port/build.py            # the game and its page, in build/port/web
     python3 port/build.py tests      # what the tests in port/tests need
+    python3 port/build.py compare    # for port/tests/compare.mjs, needs the original compiler
 
 Needs LLVM 18 (clang, opt, wasm-ld and its development headers) and ninja.
 Set LLVM_BIN if they are not in /usr/lib/llvm-18/bin or on PATH. See port/README.md.
@@ -60,6 +61,11 @@ REPLACE = "-guest-replaceable"
 # Guest functions called by the web page or by host code. Host code exports its own.
 EXPORTS = ["port_init", "port_frame", "port_disc_done"]
 
+# The comparison with the original compiler's code, which lies behind the game's memory.
+ORIGINAL = OUT / "original"
+COMPARE_EXPORTS = ["__wasm_call_ctors", "__stack_pointer", "port_wide_result"]
+COMPARE_MEMORY = " --initial-memory=72417280 --max-memory=72417280"
+
 # Program modules. The console loaded the last three from disc on demand.
 MODULES = {
     "main": ["src/static", "src/Unknown", "src/C3", "src/charPipeline", "src/HVQM4", "src/Musyx"],
@@ -83,6 +89,8 @@ class Build:
         self.tools = {name: find_tool(name) for name in ("clang", "clang++", "opt", "wasm-ld", "llvm-config", "llvm-nm")}
         self.plugin = str(OUT / "GuestMemory.so")
         self.guests: set[str] = set()
+        self.objects = OUT / "obj"
+        self.comparison: list[str] = []
 
     def rules(self) -> None:
         n, tools = self.ninja, self.tools
@@ -107,7 +115,7 @@ class Build:
         n.pool("link", 1)
         n.rule("link", f"{tools['wasm-ld']} {' '.join(LINK_FLAGS)} $flags @$out.rsp -Map=$out.map -o $out", "LINK $out",
                rspfile="$out.rsp", rspfile_content="$in", pool="link")
-        n.rule("check", f"{sys.executable} port/tools/check_calls.py $out.rsp {OUT}/obj $out", "CHECK $out",
+        n.rule("check", f"{sys.executable} port/tools/check_calls.py $out.rsp $objects $out", "CHECK $out",
                rspfile="$out.rsp", rspfile_content="$in")
         n.rule("postlink", f"{sys.executable} port/tools/postlink.py $in $out {ADDRESSES[1]}", "POSTLINK $out")
         n.rule("generate", f"{sys.executable} $script $out", "GENERATE $out")
@@ -115,20 +123,23 @@ class Build:
         n.build(self.plugin, "plugin", "port/pass/GuestMemory.cpp", implicit=["port/include/guest_layout.h"])
 
     def guest(self, source: str, flags: str = "", passflags: str = "") -> str:
-        target = str(OUT / "obj" / Path(source).with_suffix(".o"))
-        self.ninja.build(target, "guest", source, implicit=[self.plugin, ADDRESSES[0]], order_only=[ADDRESSES[1], MUSYX_TABLES],
-                         variables={"flags": flags, "passflags": passflags})
+        target = str(self.objects / Path(source).with_suffix(".o"))
+        if self.comparison:
+            passflags += f" -guest-compare={self.comparison[0]}"
+        self.ninja.build(target, "guest", source, implicit=[self.plugin, ADDRESSES[0], *self.comparison],
+                         order_only=[ADDRESSES[1], MUSYX_TABLES], variables={"flags": flags, "passflags": passflags})
         self.guests.add(target)
         return target
 
     def host(self, source: str, flags: str = "") -> str:
-        target = str(OUT / "obj" / Path(source).with_suffix(".o"))
+        target = str(self.objects / Path(source).with_suffix(".o"))
         self.ninja.build(target, "host", source, variables={"flags": flags})
         return target
 
     def wasm(self, name: str, objects: list[str], flags: str = "") -> str:
         checked, raw, final = (str(OUT / f"{name}{suffix}") for suffix in (".checked", ".raw.wasm", ".wasm"))
-        self.ninja.build(checked, "check", [o for o in objects if o in self.guests], implicit=["port/tools/check_calls.py"])
+        self.ninja.build(checked, "check", [o for o in objects if o in self.guests], implicit=["port/tools/check_calls.py"],
+                         variables={"objects": str(self.objects)})
         self.ninja.build(raw, "link", objects, implicit=[checked],
                          variables={"flags": f"{GAME_LINK_FLAGS} {OPTIMIZE_FLAGS} {flags}"})
         self.ninja.build(final, "postlink", raw, implicit=["port/tools/postlink.py", "port/include/guest_layout.h", ADDRESSES[1]])
@@ -187,7 +198,7 @@ def exports(names: list[str]) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("targets", nargs="*", default=["web"], help="web (default) or tests")
+    parser.add_argument("targets", nargs="*", default=["web"], help="web (default), tests or compare")
     parser.add_argument("-j", "--jobs", type=int, default=os.cpu_count())
     parser.add_argument("-k", "--keep-going", action="store_true")
     arguments = parser.parse_args()
@@ -210,6 +221,13 @@ def main() -> None:
         names = [name for test in tests for name in re.findall(r"^void (\w+)\(", (ROOT / test).read_text(), re.M)]
         test_module = build.wasm("tests", objects + [build.guest(test) for test in tests], exports(EXPORTS + names))
         ninja.build("tests", "phony", [test_module, unpacker])
+        if "compare" in arguments.targets:
+            subprocess.run([sys.executable, "port/tools/original.py", str(ORIGINAL)], check=True)
+            build.objects = OUT / "obj-compare"
+            build.comparison = [str(ORIGINAL / "functions.txt")]
+            objects = game_objects(build) + [build.guest("port/src/original/cache.c"), build.host("port/src/original/powerpc.c")]
+            ninja.build("compare", "phony", [build.wasm("compare", objects, exports(EXPORTS + COMPARE_EXPORTS) + COMPARE_MEMORY),
+                                             unpacker])
         ninja.default("web")
     command = ["ninja", "-f", str(OUT / "build.ninja"), f"-j{arguments.jobs}"]
     sys.exit(subprocess.run(command + (["-k0"] if arguments.keep_going else []) + arguments.targets).returncode)

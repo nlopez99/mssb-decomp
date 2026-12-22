@@ -83,6 +83,9 @@ cl::list<std::string> looseCalls("guest-loose-call", cl::CommaSeparated,
                                  cl::desc("Functions that some callers declare with the wrong signature"));
 cl::opt<bool> replaceable("guest-replaceable",
                           cl::desc("Let port code define its own version of any function in this file"));
+cl::opt<std::string> comparisonFile("guest-compare",
+                                    cl::desc("Let the functions in this list, from port/tools/original.py, also run the "
+                                             "original compiler's code"));
 cl::opt<std::string> signatureFile("guest-signatures",
                                    cl::desc("Write the types of shared functions and the shared variables to this file"));
 
@@ -243,9 +246,17 @@ struct ConsoleSemantics : PassInfoMixin<ConsoleSemantics> {
                 locals.push_back(local);
             }
         }
+        if (comparing()) {
+            // Then all of them start with zero, because the two versions leave different things on the stack.
+            for (Instruction &i : make_early_inc_range(instructions(f))) {
+                if (auto *marker = dyn_cast<IntrinsicInst>(&i); marker && marker->isLifetimeStartOrEnd()) {
+                    marker->eraseFromParent();
+                }
+            }
+        }
         for (AllocaInst *local : locals) {
             SmallVector<Instruction *, 4> markers;
-            if (!staysInRegisters(local, markers)) {
+            if (!staysInRegisters(local, markers) && !comparing()) {
                 continue;
             }
             IRBuilder<> b(&*f.getEntryBlock().getFirstNonPHIOrDbgOrAlloca());
@@ -306,6 +317,11 @@ struct ConsoleSemantics : PassInfoMixin<ConsoleSemantics> {
                 } else {
                     Intrinsic::ID id = isSigned ? Intrinsic::fptosi_sat : Intrinsic::fptoui_sat;
                     result = b.CreateIntrinsic(id, {type, x->getType()}, {x});
+                    // What the console made of a result that does not exist, like 0.0 / 0.0.
+                    if (width == 32) {
+                        Constant *none = ConstantInt::get(type, isSigned ? 0x80000000u : 0xFFFFFFFFu);
+                        result = b.CreateSelect(b.CreateFCmpUNO(x, x), none, result);
+                    }
                 }
             } else {
                 Value *y = b.CreateFreeze(i->getOperand(1));
@@ -423,6 +439,7 @@ struct ConsoleSemantics : PassInfoMixin<ConsoleSemantics> {
             plain->copyAttributesFrom(f);
             plain->takeName(f);
             plain->splice(plain->begin(), f);
+            plain->addFnAttr("guest-variadic");
             for (unsigned n = 0; n < f->arg_size(); n++) {
                 f->getArg(n)->replaceAllUsesWith(plain->getArg(n));
             }
@@ -481,8 +498,8 @@ struct ConsoleSemantics : PassInfoMixin<ConsoleSemantics> {
     static constexpr unsigned INTEGERS = 8, FLOATS = 8;
 
     struct Registers {
-        LLVMContext &context;
-        unsigned integers = 0, floats = 0;
+        bool stack; // whether further words may follow behind the registers
+        unsigned integers = 0, floats = 0, words = 0;
 
         // The slot that holds a value of this type. A double word starts at an even slot.
         unsigned slot(Type *type, const Value *where) {
@@ -494,6 +511,10 @@ struct ConsoleSemantics : PassInfoMixin<ConsoleSemantics> {
                 integers = at + 2;
             } else if (type->isPointerTy() || (type->isIntegerTy() && type->getIntegerBitWidth() <= 32)) {
                 at = integers++;
+                if (stack && at >= INTEGERS) {
+                    integers = INTEGERS;
+                    return INTEGERS + FLOATS + words++;
+                }
             } else {
                 fail("unsupported parameter type in an indirect call", where);
             }
@@ -511,7 +532,8 @@ struct ConsoleSemantics : PassInfoMixin<ConsoleSemantics> {
         for (const Argument &a : f.args()) {
             a.getType()->isFloatingPointTy() ? floats++ : integers += a.getType()->isIntegerTy(64) ? 3 : 1;
         }
-        return integers <= INTEGERS && floats <= FLOATS;
+        return floats <= FLOATS && (integers <= INTEGERS || comparing()) && !f.getReturnType()->isVectorTy() &&
+               none_of(f.args(), [](const Argument &a) { return a.getType()->isVectorTy(); });
     }
 
     static FunctionType *entryType(LLVMContext &context) {
@@ -539,12 +561,18 @@ struct ConsoleSemantics : PassInfoMixin<ConsoleSemantics> {
     static void defineEntry(Function *f) {
         Function *entry = entryOf(f);
         IRBuilder<> b(BasicBlock::Create(f->getContext(), "", entry));
-        Registers registers{f->getContext()};
+        Registers registers{comparing()};
         SmallVector<Value *, 8> args;
         for (Argument &a : f->args()) {
             Type *type = a.getType();
             unsigned at = registers.slot(type, f);
-            Value *value = entry->getArg(at);
+            Value *value;
+            if (at < entry->arg_size()) {
+                value = entry->getArg(at);
+            } else {
+                FunctionCallee get = hostFunction(*f->getParent(), "port_original_get", 1);
+                value = b.CreateCall(get, {b.getInt32(at - entry->arg_size())});
+            }
             if (type->isIntegerTy(64)) {
                 value = b.CreateOr(b.CreateShl(b.CreateZExt(value, type), 32), b.CreateZExt(entry->getArg(at + 1), type));
             } else if (type->isPointerTy()) {
@@ -571,15 +599,16 @@ struct ConsoleSemantics : PassInfoMixin<ConsoleSemantics> {
         b.CreateRet(result);
     }
 
-    static void callEntry(CallBase *call, Value *target) {
-        IRBuilder<> b(call);
-        Registers registers{call->getContext()};
+    // The registers with the arguments of a call. In the comparison, more words may go on the stack.
+    static SmallVector<Value *, 16> loadRegisters(IRBuilder<> &b, ArrayRef<Value *> values,
+                                                  function_ref<bool(unsigned)> isSigned, const Value *where, bool stack) {
+        Registers registers{stack};
         SmallVector<Value *, 16> args(INTEGERS, b.getInt32(0));
         args.append(FLOATS, ConstantFP::get(b.getDoubleTy(), 0.0));
-        for (unsigned n = 0; n < call->arg_size(); n++) {
-            Value *value = call->getArgOperand(n);
+        for (unsigned n = 0; n < values.size(); n++) {
+            Value *value = values[n];
             Type *type = value->getType();
-            unsigned at = registers.slot(type, call);
+            unsigned at = registers.slot(type, where);
             if (type->isIntegerTy(64)) {
                 args[at + 1] = b.CreateTrunc(value, b.getInt32Ty());
                 value = b.CreateTrunc(b.CreateLShr(value, 32), b.getInt32Ty());
@@ -588,23 +617,37 @@ struct ConsoleSemantics : PassInfoMixin<ConsoleSemantics> {
             } else if (type->isFloatingPointTy()) {
                 value = type->isFloatTy() ? b.CreateFPExt(value, b.getDoubleTy()) : value;
             } else {
-                value = call->paramHasAttr(n, Attribute::SExt) ? b.CreateSExt(value, b.getInt32Ty())
-                                                               : b.CreateZExt(value, b.getInt32Ty());
+                value = isSigned(n) ? b.CreateSExt(value, b.getInt32Ty()) : b.CreateZExt(value, b.getInt32Ty());
             }
-            args[at] = value;
+            if (at < args.size()) {
+                args[at] = value;
+            } else {
+                Module &m = *b.GetInsertBlock()->getModule();
+                b.CreateCall(hostFunction(m, "port_original_put", 2), {b.getInt32(at - args.size()), value});
+            }
         }
-        Value *result = b.CreateCall(entryType(call->getContext()), target, args);
-        Type *type = call->getType();
+        return args;
+    }
+
+    // Turns the integer register into a result of the given type, or fetches a wide one.
+    static Value *takeResult(IRBuilder<> &b, Value *result, Type *type) {
         if (isWide(type)) {
             Type *stored = type->isIntegerTy() ? type : b.getDoubleTy();
-            result = b.CreateLoad(stored, wideResult(*call->getModule()));
-            result = type->isFloatTy() ? b.CreateFPTrunc(result, type) : result;
-        } else if (type->isPointerTy()) {
-            result = b.CreateIntToPtr(result, type);
-        } else if (type->isIntegerTy()) {
-            result = b.CreateTruncOrBitCast(result, type);
+            result = b.CreateLoad(stored, wideResult(*b.GetInsertBlock()->getModule()));
+            return type->isFloatTy() ? b.CreateFPTrunc(result, type) : result;
         }
-        if (!type->isVoidTy()) {
+        return type->isPointerTy()   ? b.CreateIntToPtr(result, type)
+               : type->isIntegerTy() ? b.CreateTruncOrBitCast(result, type)
+                                     : nullptr;
+    }
+
+    static void callEntry(CallBase *call, Value *target) {
+        IRBuilder<> b(call);
+        SmallVector<Value *, 8> values(call->args());
+        auto isSigned = [&](unsigned n) { return call->paramHasAttr(n, Attribute::SExt); };
+        SmallVector<Value *, 16> args = loadRegisters(b, values, isSigned, call, false);
+        Value *result = takeResult(b, b.CreateCall(entryType(call->getContext()), target, args), call->getType());
+        if (result) {
             call->replaceAllUsesWith(result);
         }
         call->eraseFromParent();
@@ -652,7 +695,7 @@ struct ConsoleSemantics : PassInfoMixin<ConsoleSemantics> {
                 }
             }
             // Another file may take the address of any function that is visible to it.
-            if (!f->isDeclaration() && (escapes || !f->hasLocalLinkage()) && fits(*f)) {
+            if (!f->isDeclaration() && (escapes || !f->hasLocalLinkage() || comparing()) && fits(*f)) {
                 defineEntry(f);
             }
         }
@@ -661,6 +704,156 @@ struct ConsoleSemantics : PassInfoMixin<ConsoleSemantics> {
             auto *f = dyn_cast<Function>(target);
             callEntry(call, f && !f->getName().ends_with(".entry") ? entryOf(f) : target);
         }
+    }
+
+    // ---- For the comparison with the original compiler's code, see port/src/original/powerpc.c ----
+
+    static bool comparing() { return !comparisonFile.empty(); }
+
+    static FunctionCallee hostFunction(Module &m, StringRef name, unsigned words) {
+        SmallVector<Type *, 3> params(words, Type::getInt32Ty(m.getContext()));
+        return m.getOrInsertFunction(name, FunctionType::get(Type::getInt32Ty(m.getContext()), params, false));
+    }
+
+    // What the interpreter has to know about a function. It uses the same numbers.
+    enum { RETURNS_WORD, RETURNS_FLOAT, RETURNS_LONG, VARIADIC = 4, REPLACES = 8 };
+
+    static unsigned kindOf(const Function &f) {
+        Type *type = f.getReturnType();
+        return (type->isFloatingPointTy() ? RETURNS_FLOAT : type->isIntegerTy(64) ? RETURNS_LONG : RETURNS_WORD) |
+               (f.hasFnAttribute("guest-variadic") ? VARIADIC : 0);
+    }
+
+    // For tests that call functions directly, see TYPES in port/tests/calls.mjs.
+    enum { NOTHING, S8, U8, S16, U16, WORD, POINTER, FLOAT, DOUBLE, LONG };
+
+    static unsigned typeOf(Type *type, bool isSigned) {
+        if (type->isPointerTy()) {
+            return POINTER;
+        }
+        if (type->isFloatingPointTy()) {
+            return type->isFloatTy() ? FLOAT : DOUBLE;
+        }
+        if (!type->isIntegerTy()) {
+            return NOTHING;
+        }
+        unsigned bits = type->getIntegerBitWidth();
+        return bits <= 8 ? (isSigned ? S8 : U8) : bits <= 16 ? (isSigned ? S16 : U16) : bits <= 32 ? WORD : LONG;
+    }
+
+    // Four bits for each of up to 16 parameters, and the result.
+    struct Types {
+        uint64_t params = 0;
+        unsigned result = NOTHING;
+    };
+
+    // Has to run before small integers become words.
+    static StringMap<Types> describeTypes(Module &m) {
+        StringMap<Types> types;
+        for (Function &f : m) {
+            Types &t = types[f.getName()];
+            for (Argument &a : f.args()) {
+                if (a.getArgNo() < 16) {
+                    t.params |= uint64_t(typeOf(a.getType(), a.hasSExtAttr())) << a.getArgNo() * 4;
+                }
+            }
+            t.result = typeOf(f.getReturnType(), f.hasRetAttribute(Attribute::SExt));
+        }
+        return types;
+    }
+
+    // Moves the body of a function into a new one and lets the old one choose between that and the
+    // original compiler's version each time it is called.
+    static void addSwitch(Function *f, unsigned id) {
+        LLVMContext &context = f->getContext();
+        Module &m = *f->getParent();
+        auto *port = Function::Create(f->getFunctionType(), GlobalValue::InternalLinkage, f->getName() + ".port", m);
+        port->setAttributes(f->getAttributes());
+        port->splice(port->begin(), f);
+        SmallVector<Value *, 8> values;
+        for (unsigned n = 0; n < f->arg_size(); n++) {
+            f->getArg(n)->replaceAllUsesWith(port->getArg(n));
+            values.push_back(f->getArg(n));
+        }
+        IRBuilder<> b(BasicBlock::Create(context, "", f));
+        auto *first = BasicBlock::Create(context, "original", f), *second = BasicBlock::Create(context, "port", f);
+        Value *code = b.CreateCall(hostFunction(m, "port_original_code", 1), {b.getInt32(id)});
+        b.CreateCondBr(b.CreateICmpNE(code, b.getInt32(0)), first, second);
+
+        b.SetInsertPoint(first);
+        auto isSigned = [&](unsigned n) { return f->hasParamAttribute(n, Attribute::SExt); };
+        SmallVector<Value *, 18> args{code, b.getInt32(kindOf(*f))};
+        args.append(loadRegisters(b, values, isSigned, f, true));
+        SmallVector<Type *, 18> params;
+        for (Value *arg : args) {
+            params.push_back(arg->getType());
+        }
+        FunctionCallee run = m.getOrInsertFunction("port_original_run", FunctionType::get(b.getInt32Ty(), params, false));
+        Value *result = takeResult(b, b.CreateCall(run, args), f->getReturnType());
+        result ? b.CreateRet(result) : b.CreateRetVoid();
+
+        b.SetInsertPoint(second);
+        CallInst *call = b.CreateCall(port, values);
+        call->setAttributes(f->getAttributes());
+        f->getReturnType()->isVoidTy() ? b.CreateRetVoid() : b.CreateRet(call);
+    }
+
+    // Adds the switches, and code that tells the interpreter where every function is.
+    static void compare(Module &m, StringMap<Types> types) {
+        struct Listed {
+            unsigned id;
+            bool original;
+        };
+        std::map<std::string, Listed> own, others;
+        auto file = MemoryBuffer::getFile(comparisonFile);
+        if (!file) {
+            fail("cannot read " + comparisonFile);
+        }
+        for (line_iterator line(**file); !line.is_at_eof(); ++line) {
+            SmallVector<StringRef, 4> words;
+            line->split(words, ' ');
+            unsigned id;
+            if (words.size() != 4 || words[0].getAsInteger(10, id)) {
+                fail("bad line in " + comparisonFile + ": " + *line);
+            }
+            if (words[1] == m.getSourceFileName()) {
+                own[words[3].str()] = {id, true};
+            } else if (words[2] == "shared") {
+                others[words[3].str()] = {id, words[1] != "-"};
+            }
+        }
+        SmallVector<Function *, 64> functions;
+        for (Function &f : m) {
+            // Without the plain inline functions from headers, which may not be needed at all.
+            if (!f.isDeclaration() && !f.hasLinkOnceLinkage() && !f.getName().ends_with(".entry") && fits(f)) {
+                functions.push_back(&f);
+            }
+        }
+        LLVMContext &context = m.getContext();
+        auto *announce = Function::Create(FunctionType::get(Type::getVoidTy(context), false), GlobalValue::InternalLinkage,
+                                          "port_original_announce", m);
+        retarget(*announce);
+        IRBuilder<> b(BasicBlock::Create(context, "", announce));
+        for (Function *f : functions) {
+            int id = -1;
+            unsigned kind = kindOf(*f);
+            std::string name = f->getName().str();
+            if (auto found = own.find(name); found != own.end()) {
+                id = found->second.id;
+                if (!(kind & VARIADIC)) {
+                    addSwitch(f, id);
+                }
+            } else if (auto found = others.find(name); found != others.end() && !f->hasLocalLinkage()) {
+                id = found->second.id;
+                kind |= found->second.original ? REPLACES : 0;
+            }
+            const Types &t = types[name];
+            b.CreateCall(hostFunction(m, "port_original_register", 5),
+                         {b.getInt32(id), b.CreatePtrToInt(entryOf(f), b.getInt32Ty()), b.getInt32(kind | t.result << 4),
+                          b.getInt32(uint32_t(t.params)), b.getInt32(t.params >> 32)});
+        }
+        b.CreateRetVoid();
+        appendToGlobalCtors(m, announce, 65535);
     }
 
     static void byValue(Function &f, const DataLayout &layout) {
@@ -716,8 +909,12 @@ struct ConsoleSemantics : PassInfoMixin<ConsoleSemantics> {
         }
         // The game's files often disagree about the size of a small parameter or result. The
         // original compiler cut such values off on both sides, while Clang trusts the other one.
+        StringMap<Types> types = comparing() ? describeTypes(m) : StringMap<Types>();
         passAsWords(m, [](Type *type) { return type->isIntegerTy() && type->getIntegerBitWidth() < 32; });
         indirectCalls(m);
+        if (comparing()) {
+            compare(m, std::move(types));
+        }
         for (Function &f : m) {
             if (!f.isDeclaration()) {
                 arithmetic(f);
