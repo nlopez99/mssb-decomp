@@ -32,7 +32,7 @@ def layout_constants() -> dict[str, int]:
     """Read the memory layout from the header the compiler pass uses."""
     text = (Path(__file__).resolve().parent.parent / "include/guest_layout.h").read_text()
     found = {name: int(value, 16) for name, value in re.findall(r"#define (GUEST_\w+) (0x[0-9A-Fa-f]+)", text)}
-    return {"mask": found["GUEST_SPACE"] - 1, "reach": found["GUEST_REACH"]}
+    return {"mask": found["GUEST_SPACE"] - 1, "reach": found["GUEST_REACH"], "arena": found["GUEST_ARENA_SIZE"]}
 
 
 def read_uleb(data: bytes, at: int) -> tuple[int, int]:
@@ -193,6 +193,27 @@ def without_zero_runs(address: int, data: bytes) -> list[tuple[int, bytes]]:
     return pieces
 
 
+def heap_base(module: Module) -> int:
+    """The end of all data that the linker placed, from the exported global __heap_base."""
+    exports, globals_ = module.body(7), module.body(6)
+    count, at = read_uleb(exports, 0)
+    for _ in range(count):
+        length, at = read_uleb(exports, at)
+        name, kind = exports[at : at + length], exports[at + length]
+        index, at = read_uleb(exports, at + length + 1)
+        if name == b"__heap_base" and kind == 3:
+            break
+    else:
+        raise PostlinkError("link with --export=__heap_base")
+    _, at = read_uleb(globals_, 0)
+    for _ in range(index + 1):
+        if globals_[at + 2] != 0x41:
+            raise PostlinkError("unsupported global before __heap_base")
+        value, at = read_sleb(globals_, at + 3)
+        at += 1
+    return value
+
+
 def postlink(image: bytes) -> tuple[bytes, dict[str, int]]:
     module = Module.parse(image)
     layout = layout_constants()
@@ -205,7 +226,7 @@ def postlink(image: bytes) -> tuple[bytes, dict[str, int]]:
     swapped = swap_pointers(relocations, segments) if relocations else 0
 
     pieces: list[tuple[int, bytes]] = []
-    host_end, guest_end = 0, 0
+    guest_end = 0
     for segment in segments:
         size = len(segment.data)
         if segment.name.startswith(GUEST_PREFIX):
@@ -213,10 +234,11 @@ def postlink(image: bytes) -> tuple[bytes, dict[str, int]]:
             address = (segment.address ^ layout["mask"]) + layout["reach"] + 1 - size
             pieces += without_zero_runs(address, bytes(segment.data[::-1]))
         else:
-            host_end = max(host_end, segment.address + size)
             pieces += without_zero_runs(segment.address, bytes(segment.data))
-    if pieces and max(host_end, guest_end) >= (guest_end ^ layout["mask"]) + layout["reach"]:
-        raise PostlinkError("static data does not fit below the reversed image")
+    host_end = heap_base(module)
+    free = layout["mask"] - (guest_end + 31 & ~31) - layout["arena"] + layout["reach"] - host_end
+    if free < 0:
+        raise PostlinkError(f"static data and the game's heaps are {-free:,} bytes too large for the memory")
     pieces.sort()
     encoded = uleb(len(pieces)) + b"".join(
         b"\0\x41" + sleb(address) + b"\x0b" + uleb(len(payload)) + payload for address, payload in pieces
@@ -230,7 +252,7 @@ def postlink(image: bytes) -> tuple[bytes, dict[str, int]]:
             body = uleb(len(pieces))
         kept.append((kind, name, encoded if kind == 11 else body))
     module.sections = kept
-    summary = {"pointers": swapped, "guest_end": guest_end, "segments": len(pieces),
+    summary = {"pointers": swapped, "free": free, "segments": len(pieces),
                "data": sum(len(payload) for _, payload in pieces)}
     return module.encode(), summary
 
@@ -245,7 +267,8 @@ def main() -> None:
     except PostlinkError as error:
         sys.exit(f"{arguments.input}: {error}")
     arguments.output.write_bytes(image)
-    print("{output}: {data:,} bytes of data in {segments} segments, {pointers:,} pointers".format(
+    print("{output}: {data:,} bytes of data in {segments} segments, {pointers:,} pointers, "
+          "{free:,} bytes of memory unused".format(
         output=arguments.output.name, **summary))
 
 

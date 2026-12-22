@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = Path("build/port")
 sys.path.insert(0, str(ROOT))
 
-from port.sources import EXCLUDED, GUEST_LIBRARIES, LOOSE_CALLS, UNIT_FLAGS  # noqa: E402
+from port.sources import EXCLUDED, GUEST_LIBRARIES, LOOSE_CALLS, REPLACEABLE, UNIT_FLAGS  # noqa: E402
 from tools.ninja_syntax import Writer  # noqa: E402
 
 # The PowerPC front end gives the source its original meaning: big-endian bitfields, signed
@@ -42,8 +42,14 @@ HOST_FLAGS = """
 """.split()
 LINK_FLAGS = """
     --no-entry --emit-relocs --error-limit=0 --stack-first -z stack-size=262144
-    --initial-memory=67174400 --max-memory=67174400
+    --initial-memory=67174400 --max-memory=67174400 --fatal-warnings --export=__heap_base
 """.split()
+
+# Lets port/src/guest define its own version of any function in the unit.
+REPLACE = "-guest-replaceable"
+
+# Guest functions called by the web page or by host code. Host code exports its own.
+EXPORTS = ["port_init", "port_frame", "port_disc_done"]
 
 # Program modules. The console loaded the last three from disc on demand.
 MODULES = {
@@ -120,9 +126,10 @@ def game_objects(build: Build) -> list[str]:
         # Each module on disc had its own entry and exit functions.
         names = "" if module == "main" else f"-D_prolog={module}_prolog -D_epilog={module}_epilog "
         for folder in folders:
-            objects += [build.guest(s, module, names + flags(s)) for s in sources(folder) if s not in EXCLUDED]
+            objects += [build.guest(s, module, names + flags(s), REPLACE if s in REPLACEABLE else "")
+                        for s in sources(folder) if s not in EXCLUDED]
     # The port replaces the library functions that touch hardware or use PowerPC vectors.
-    objects += [build.guest(s, "main", flags(s), "-guest-replaceable") for s in GUEST_LIBRARIES]
+    objects += [build.guest(s, "main", flags(s), REPLACE) for s in GUEST_LIBRARIES]
     objects += [build.guest(s) for s in sources("port/src/guest")]
     objects += [build.host(s) for s in sources("port/src/host")]
     return objects
@@ -144,7 +151,7 @@ def main() -> None:
         build.rules()
         ninja.build(str(OUT / "generated/musyx_tables.inc"), "generate", implicit=["tools/musyx_tables.py"],
                     variables={"script": "tools/musyx_tables.py"})
-        final = build.wasm("game", game_objects(build))
+        final = build.wasm("game", game_objects(build), " ".join(f"--export={name}" for name in EXPORTS))
         ninja.build("game", "phony", final)
         tests = []
         for test in sorted((ROOT / "port/tests").glob("*.guest.c")):

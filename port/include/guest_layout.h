@@ -13,4 +13,8 @@
 #define GUEST_REACH 0x00010000 // fields this far from a pointer share its reversed address
 #define GUEST_MEMORY_SIZE (GUEST_SPACE + GUEST_REACH)
 
+// The game's heaps start after its static data. The console had 24 MB for the heaps, the
+// program and its data together. Host data must fit below: port/tools/postlink.py checks it.
+#define GUEST_ARENA_SIZE 0x01800000
+
 #endif

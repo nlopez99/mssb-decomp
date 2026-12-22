@@ -17,8 +17,14 @@ extern "C" {
 #endif
 
 // Defines for cached and uncached memory.
+#ifdef PORT
+// The WebAssembly port has one address space, which starts at 0.
+#define OS_BASE_CACHED   (0)
+#define OS_BASE_UNCACHED (0)
+#else
 #define OS_BASE_CACHED   (0x80000000)
 #define OS_BASE_UNCACHED (0xC0000000)
+#endif
 
 // Necessary for inline asm functions.
 #define OS_CACHED_REGION_PREFIX   (0x8000)

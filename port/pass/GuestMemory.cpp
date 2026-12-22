@@ -659,7 +659,7 @@ struct ReverseMemory : PassInfoMixin<ReverseMemory> {
     }
 
     // Append a run of values to the command stream, which lies in guest memory. The pointer in
-    // port/src/host/gx.c is the host address just above the next byte, so it moves down.
+    // port/src/host/commands.c is the host address just above the next byte, so it moves down.
     void append(ArrayRef<StoreInst *> stores) const {
         if (stores.empty()) {
             return;

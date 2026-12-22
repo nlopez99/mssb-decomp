@@ -15,13 +15,21 @@ GUEST_LIBRARIES = [
     *(f"{MATH}/{name}.c" for name in (
         "e_acos", "e_asin", "e_atan2", "e_fmod", "e_pow", "e_rem_pio2", "e_sqrt", "k_cos", "k_rem_pio2", "k_sin",
         "k_tan", "s_atan", "s_copysign", "s_cos", "s_floor", "s_frexp", "s_ldexp", "s_modf", "s_sin", "s_tan",
-        "w_acos", "w_asin", "w_atan2", "w_fmod", "w_pow")),
+        "w_acos", "w_asin")),
     *(f"{GX}/{name}.c" for name in (
         "GXInit", "GXAttr", "GXGeometry", "GXFrameBuf", "GXLight", "GXTexture", "GXBump", "GXTev", "GXPixel",
         "GXDraw", "GXDisplayList", "GXTransform")),
     "src/Dolphin/os/OSAlloc.c",
     "src/Dolphin/os/OSArena.c",
-    "src/Dolphin/gd/GDBase.c",
+    "src/Dolphin/os/OSMessage.c",
+    "src/Dolphin/os/OSSemaphore.c",
+    "src/Dolphin/os/OSTime.c",
+    "src/Dolphin/dvd/dvdfs.c",
+    "src/Dolphin/pad/Padclamp.c",
+    *(f"src/Dolphin/card/{name}.c" for name in (
+        "CARDBios", "CARDBlock", "CARDCheck", "CARDCreate", "CARDDelete", "CARDDir", "CARDFormat", "CARDMount",
+        "CARDNet", "CARDOpen", "CARDRead", "CARDStat", "CARDStatEx", "CARDWrite")),
+    *(f"src/Dolphin/gd/{name}.c" for name in ("GDBase", "GDGeometry", "GDPixel", "GDTev", "GDTexture")),
     "src/Dolphin/mtx/mtx.c",
     "src/Dolphin/mtx/mtxvec.c",
     "src/Dolphin/mtx/mtx44.c",
@@ -29,8 +37,17 @@ GUEST_LIBRARIES = [
     "src/Dolphin/mtx/quat.c",
 ]
 
-# Replaced by port/src.
-EXCLUDED: set[str] = set()
+# These are part of a file in port/src/guest, which includes them.
+EXCLUDED = {"src/static/movie.c", "src/static/static_80008E00.c"}
+
+# Units with functions that port/src replaces one by one, because they waited for hardware or
+# for another thread.
+REPLACEABLE = {
+    "src/static/dvdsys.c",
+    "src/static/graphic.c",
+    "src/static/static_800A8518.c",
+    "src/Unknown/File_0x800a64e0.c",
+}
 
 # Functions that some callers declare with extra parameters or another result type. The
 # console ignored the difference, but a direct WebAssembly call would trap. Callers that pass
@@ -48,6 +65,10 @@ LOOSE_CALLS = """
 UNIT_FLAGS = {
     "src/Musyx/snd_synthapi.c": "-Wno-error=return-type",
     "src/Musyx": "-include port/include/musyx_port.h -Ibuild/port/generated",
+    # These definitions lack their parameters. port/src/guest has complete ones.
+    "src/Dolphin/card/CARDOpen.c": "-D__CARDIsOpened=unused_CARDIsOpened",
+    "src/Dolphin/MSL_C/PPC_EABI/math_ppc.c": "-Dexp2=unused_exp2 -Dsqrtf=unused_sqrtf",
     # The SDK redeclares some functions as static and leaves the bodies of unused ones empty.
+    "src/Dolphin/card": "-include port/include/card_port.h",
     "src/Dolphin": "-include port/include/library_port.h -fms-extensions -Wno-error=return-type",
 }
