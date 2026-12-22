@@ -250,7 +250,7 @@ typedef struct UnkCamera0610 {
 } UnkCamera0610; // size: 0x38
 
 extern UnkTask0610* fn_800B0A5C_insertQueue(void (*callback)(void), u16 arg1);
-extern void fn_8004B208(s32, s32, s32);
+extern void fn_8004B208(s32, s32, s32, f32);
 extern void SetDisplayStateTexture(void*, s32, s32);
 extern void fn_800B9A9C(u8, f32);
 extern void fn_800B9AA8(LITObj* light);
@@ -5662,7 +5662,7 @@ void fn_1_D590(s32 arg0, s32 arg1, f32 arg2) {
             return;
         }
     }
-    fn_8004B208(arg0, arg1, lbl_1_bss_5F62 < 0 ? 0 : lbl_1_bss_5F62);
+    fn_8004B208(arg0, arg1, lbl_1_bss_5F62 < 0 ? 0 : lbl_1_bss_5F62, arg2);
 }
 
 // .text:0x0000D4BC size:0xD4

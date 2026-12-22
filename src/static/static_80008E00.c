@@ -55,7 +55,6 @@ extern void fn_8004B270(void);
 extern void fn_80052188(void);
 extern void fn_8001F16C(void);
 extern void fn_8001AF98(void);
-extern s32 OSWaitSemaphore(OSSemaphore* sema);
 extern OSThread* GXSetCurrentGXThread(void);
 extern void fn_8001E784(void);
 extern void fn_800A9520(void);

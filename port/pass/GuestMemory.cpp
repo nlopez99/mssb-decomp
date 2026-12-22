@@ -22,6 +22,7 @@
 #include "llvm/ADT/MapVector.h"
 #include "llvm/ADT/STLExtras.h"
 #include "llvm/ADT/SmallVector.h"
+#include "llvm/ADT/StringSet.h"
 #include "llvm/IR/Constants.h"
 #include "llvm/IR/DataLayout.h"
 #include "llvm/IR/IRBuilder.h"
@@ -59,10 +60,17 @@ namespace {
     report_fatal_error("guest-memory pass failed", false);
 }
 
+// The console's graphics pipe. Every store to this address appends to the command stream.
+const uint32_t COMMAND_PIPE = 0xCC008000;
+
 const char GUEST_FEATURES[] = "+bulk-memory,+mutable-globals,+nontrapping-fptoint,+sign-ext,+simd128";
 
 cl::opt<std::string> moduleName("guest-module", cl::init("main"),
                                 cl::desc("Program module that owns this file's static data"));
+cl::list<std::string> looseCalls("guest-loose-call", cl::CommaSeparated,
+                                 cl::desc("Functions that some callers declare with the wrong signature"));
+cl::opt<bool> replaceable("guest-replaceable",
+                          cl::desc("Let port code define its own version of any function in this file"));
 
 // ---------------------------------------------------------------------------------------
 // Part 1: console semantics
@@ -263,6 +271,216 @@ struct ConsoleSemantics : PassInfoMixin<ConsoleSemantics> {
         }
     }
 
+    // `void f();` says nothing about parameters. Clang gives such a declaration variable
+    // arguments but calls it with the types it was passed, so use those.
+    static void unprototyped(Module &m) {
+        for (Function &f : make_early_inc_range(m)) {
+            if (!f.isDeclaration() || !f.isVarArg() || f.arg_size() != 0) {
+                continue;
+            }
+            auto *type = FunctionType::get(f.getReturnType(), false);
+            for (User *user : f.users()) {
+                if (auto *call = dyn_cast<CallBase>(user); call && call->getCalledOperand() == &f) {
+                    type = call->getFunctionType();
+                    break;
+                }
+            }
+            auto *plain = Function::Create(type, f.getLinkage(), f.getAddressSpace(), "", &m);
+            plain->takeName(&f);
+            f.replaceAllUsesWith(plain);
+            f.eraseFromParent();
+        }
+    }
+
+    // The console left arguments in registers, so calling a function through a pointer of
+    // another type worked as long as the registers agreed. The game relies on that, but
+    // WebAssembly checks the exact type. Every indirect call therefore passes a fixed set of
+    // values that stands for the registers, and every function has an entry that unpacks them.
+    static constexpr unsigned INTEGERS = 8, FLOATS = 8;
+
+    struct Registers {
+        LLVMContext &context;
+        unsigned integers = 0, floats = 0;
+
+        // The slot that holds a value of this type. A double word starts at an even slot.
+        unsigned slot(Type *type, const Value *where) {
+            unsigned at;
+            if (type->isFloatingPointTy()) {
+                at = INTEGERS + floats++;
+            } else if (type->isIntegerTy(64)) {
+                at = alignTo(integers, 2);
+                integers = at + 2;
+            } else if (type->isPointerTy() || (type->isIntegerTy() && type->getIntegerBitWidth() <= 32)) {
+                at = integers++;
+            } else {
+                fail("unsupported parameter type in an indirect call", where);
+            }
+            if (integers > INTEGERS || floats > FLOATS) {
+                fail("too many parameters in an indirect call", where);
+            }
+            return at;
+        }
+    };
+
+    // Further arguments went on the stack, which these entries do not model. If the game does
+    // call such a function indirectly, linking fails because its entry is missing.
+    static bool fits(const Function &f) {
+        unsigned integers = 0, floats = 0;
+        for (const Argument &a : f.args()) {
+            a.getType()->isFloatingPointTy() ? floats++ : integers += a.getType()->isIntegerTy(64) ? 3 : 1;
+        }
+        return integers <= INTEGERS && floats <= FLOATS;
+    }
+
+    static FunctionType *entryType(LLVMContext &context) {
+        SmallVector<Type *, 16> params(INTEGERS, Type::getInt32Ty(context));
+        params.append(FLOATS, Type::getDoubleTy(context));
+        return FunctionType::get(Type::getInt32Ty(context), params, false);
+    }
+
+    // Results that do not fit the integer register go through guest memory.
+    static Constant *wideResult(Module &m) { return m.getOrInsertGlobal("port_wide_result", Type::getInt64Ty(m.getContext())); }
+    static bool isWide(Type *type) { return type->isFloatingPointTy() || type->isIntegerTy(64); }
+
+    static Function *entryOf(Function *f) {
+        Module &m = *f->getParent();
+        std::string name = (f->getName() + ".entry").str();
+        if (Function *existing = m.getFunction(name)) {
+            return existing;
+        }
+        auto linkage = f->isDeclaration() ? GlobalValue::ExternalLinkage : f->getLinkage();
+        Function *entry = Function::Create(entryType(m.getContext()), linkage, name, m);
+        retarget(*entry);
+        return entry;
+    }
+
+    static void defineEntry(Function *f) {
+        Function *entry = entryOf(f);
+        IRBuilder<> b(BasicBlock::Create(f->getContext(), "", entry));
+        Registers registers{f->getContext()};
+        SmallVector<Value *, 8> args;
+        for (Argument &a : f->args()) {
+            Type *type = a.getType();
+            unsigned at = registers.slot(type, f);
+            Value *value = entry->getArg(at);
+            if (type->isIntegerTy(64)) {
+                value = b.CreateOr(b.CreateShl(b.CreateZExt(value, type), 32), b.CreateZExt(entry->getArg(at + 1), type));
+            } else if (type->isPointerTy()) {
+                value = b.CreateIntToPtr(value, type);
+            } else {
+                value = type->isFloatTy() ? b.CreateFPTrunc(value, type) : b.CreateTruncOrBitCast(value, type);
+            }
+            args.push_back(value);
+        }
+        CallInst *call = b.CreateCall(f, args);
+        call->setAttributes(f->getAttributes());
+        Type *type = f->getReturnType();
+        Value *result = b.getInt32(0);
+        if (isWide(type)) {
+            b.CreateStore(type->isFloatTy() ? b.CreateFPExt(call, b.getDoubleTy()) : call, wideResult(*f->getParent()));
+        } else if (type->isPointerTy()) {
+            result = b.CreatePtrToInt(call, b.getInt32Ty());
+        } else if (type->isIntegerTy()) {
+            bool isSigned = f->hasRetAttribute(Attribute::SExt);
+            result = isSigned ? b.CreateSExt(call, b.getInt32Ty()) : b.CreateZExt(call, b.getInt32Ty());
+        } else if (!type->isVoidTy()) {
+            fail("unsupported result type for an indirect call", f);
+        }
+        b.CreateRet(result);
+    }
+
+    static void callEntry(CallBase *call, Value *target) {
+        IRBuilder<> b(call);
+        Registers registers{call->getContext()};
+        SmallVector<Value *, 16> args(INTEGERS, b.getInt32(0));
+        args.append(FLOATS, ConstantFP::get(b.getDoubleTy(), 0.0));
+        for (unsigned n = 0; n < call->arg_size(); n++) {
+            Value *value = call->getArgOperand(n);
+            Type *type = value->getType();
+            unsigned at = registers.slot(type, call);
+            if (type->isIntegerTy(64)) {
+                args[at + 1] = b.CreateTrunc(value, b.getInt32Ty());
+                value = b.CreateTrunc(b.CreateLShr(value, 32), b.getInt32Ty());
+            } else if (type->isPointerTy()) {
+                value = b.CreatePtrToInt(value, b.getInt32Ty());
+            } else if (type->isFloatingPointTy()) {
+                value = type->isFloatTy() ? b.CreateFPExt(value, b.getDoubleTy()) : value;
+            } else {
+                value = call->paramHasAttr(n, Attribute::SExt) ? b.CreateSExt(value, b.getInt32Ty())
+                                                               : b.CreateZExt(value, b.getInt32Ty());
+            }
+            args[at] = value;
+        }
+        Value *result = b.CreateCall(entryType(call->getContext()), target, args);
+        Type *type = call->getType();
+        if (isWide(type)) {
+            Type *stored = type->isIntegerTy() ? type : b.getDoubleTy();
+            result = b.CreateLoad(stored, wideResult(*call->getModule()));
+            result = type->isFloatTy() ? b.CreateFPTrunc(result, type) : result;
+        } else if (type->isPointerTy()) {
+            result = b.CreateIntToPtr(result, type);
+        } else if (type->isIntegerTy()) {
+            result = b.CreateTruncOrBitCast(result, type);
+        }
+        if (!type->isVoidTy()) {
+            call->replaceAllUsesWith(result);
+        }
+        call->eraseFromParent();
+    }
+
+    static void indirectCalls(Module &m) {
+        StringSet<> loose;
+        for (const std::string &name : looseCalls) {
+            loose.insert(name);
+        }
+        SmallVector<Function *, 64> functions;
+        SmallVector<CallBase *, 64> calls;
+        for (Function &f : m) {
+            if (f.isIntrinsic()) {
+                continue;
+            }
+            functions.push_back(&f);
+            for (Instruction &i : instructions(f)) {
+                auto *call = dyn_cast<CallBase>(&i);
+                if (!call || isa<IntrinsicInst>(call) || call->isInlineAsm()) {
+                    continue;
+                }
+                auto *target = dyn_cast<Function>(call->getCalledOperand());
+                if (!target || (target->isDeclaration() && loose.contains(target->getName()))) {
+                    calls.push_back(call);
+                }
+            }
+        }
+        for (Function *f : functions) {
+            SmallVector<CallBase *, 16> direct;
+            bool escapes = false;
+            for (User *user : f->users()) {
+                auto *call = dyn_cast<CallBase>(user);
+                if (call && call->getCalledOperand() == f && !is_contained(call->args(), f)) {
+                    direct.push_back(call);
+                } else {
+                    escapes = true;
+                }
+            }
+            if (escapes) {
+                Function *entry = entryOf(f);
+                f->replaceAllUsesWith(entry);
+                for (CallBase *call : direct) {
+                    call->setCalledOperand(f);
+                }
+            }
+            // Another file may take the address of any function that is visible to it.
+            if (!f->isDeclaration() && (escapes || !f->hasLocalLinkage()) && fits(*f)) {
+                defineEntry(f);
+            }
+        }
+        for (CallBase *call : calls) {
+            Value *target = call->getCalledOperand();
+            auto *f = dyn_cast<Function>(target);
+            callEntry(call, f && !f->getName().ends_with(".entry") ? entryOf(f) : target);
+        }
+    }
+
     static void byValue(Function &f, const DataLayout &layout) {
         for (Instruction &i : instructions(f)) {
             auto *call = dyn_cast<CallBase>(&i);
@@ -293,7 +511,16 @@ struct ConsoleSemantics : PassInfoMixin<ConsoleSemantics> {
         }
         for (Function &f : m) {
             retarget(f);
+            // C leaves the body of a plain inline function to another file, which the original
+            // compiler did not require.
+            if (f.hasAvailableExternallyLinkage()) {
+                f.setLinkage(GlobalValue::LinkOnceODRLinkage);
+            }
+            if (replaceable && !f.isDeclaration() && f.hasExternalLinkage()) {
+                f.setLinkage(GlobalValue::WeakAnyLinkage);
+            }
         }
+        unprototyped(m);
         variadicFunctions(m);
         for (Function &f : m) {
             if (!f.isDeclaration()) {
@@ -304,6 +531,7 @@ struct ConsoleSemantics : PassInfoMixin<ConsoleSemantics> {
                 a.removeAttr(Attribute::ByVal);
             }
         }
+        indirectCalls(m);
         for (Function &f : m) {
             if (!f.isDeclaration()) {
                 arithmetic(f);
@@ -400,6 +628,8 @@ struct ReverseMemory : PassInfoMixin<ReverseMemory> {
             for (Instruction *marker : markers) {
                 marker->eraseFromParent();
             }
+            // The instruction after the frame can be a local that an earlier round erased.
+            b.SetInsertPoint(frame->getNextNode());
             local->replaceAllUsesWith(b.CreateConstInBoundsGEP1_32(b.getInt8Ty(), frame, offset));
             local->eraseFromParent();
         }
@@ -415,12 +645,69 @@ struct ReverseMemory : PassInfoMixin<ReverseMemory> {
         return b.CreateShuffleVector(vector, order);
     }
 
+    static StoreInst *pipeStore(Instruction &i) {
+        auto *store = dyn_cast<StoreInst>(&i);
+        if (!store) {
+            return nullptr;
+        }
+        auto *address = dyn_cast<ConstantExpr>(store->getPointerOperand());
+        if (!address || address->getOpcode() != Instruction::IntToPtr) {
+            return nullptr;
+        }
+        auto *value = dyn_cast<ConstantInt>(address->getOperand(0));
+        return value && value->getZExtValue() == COMMAND_PIPE ? store : nullptr;
+    }
+
+    // Append a run of values to the command stream, which lies in guest memory. The pointer in
+    // port/src/host/gx.c is the host address just above the next byte, so it moves down.
+    void append(ArrayRef<StoreInst *> stores) const {
+        if (stores.empty()) {
+            return;
+        }
+        Module &m = *stores.front()->getModule();
+        uint64_t size = 0;
+        for (StoreInst *store : stores) {
+            size += layout->getTypeStoreSize(store->getValueOperand()->getType());
+        }
+        IRBuilder<> b(stores.front());
+        Constant *next = m.getOrInsertGlobal("gx_command_next", b.getPtrTy());
+        Value *base = b.CreateInBoundsGEP(b.getInt8Ty(), b.CreateLoad(b.getPtrTy(), next), b.getInt32(-int32_t(size)));
+        b.CreateStore(base, next);
+        for (StoreInst *store : stores) {
+            b.SetInsertPoint(store);
+            Value *value = store->getValueOperand();
+            size -= layout->getTypeStoreSize(value->getType());
+            if (value->getType()->isVectorTy()) {
+                value = reverseLanes(b, value);
+            }
+            b.CreateAlignedStore(value, b.CreateConstInBoundsGEP1_32(b.getInt8Ty(), base, size), Align(1));
+            store->eraseFromParent();
+        }
+    }
+
+    void commandPipe(Function &f) const {
+        for (BasicBlock &block : f) {
+            SmallVector<StoreInst *, 32> run;
+            for (Instruction &i : make_early_inc_range(block)) {
+                if (StoreInst *store = pipeStore(i)) {
+                    run.push_back(store);
+                } else if (isa<CallBase>(i) && !isa<IntrinsicInst>(i)) {
+                    append(run);
+                    run.clear();
+                }
+            }
+            append(run);
+        }
+    }
+
     void run(Function &f) {
         mergeLocals(f);
         SmallVector<Instruction *, 64> work;
         for (Instruction &i : instructions(f)) {
             if (isa<LoadInst>(i) || isa<StoreInst>(i) || isa<MemIntrinsic>(i) || isa<BitCastInst>(i)) {
-                work.push_back(&i);
+                if (!pipeStore(i)) {
+                    work.push_back(&i);
+                }
             }
         }
         for (Instruction *i : work) {
@@ -610,6 +897,7 @@ struct ReverseMemory : PassInfoMixin<ReverseMemory> {
         for (Function &f : m) {
             if (!f.isDeclaration()) {
                 run(f);
+                commandPipe(f);
             }
         }
         std::string description = layout->getStringRepresentation();

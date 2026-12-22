@@ -47,6 +47,7 @@ void SKNLoadFile(sHdr* hdr) {
     SKNInit();
 }
 
+#ifdef __MWERKS__
 // .text:0x800BF1A4 size:0x1C
 asm void SKNFlushByIndex1(register u16* indices, register u32 count, register void* base) {
     nofralloc
@@ -901,6 +902,46 @@ L_800C06B0:
     addi r1, r1, 0xa0
     blr
 }
+
+#else
+// The console streams vertices through the locked cache. The port transforms them in place
+// with SIMD kernels, whose names end in the vertex format. See port/src/host/skinning.c.
+void port_skin_one_floats(Mtx m, void* src, void* dst, u32 count, f32 scale);
+void port_skin_two_floats(Mtx m0, Mtx m1, void* weights, void* src, void* dst, u32 count, f32 scale);
+void port_skin_add_floats(Mtx m, void* weights, void* indices, void* src, void* dst, u32 count, f32 scale);
+void port_skin_one_shorts(Mtx m, void* src, void* dst, u32 count, f32 scale);
+void port_skin_two_shorts(Mtx m0, Mtx m1, void* weights, void* src, void* dst, u32 count, f32 scale);
+void port_skin_add_shorts(Mtx m, void* weights, void* indices, void* src, void* dst, u32 count, f32 scale);
+
+void SKNInit(void) {}
+
+#define DEFINE_SKIN(name, format, scale)                                                                               \
+    void name(sBone** bones, sHdr* hdr, char* positionArray) {                                                        \
+        u32 i;                                                                                                        \
+        for (i = 0; i < hdr->numSk1List; i++) {                                                                       \
+            SK1List* list = &hdr->sk1ListArray[i];                                                                    \
+            port_skin_one_##format(bones[list->boneIndex]->skinMtx, (char*)list->vertSrc + list->vertSrcOffset,       \
+                                   positionArray + (u32)list->vertDst + list->vertSrcOffset, list->count, scale);     \
+        }                                                                                                             \
+        for (i = 0; i < hdr->numSk2List; i++) {                                                                       \
+            SK2List* list = &hdr->sk2ListArray[i];                                                                    \
+            port_skin_two_##format(bones[list->bone0Index]->skinMtx, bones[list->bone1Index]->skinMtx, list->weights, \
+                                   (char*)list->vertSrc + list->vertSrcOffset,                                        \
+                                   positionArray + (u32)list->vertDst + list->vertSrcOffset, list->count, scale);     \
+        }                                                                                                             \
+        if (hdr->numSkAccList && hdr->skBzeroSize) {                                                                  \
+            memset(positionArray + (u32)hdr->skBzeroBase, 0, (hdr->skBzeroSize + 0x1F) & ~0x1F);                      \
+        }                                                                                                             \
+        for (i = 0; i < hdr->numSkAccList; i++) {                                                                     \
+            SKAccList* list = &hdr->skAccListArray[i];                                                                \
+            port_skin_add_##format(bones[list->boneIndex]->skinMtx, list->weights, list->vertIndices, list->vertSrc,  \
+                                   positionArray + (u32)list->vertDst, list->count, scale);                           \
+        }                                                                                                             \
+    }
+
+DEFINE_SKIN(fn_800BF2A8, shorts, (f32)(1 << hdr->posNrmShift))
+DEFINE_SKIN(SKNIt, floats, 1.0f)
+#endif
 
 // .text:0x800C0770 size:0x4C
 void convertTextureHeader(void* tex) {

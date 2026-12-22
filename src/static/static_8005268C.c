@@ -2,7 +2,7 @@
 #include "C3/frustum.h"
 #include "static/UnknownHomes_Static.h"
 #include "Dolphin/gx.h"
-#include "Dolphin/mtx.h"
+#include "Dolphin/mtxext.h"
 #include "math.h"
 #include "string.h"
 

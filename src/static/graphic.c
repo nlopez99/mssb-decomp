@@ -5,6 +5,8 @@
 #include "Dolphin/vi.h"
 #include "Dolphin/PPCArch.h"
 
+extern OSThread* GXSetCurrentGXThread(void);
+
 typedef struct DrawLink {
     u32 next : 30;
     u32 field : 1;

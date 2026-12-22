@@ -106,10 +106,17 @@ void __mtfsb1(int);
 f64 __setflm(f64);
 
 #define FABS(x) (f32) __fabs(x)
+#ifdef __MWERKS__
 inline f64 fabs(f64 x) { return __fabs(x); }
 
 inline f128 fabsl(f128 x) { return __fabs((f64)x); }
 inline f32 fabsf(f32 x) { return __fabsf(x); }
+#else
+// Other compilers build these in.
+f64 fabs(f64);
+f128 fabsl(f128);
+f32 fabsf(f32);
+#endif
 
 /**
  * kludges for emulating inlined f versions of funcs.
@@ -152,6 +159,7 @@ static inline f32 dolsqrtf(f32 x) { return x > 0.0f ? __builtin_sqrtf(x) : x; }
 #   define SQRT2_LINKAGE static
 #endif
 
+#ifdef __MWERKS__
 SQRT2_LINKAGE inline float dolsqrtf2(float x) {
     static const double _half = .5;
     static const double _three = 3.0;
@@ -170,6 +178,9 @@ SQRT2_LINKAGE inline float dolsqrtf2(float x) {
     else
         return x;
 }
+#else
+static inline float dolsqrtf2(float x) { return __builtin_sqrtf(x); }
+#endif
 
 static inline f32 scaleValue(f32 scale, f32 value) { return scale * value; }
 

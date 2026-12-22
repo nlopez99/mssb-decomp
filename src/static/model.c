@@ -119,7 +119,7 @@ void fn_800B2BA8(ModelNode* node, u16 joint, ModelNode* src, u16 bone);
 ModelTable* ActorObjectInitTable(u16 count);
 void fn_800BDC88(ModelTable* table, u16 slot, u16 id, ActorLayout* layout, ANIMBank* bank, sHdr* skin);
 void convertTextureHeader(void* tex);
-void GXSetCurrentGXThread(void);
+OSThread* GXSetCurrentGXThread(void);
 void LITInitDir(LITObj* light, f32 nx, f32 ny, f32 nz);
 void LITXForm(LITObj* light, Mtx view);
 void fn_80052694(s32 idx);

@@ -193,7 +193,7 @@ void ARQPostRequest(ARQRequest* task, u32 owner, u32 type, u32 priority, u32 sou
 	OSRestoreInterrupts(enabled);
 }
 
-ARQRemoveOwnerRequest(int in)
+void ARQRemoveOwnerRequest(u32 in)
 {
 	BOOL interrupts;
 	ARQRequest* queue;

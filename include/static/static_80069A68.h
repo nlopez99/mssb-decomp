@@ -27,6 +27,6 @@ void fn_8006B78C(void);
 void fn_8006BB60(void);
 void fn_8006BE00(void);
 void fn_8006C088(s32 alt);
-void fn_8006C0D0(void);
+void* fn_8006C0D0(void);
 
 #endif // !__STATIC_STATIC_80069A68_H_

@@ -32,7 +32,22 @@ GUEST_LIBRARIES = [
 # Replaced by port/src.
 EXCLUDED: set[str] = set()
 
+# Functions that some callers declare with extra parameters or another result type. The
+# console ignored the difference, but a direct WebAssembly call would trap. Callers that pass
+# too few arguments need a fix in the source instead.
+LOOSE_CALLS = """
+    ReverbHIModify SKNLoadFile
+    fn_80009018 fn_8000CEF0 fn_8000FE54 fn_8000FF04 fn_800118AC fn_80021188 fn_800211BC fn_80021410 fn_80021AC0
+    fn_80022CB4 fn_80025FFC fn_80037BAC fn_80038CD0 fn_80048820 fn_80048BEC fn_80048E00 fn_8004BAEC fn_8004BD6C
+    fn_80050F78 fn_80052634 fn_80052D70 fn_80062ED4 fn_80063010 fn_800637BC fn_800637D4 fn_800638B4 fn_8006C3F8
+    fn_8006C6C4 fn_800A6870 fn_800B0A14_removeQueue fn_800B0A5C_insertQueue fn_800B216C fn_800B2BA8 fn_800B4A44
+    fn_800B4C40
+""".split()
+
 # Extra compiler flags by file or folder.
 UNIT_FLAGS = {
+    "src/Musyx/snd_synthapi.c": "-Wno-error=return-type",
     "src/Musyx": "-include port/include/musyx_port.h -Ibuild/port/generated",
+    # The SDK redeclares some functions as static and leaves the bodies of unused ones empty.
+    "src/Dolphin": "-include port/include/library_port.h -fms-extensions -Wno-error=return-type",
 }

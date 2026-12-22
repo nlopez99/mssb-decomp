@@ -1,4 +1,5 @@
 #include "static/static_800096DC.h"
+#include "C3/shadow.h"
 #include "menus/scene.h"
 #include "static/text_state.h"
 #include "static/graphic.h"

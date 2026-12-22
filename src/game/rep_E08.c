@@ -178,7 +178,7 @@ extern u8 lbl_803CBC3C[];
 
 extern UnkE08Fielder g_Fielders[9];
 
-void fn_8001B4D8(int actor);
+void fn_8001B4D8(int actor, BOOL apply);
 s16 fn_8001B35C(int actor, int which);
 void** fn_800111D8(UnkE08Actor* actor);
 f32 fn_800B4A44(void* model, u16 anim);
@@ -2413,7 +2413,7 @@ void fn_3_60804(s32 i, BOOL mode) {
             anim->_48 = 1;
         }
     } else if (anim->_42 == 0) {
-        fn_8001B4D8(i);
+        fn_8001B4D8(i, mode);
         if (anim->_48 == 1) {
             anim->_10.x = anim->_2C.x;
             anim->_10.z = anim->_2C.z;

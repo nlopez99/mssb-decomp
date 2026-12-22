@@ -209,6 +209,7 @@ typedef struct {
 
 void OSInitSemaphore(OSSemaphore *a, BOOL b);
 s32 OSSignalSemaphore(OSSemaphore *a);
+s32 OSWaitSemaphore(volatile OSSemaphore *a);
 
 // RTC defines.
 #define RTC_CMD_READ  0x20000000

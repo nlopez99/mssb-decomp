@@ -13,7 +13,7 @@ extern "C" {
 #ifdef __MWERKS__
 #define AT_ADDRESS(addr) : (addr)
 #else
-#define AT_ADDRESS(addr)
+#define AT_ADDRESS(addr) __attribute__((weak))
 #endif
 
 // Defines for cached and uncached memory.

@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = Path("build/port")
 sys.path.insert(0, str(ROOT))
 
+from port.sources import EXCLUDED, GUEST_LIBRARIES, LOOSE_CALLS, UNIT_FLAGS  # noqa: E402
 from tools.ninja_syntax import Writer  # noqa: E402
 
 # The PowerPC front end gives the source its original meaning: big-endian bitfields, signed
@@ -30,7 +31,7 @@ GUEST_FLAGS = """
     -fshort-wchar -fsigned-char -mlong-double-64 -fwrapv -fno-strict-aliasing
     -fno-delete-null-pointer-checks -Wno-everything -Werror=implicit-function-declaration
     -Werror=return-type
-    -DNDEBUG=1 -DVERNUM=0 -DVERSION=0 -DNONMATCHING=0
+    -DNDEBUG=1 -DVERNUM=0 -DVERSION=0 -DNONMATCHING=0 -D__wasm__=1
     -include port/include/prefix.h -Iport/include -Iinclude -Iinclude/stl -Isrc/static
 """.split()
 GUEST_LAYOUT = "E-m:e-p:32:32-p10:8:8-p20:8:8-i64:64-n32:64-S128-ni:1:10:20"
@@ -40,8 +41,8 @@ HOST_FLAGS = """
     -Iport/include
 """.split()
 LINK_FLAGS = """
-    --no-entry --emit-relocs --export-dynamic --stack-first -z stack-size=262144
-    --initial-memory=67174400 --max-memory=67174400 --no-growable-memory
+    --no-entry --emit-relocs --error-limit=0 --stack-first -z stack-size=262144
+    --initial-memory=67174400 --max-memory=67174400
 """.split()
 
 # Program modules. The console loaded the last three from disc on demand.
@@ -75,7 +76,7 @@ class Build:
             "guest",
             f"{tools['clang']} {' '.join(GUEST_FLAGS)} $flags -MMD -MF $out.d -MT $out -emit-llvm -c $in -o $out.bc && "
             f"{tools['opt']} -mtriple=wasm32-unknown-unknown -data-layout={GUEST_LAYOUT} "
-            f"-load-pass-plugin={self.plugin} -guest-module=$module '-passes=default<O2>' $out.bc -o $out.opt.bc && "
+            f"-load-pass-plugin={self.plugin} -guest-loose-call={','.join(LOOSE_CALLS)} -guest-module=$module $passflags '-passes=default<O2>' $out.bc -o $out.opt.bc && "
             f"{tools['llc']} -O2 -filetype=obj $out.opt.bc -o $out",
             "GUEST $in", depfile="$out.d", deps="gcc",
         )
@@ -88,10 +89,10 @@ class Build:
         n.rule("copy", "cp $in $out", "COPY $out")
         n.build(self.plugin, "plugin", "port/pass/GuestMemory.cpp", implicit=["port/include/guest_layout.h"])
 
-    def guest(self, source: str, module: str = "main", flags: str = "") -> str:
+    def guest(self, source: str, module: str = "main", flags: str = "", passflags: str = "") -> str:
         target = str(OUT / "obj" / Path(source).with_suffix(".o"))
         self.ninja.build(target, "guest", source, implicit=[self.plugin], order_only=[str(OUT / "generated/musyx_tables.inc")],
-                         variables={"module": module, "flags": flags})
+                         variables={"module": module, "flags": flags, "passflags": passflags})
         return target
 
     def host(self, source: str, flags: str = "") -> str:
@@ -111,16 +112,17 @@ def sources(folder: str) -> list[str]:
 
 
 def game_objects(build: Build) -> list[str]:
-    from port.sources import EXCLUDED, GUEST_LIBRARIES, UNIT_FLAGS
-
     def flags(source: str) -> str:
         return " ".join(value for prefix, value in UNIT_FLAGS.items() if source.startswith(prefix))
 
     objects = []
     for module, folders in MODULES.items():
+        # Each module on disc had its own entry and exit functions.
+        names = "" if module == "main" else f"-D_prolog={module}_prolog -D_epilog={module}_epilog "
         for folder in folders:
-            objects += [build.guest(s, module, flags(s)) for s in sources(folder) if s not in EXCLUDED]
-    objects += [build.guest(s, "main", flags(s)) for s in GUEST_LIBRARIES]
+            objects += [build.guest(s, module, names + flags(s)) for s in sources(folder) if s not in EXCLUDED]
+    # The port replaces the library functions that touch hardware or use PowerPC vectors.
+    objects += [build.guest(s, "main", flags(s), "-guest-replaceable") for s in GUEST_LIBRARIES]
     objects += [build.guest(s) for s in sources("port/src/guest")]
     objects += [build.host(s) for s in sources("port/src/host")]
     return objects

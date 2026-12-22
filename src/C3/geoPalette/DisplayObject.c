@@ -1330,6 +1330,7 @@ void fn_800BD1E8(DOShadowCallback arg0) {
     lbl_803CC20C = arg0;
 }
 
+#ifdef __MWERKS__
 // .text:0x800BD1F0 size:0x8
 asm void __MTGQR5(register u32 val) {
     nofralloc
@@ -1350,6 +1351,12 @@ asm void __MTGQR7(register u32 val) {
     mtspr GQR7, val
     blr
 }
+#else
+// The port's vertex loops take their formats as arguments.
+void __MTGQR5(register u32 val) {}
+void __MTGQR6(register u32 val) {}
+void __MTGQR7(register u32 val) {}
+#endif
 
 // .text:0x800BD208 size:0x38
 void GQRSetup7(u32 loadScale, u32 loadType, u32 storeScale, u32 storeType) {
