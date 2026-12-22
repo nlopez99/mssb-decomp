@@ -49,6 +49,11 @@ static void WriteProjPS(const register f32 src[6], register volatile void* dst)
 		psq_st ps_1,  0(dst), 0, 0
 		psq_st ps_2,  0(dst), 0, 0
 	}
+#else
+	u32 i;
+	for (i = 0; i < 6; i++) {
+		GX_WRITE_F32(src[i]);
+	}
 #endif // clang-format on
 }
 
@@ -68,6 +73,11 @@ inline static void Copy6Floats(const register f32 src[6], register f32 dst[6])
 		psq_st ps_0,  0(dst), 0, 0
 		psq_st ps_1,  8(dst), 0, 0
 		psq_st ps_2, 16(dst), 0, 0
+	}
+#else
+	u32 i;
+	for (i = 0; i < 6; i++) {
+		dst[i] = src[i];
 	}
 #endif // clang-format on
 }
@@ -157,6 +167,11 @@ void WriteMTXPS4x3(register volatile void* dst, register const Mtx src)
 		psq_st ps_4, 0(dst),  0, 0
 		psq_st ps_5, 0(dst),  0, 0
 	}
+#else
+	u32 i;
+	for (i = 0; i < 12; i++) {
+		GX_WRITE_F32(src[0][i]);
+	}
 #endif // clang-format on
 }
 
@@ -193,6 +208,13 @@ void WriteMTXPS3x3(register volatile void* dst, register const Mtx src)
 		psq_st ps_4, 0(dst),  0, 0
 		stfs   ps_5, 0(dst)
 	}
+#else
+	u32 i;
+	for (i = 0; i < 12; i++) {
+		if (i % 4 != 3) {
+			GX_WRITE_F32(src[0][i]);
+		}
+	}
 #endif // clang-format on
 }
 
@@ -215,6 +237,11 @@ void WriteMTXPS4x2(register volatile void* dst, register const Mtx src)
 		psq_st ps_1, 0(dst),  0, 0
 		psq_st ps_2, 0(dst),  0, 0
 		psq_st ps_3, 0(dst),  0, 0
+	}
+#else
+	u32 i;
+	for (i = 0; i < 8; i++) {
+		GX_WRITE_F32(src[0][i]);
 	}
 #endif // clang-format on
 }

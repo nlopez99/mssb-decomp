@@ -454,7 +454,14 @@ static void draw_lines(const Layout *l, const Plan *plan, u32 primitive, u32 cou
 }
 
 // Draw vertices that are used only once.
-#define FLAT_LIMIT 120 // more vertices than this cost more here than a separate draw
+// Up to this many vertices, transforming them here costs less than a separate draw. The page can
+// set 0 to leave all of them to the GPU, which helps to find out where a wrong picture comes from.
+static u32 flat_limit = 120;
+
+EXPORT("gpu_set_flat_limit") void gpu_set_flat_limit(u32 vertices) {
+    flat_limit = vertices;
+}
+
 
 static void draw_once(const Layout *l, const Plan *plan, u32 primitive, const u8 *p, u32 count) {
     if (count > MAX_VERTICES) {
@@ -469,7 +476,7 @@ static void draw_once(const Layout *l, const Plan *plan, u32 primitive, const u8
         }
         return;
     }
-    BOOL32 flat = plan->flat && count <= FLAT_LIMIT;
+    BOOL32 flat = plan->flat && count <= flat_limit;
     u32 attributes = flat ? flat_attributes(plan) : l->attributes;
     u32 indices = index_count(primitive, count);
     Room room = record_reserve(attributes, count, indices);
@@ -522,13 +529,18 @@ static u32 page = 1, page_vertices, page_indices; // where the next mesh goes
 static u8 store[STORE_BYTES] __attribute__((aligned(16)));
 static u32 store_used;
 
-// Start over when something is full. Meshes come back when they are drawn the next time.
 void vertices_forget(void) {
     __builtin_memset(mesh_table, 0, sizeof(mesh_table));
     mesh_count = 1;
     store_used = 0;
     page = 1;
     page_vertices = page_indices = 0;
+}
+
+// Something is full. Meshes come back when they are drawn the next time.
+static void start_over(void) {
+    record_flush(); // earlier draws still need the old buffers
+    vertices_forget();
 }
 
 static void *keep(u32 bytes) {
@@ -673,7 +685,7 @@ static Mesh *new_mesh(const Layout *l, const u8 *p, const u8 *end, u32 slot, u32
     u32 room = run.vertices * sizeof(Vertex) + run.indices * sizeof(u16) + 12 * sizeof(ArrayUse) + 64;
     for (u32 attempt = 0; attempt < 2; attempt++) {
         if (mesh_count == MESHES || store_used + room > STORE_BYTES) {
-            vertices_forget();
+            start_over();
         }
         Mesh *mesh = &meshes[mesh_count];
         guest address = ((u32)(uintptr_t)p - 1 - GUEST_REACH) ^ GUEST_MASK;
@@ -692,7 +704,7 @@ static Mesh *new_mesh(const Layout *l, const u8 *p, const u8 *end, u32 slot, u32
             mesh_table[slot] = mesh_count++;
             return mesh;
         }
-        vertices_forget();
+        start_over();
     }
     return NULL;
 }

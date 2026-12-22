@@ -164,7 +164,7 @@ def main() -> None:
         ninja.build("game", "phony", build.wasm("game", objects, exports(EXPORTS)))
         # The tests use the whole game, so they are linked with it.
         tests = sources("port/tests")
-        names = [name for test in tests for name in re.findall(r"^void (test_\w+)", (ROOT / test).read_text(), re.M)]
+        names = [name for test in tests for name in re.findall(r"^void ((?:test|scene)_\w+)", (ROOT / test).read_text(), re.M)]
         ninja.build("tests", "phony", build.wasm("tests", objects + [build.guest(test, "test") for test in tests],
                                                  exports(EXPORTS + names)))
         ninja.default("game")

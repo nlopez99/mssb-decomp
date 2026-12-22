@@ -1,0 +1,78 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Graphics tests</title>
+<canvas id="screen" width="640" height="448"></canvas>
+<script type="module">
+  // Shows a scene from port/tests/scenes.guest.c and reports the pixels it cares about.
+  import { Renderer } from '/port/web/renderer.js';
+
+  // ?scale=2 draws in a higher resolution, ?flat=0 leaves every vertex to the GPU.
+  const parameters = new URL(location).searchParams;
+  const scale = Number(parameters.get('scale') ?? 1);
+  const errors = [];
+  let messages = [];
+  let instance;
+  const canvas = document.getElementById('screen');
+  const renderer = new Renderer(canvas, { keep: true, scale, onError: (text) => errors.push(text) });
+  const text = (at, length) => new TextDecoder().decode(new Uint8Array(instance.exports.memory.buffer, at, length));
+  const module = await WebAssembly.compileStreaming(fetch('/build/port/tests.wasm'));
+  const saved = [];
+  const env = {
+    ...renderer.imports(),
+    log: (at, length) => { messages.push(text(at, length)); },
+    fatal: (at, length) => { throw new Error(text(at, length)); },
+    clock: () => Date.UTC(2005, 7, 29),
+    save_module: (i, at, length) => { saved[i] = new Uint8Array(instance.exports.memory.buffer).slice(at, at + length); },
+    restore_module: (i, at) => { new Uint8Array(instance.exports.memory.buffer).set(saved[i], at); },
+  };
+  for (const { name } of WebAssembly.Module.imports(module)) {
+    env[name] ??= () => 0;
+  }
+  instance = await WebAssembly.instantiate(module, { env });
+  const game = instance.exports;
+  renderer.attach(game);
+  const at = game.handover(0x40);
+  const bytes = new Uint8Array(game.memory.buffer);
+  bytes.set(new TextEncoder().encode('GYQE01'), at);
+  bytes.set([1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], at + 0x20);
+  game.port_init(at, at + 0x20, 12, 0);
+  if (parameters.has('flat')) {
+    game.gpu_set_flat_limit(Number(parameters.get('flat')));
+  }
+
+  window.scenes = Object.keys(game).filter((name) => name.startsWith('scene_'));
+  window.show = (name) => {
+    messages = [];
+    errors.length = 0;
+    game[name]();
+    const { gl } = renderer;
+    for (let code = gl.getError(); code; code = gl.getError()) {
+      errors.push(`WebGL error 0x${code.toString(16)}`);
+    }
+    const pixels = renderer.readPixels(0, 0, 640 * scale, 448 * scale);
+    const failures = [];
+    let checks = 0;
+    for (const message of messages.join('\n').split('\n')) {
+      const [word, x, y, color, tolerance] = message.split(' ');
+      if (word !== 'expect') {
+        if (message.trim()) {
+          errors.push(message);
+        }
+        continue;
+      }
+      checks++;
+      const start = (+y * 640 * scale + +x) * scale * 4;
+      const wanted = [0, 2, 4].map((i) => parseInt(color.slice(i, i + 2), 16));
+      if (wanted.some((value, i) => Math.abs(value - pixels[start + i]) > +tolerance)) {
+        const got = [...pixels.subarray(start, start + 3)].map((v) => v.toString(16).padStart(2, '0')).join('');
+        failures.push(`pixel ${x}, ${y} is ${got}, not ${color}`);
+      }
+    }
+    return { checks, failures, errors: [...errors] };
+  };
+  // The canvas itself, which is what people see.
+  window.picture = () => canvas.toDataURL();
+  window.renderer = renderer;
+  window.game = game;
+  window.ready = true;
+</script>

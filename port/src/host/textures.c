@@ -310,8 +310,9 @@ static u32 level_bytes(const Format *f, u32 width, u32 height) {
     return (width + f->width - 1) / f->width * ((height + f->height - 1) / f->height) * f->bytes;
 }
 
-static u32 choose_output(u32 format, guest address, u32 bytes, const Source *palette, u32 palette_format) {
+static u32 choose_output(u32 image, guest address, u32 bytes, const Source *palette, u32 palette_format) {
     const u8 *p = host_bytes(address, 0);
+    u32 format = image >> 20 & 15;
     switch (format) {
     case I4: case I8: case IA4: case IA8:
         return OUT_LUMINANCE_ALPHA;
@@ -323,7 +324,11 @@ static u32 choose_output(u32 format, guest address, u32 bytes, const Source *pal
         return expand_palette(palette, palette_format, format == CI4 ? 16 : format == CI8 ? 256 : 0x4000);
     case CMPR:
         // Transparent pixels in DXT1 are black, which would show at the edges of cutouts.
-        return cmpr_has_alpha(p, bytes / 8) ? OUT_RGB5A1 : has_dxt1 && !full_color ? OUT_DXT1 : OUT_RGB565;
+        if (cmpr_has_alpha(p, bytes / 8)) {
+            return OUT_RGB5A1;
+        }
+        // WebGL wants whole blocks: width and height, less one, end in 3.
+        return has_dxt1 && !full_color && (image & 0xC03) == 0xC03 ? OUT_DXT1 : OUT_RGB565;
     }
     return OUT_RGBA8;
 }
@@ -332,7 +337,7 @@ static void upload(u32 id, u32 image, u32 levels, const Source *palette, u32 pal
     const Texture *texture = &textures[id];
     u32 format = image >> 20 & 15;
     const Format *f = &formats[format];
-    u32 target = choose_output(format, texture->address, texture->source.size, palette, palette_format);
+    u32 target = choose_output(image, texture->address, texture->source.size, palette, palette_format);
     const u8 *p = host_bytes(texture->address, 0);
     for (u32 level = 0; level < levels; level++) {
         u32 width = max_u32(((image & 0x3FF) + 1) >> level, 1), height = max_u32(((image >> 10 & 0x3FF) + 1) >> level, 1);

@@ -132,8 +132,9 @@ double sqrt(double x) {
     return __builtin_sqrt(x);
 }
 
+// The compiler makes this of pow(2, x), so it must not call pow itself.
 double exp2(double x) {
-    return pow(2.0, x);
+    return __ieee754_pow(2.0, x);
 }
 
 // The original wrappers jump to these with the arguments still in registers.

@@ -287,6 +287,12 @@ static inline void PushLight(const register GXLightObjPriv* lt_obj, register voi
 		psq_st  pz_dx, 0(dest), 0, 0
 		psq_st  dy_dz, 0(dest), 0, 0
 	}
+#else
+	// Three empty words, then the color and twelve numbers.
+	u32 i;
+	for (i = 0; i < 16; i++) {
+		GX_WRITE_U32(i < 3 ? 0 : ((const u32*)lt_obj)[i]);
+	}
 #endif // clang-format on
 }
 

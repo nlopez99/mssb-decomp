@@ -133,6 +133,14 @@ static BOOL32 has_post_matrix(u32 coord) {
 static void plan_vertices(void) {
     u32 coords = gpu.xf[XF_TEXGENS] & 0xF, channels = gpu.xf[XF_CHANNELS] & 3;
     plan.coords &= (1 << coords) - 1;
+    for (u32 c = coords; c-- > 0;) {
+        u32 reg = gpu.xf[XF_TEXGEN + c], type = reg >> 4 & 7;
+        if (plan.coords >> c & 1 && type != 0) {
+            // Embossing moves another coordinate, the other types take a color.
+            plan.coords |= type == 1 ? 1 << (reg >> 12 & 7) : 0;
+            plan.channels |= type == 1 ? 0 : 1 << (type & 1);
+        }
+    }
     plan.channels &= (1 << max_u32(channels, 1)) - 1;
     BOOL32 writes_alpha = bits(gpu.bp[0x43], 0, 3) == 1 && gpu.bp[0x41] & 0x10;
     plan.hidden = !(gpu.bp[0x41] & 8) && !writes_alpha && (gpu.bp[0x40] & 0x11) != 0x11;
@@ -480,7 +488,7 @@ static void write_indirect(void) {
             for (u32 column = 0; column < 3; column++) {
                 out[column] = signed_11(m[column] >> (11 * row)) * scale;
             }
-            out[3] = 0;
+            out[3] = scale * 1024; // for the matrices that scale the coordinate itself
             out += 4;
         }
     }

@@ -230,6 +230,14 @@ EXPORT("gpu_skip_frame") void gpu_skip_frame(u32 skip) {
     gpu.skip = skip;
 }
 
+// The page lost its WebGL context, and with it every texture and buffer. It keeps the keys of
+// the shaders itself.
+EXPORT("gpu_forget") void gpu_forget(void) {
+    record_begin_frame();
+    texture_forget();
+    vertices_forget();
+}
+
 void port_gx_present(void) {
     port_gx_run();
     record_flush();
