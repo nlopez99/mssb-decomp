@@ -464,3 +464,141 @@ void test_voice_adpcm(void) {
         CHECK_NEAR(soundOut[i * 2 + 1], expected[i], 2.0); // rounded down by two volumes
     }
 }
+
+// ---- Reverb ----
+
+// What the original does with one channel, sample by sample.
+//
+// The points and lengths of a delay line are byte offsets.
+static void delayStep(s32* point, s32 length) {
+  *point += sizeof(f32);
+  if (*point == length) {
+    *point = 0;
+  }
+}
+
+static f32* delayAt(f32* inputs, s32 point) { return (f32*)((u8*)inputs + point); }
+
+static f32 combFilter(_SND_REVHI_DELAYLINE* line, f32 coefficient, f32 input) {
+  *delayAt(line->inputs, line->inPoint) = coefficient * line->lastOutput + input;
+  line->lastOutput = *delayAt(line->inputs, line->outPoint);
+  delayStep(&line->inPoint, line->length);
+  delayStep(&line->outPoint, line->length);
+  return line->lastOutput;
+}
+
+static f32 allPassFilter(_SND_REVHI_DELAYLINE* line, f32 coefficient, f32 input) {
+  f32 stored = coefficient * line->lastOutput + input;
+  f32 output = line->lastOutput - coefficient * stored;
+  *delayAt(line->inputs, line->inPoint) = stored;
+  line->lastOutput = *delayAt(line->inputs, line->outPoint);
+  delayStep(&line->inPoint, line->length);
+  delayStep(&line->outPoint, line->length);
+  return output;
+}
+
+static void plain_reverb(s32* samples, SND_AUX_REVERBHI* rev, s32 channel) {
+  _SND_REVHI_WORK* rv = &rev->rv;
+  _SND_REVHI_DELAYLINE* ap = &rv->AP[channel * 3];
+  _SND_REVHI_DELAYLINE* comb = &rv->C[channel * 3];
+  const f32* coefficients = &rv->combCoef[channel * 3];
+  f32 wet = rv->level * 0.6f;
+  f32 dry = 0.6f - wet;
+  u32 i;
+
+  for (i = 0; i < 160; ++i) {
+    f32 input = samples[i];
+    f32 delayed = input;
+    f32 sum;
+
+    if (rv->preDelayTime != 0) {
+      f32* line = rv->preDelayLine[channel];
+      f32* point = rv->preDelayPtr[channel];
+      delayed = *point;
+      *point++ = input;
+      if (point == line + (rv->preDelayTime - 1)) {
+        point = line;
+      }
+      // The original stores the new pointer 0x1B8 bytes into the delay line, not in
+      // preDelayPtr, so the line never advances. Kept so the effect sounds the same.
+      *(f32**)((u8*)line + 0x1B8) = point;
+    }
+
+    sum = combFilter(&comb[0], coefficients[0], delayed);
+    sum += combFilter(&comb[1], coefficients[1], delayed);
+    sum += combFilter(&comb[2], coefficients[2], delayed);
+    sum = allPassFilter(&ap[0], rv->allPassCoeff, sum);
+    sum = allPassFilter(&ap[1], rv->allPassCoeff, sum) * 0.3f;
+    sum += rv->damping * rv->lpLastout[channel];
+    rv->lpLastout[channel] = sum;
+    sum = allPassFilter(&ap[2], rv->allPassCoeff, sum);
+    samples[i] = (s32)(wet * sum + dry * input);
+  }
+}
+
+bool32 ReverbHICreate(_SND_REVHI_WORK* rev, f32 coloration, f32 time, f32 mix, f32 damping, f32 preDelay, f32 crosstalk);
+void ReverbHICallback(s32* left, s32* right, s32* surround, SND_AUX_REVERBHI* rev);
+
+static f32 lines[2][30000];
+static f32* freeLine;
+
+static void* take_line(u32 size) {
+    f32* line = freeLine;
+    freeLine += size / sizeof(f32);
+    return line;
+}
+
+// Compares everything that the two versions keep for the next block.
+static u32 reverb_differences(SND_AUX_REVERBHI* a, SND_AUX_REVERBHI* b) {
+    u32 i, differences = 0;
+    for (i = 0; i < 18; i++) {
+        _SND_REVHI_DELAYLINE *x = &a->rv.AP[i], *y = &b->rv.AP[i]; // C follows
+        differences += x->inPoint != y->inPoint || x->outPoint != y->outPoint;
+        differences += memcmp(&x->lastOutput, &y->lastOutput, sizeof(f32)) != 0;
+    }
+    return differences + (memcmp(a->rv.lpLastout, b->rv.lpLastout, sizeof(a->rv.lpLastout)) != 0);
+}
+
+void test_reverb(void) {
+    static SND_AUX_REVERBHI fast, plain;
+    static s32 samples[3][160], expected[3][160];
+    void* (*hook)(u32) = salHooks.malloc;
+    u32 round, block, channel, i;
+    salHooks.malloc = take_line;
+    check_seed = 5;
+    for (round = 0; round < 3; round++) {
+        // The game has a delay before everything else. Two of these points make no sense.
+        f32 before = round == 0 ? 0.1f : 0.0f;
+        u32 different = 0;
+        freeLine = lines[0];
+        CHECK(ReverbHICreate(&fast.rv, round ? 0.6f : 1.0f, 2.0f, 0.8f, 0.5f, before, 0.0f));
+        CHECK(freeLine <= lines[1]);
+        freeLine = lines[1];
+        CHECK(ReverbHICreate(&plain.rv, round ? 0.6f : 1.0f, 2.0f, 0.8f, 0.5f, before, 0.0f));
+        if (round == 2) {
+            fast.rv.C[1].outPoint = plain.rv.C[1].outPoint = 0;
+            fast.rv.AP[5].outPoint = plain.rv.AP[5].outPoint = 20;
+        }
+        for (block = 0; block < 50; block++) {
+            // From silence to more than fits into the result.
+            f32 loudest = block % 10 == 9 ? 0.0f : block == 25 ? 3e9f : 20000.0f;
+            for (i = 0; i < 480; i++) {
+                expected[0][i] = samples[0][i] = (s32)next_float(-loudest, loudest);
+            }
+            ReverbHICallback(samples[0], samples[1], samples[2], &fast);
+            for (channel = 0; channel < 3; channel++) {
+                plain_reverb(expected[channel], &plain, channel);
+            }
+            different += memcmp(samples, expected, sizeof(samples)) != 0;
+            different += reverb_differences(&fast, &plain);
+        }
+        for (channel = 0; before != 0.0f && channel < 3; channel++) {
+            f32 **a = (f32**)(fast.rv.preDelayLine[channel] + 0x6E), **b = (f32**)(plain.rv.preDelayLine[channel] + 0x6E);
+            CHECK(*b - *a == lines[1] - lines[0]);
+            *a = *b = NULL;
+        }
+        CHECK(memcmp(lines[0], lines[1], sizeof(lines[0])) == 0);
+        CHECK(different == 0);
+    }
+    salHooks.malloc = hook;
+}

@@ -101,7 +101,7 @@ Shaders compile in the background. A new effect may be missing for up to 20 fram
 
 ### Sound
 
-The original sound library [MusyX](../src/Musyx) runs unchanged and produces its command lists. [mixer.c](src/host/mixer.c) does the work of the console's sound processor. The browser's audio thread plays the result and adjusts its speed slightly to the game's clock.
+The original sound library [MusyX](../src/Musyx) produces its command lists as on the console. Only its reverb has a [faster version](src/host/reverb.c) with the same results. [mixer.c](src/host/mixer.c) does the work of the console's sound processor. The browser's audio thread plays the result and adjusts its speed slightly to the game's clock.
 
 ### Slow devices
 
