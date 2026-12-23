@@ -54,18 +54,43 @@ u32 hash_guest(guest address, u32 size) {
 }
 
 void source_set(Source *source, guest address, u32 size) {
+    source->unreported &= source->address == address;
     source->address = address;
     source->size = size;
     source->clock = write_clock;
     source->hash = hash_guest(address, size);
 }
 
-// Pages are coarse, so a neighbour may be what changed. The hash settles it.
+// The game rewrites a few textures without telling the graphics processor. The console's cache
+// wrote them to memory sooner or later. So have a look at everything about once per second, and
+// at these in every frame.
+#define LOOK_EVERY 64 // frames
+
+// For tests: with `on`, always look. Returns the last address with an unreported change, or 0.
+static BOOL32 look_always;
+static guest unreported;
+
+EXPORT("gpu_check_writes") guest gpu_check_writes(BOOL32 on) {
+    guest found = unreported;
+    look_always = on;
+    unreported = 0;
+    return found;
+}
+
+// Also updates the source, so a changed one reads as unchanged the next time.
 BOOL32 source_changed(Source *source) {
-    if (last_written(source->address, source->size) <= source->clock) {
+    BOOL32 reported = last_written(source->address, source->size) > source->clock;
+    if (!reported && !source->unreported && !look_always && (gpu.frame + (source->address >> 5)) % LOOK_EVERY) {
         return FALSE;
     }
-    u32 hash = source->hash;
-    source_set(source, source->address, source->size);
-    return source->hash != hash;
+    // Pages are coarse, so a neighbour may be what changed. The hash settles it.
+    u32 hash = hash_guest(source->address, source->size);
+    BOOL32 changed = hash != source->hash;
+    if (changed && !reported) {
+        source->unreported = TRUE;
+        unreported = source->address;
+    }
+    source->clock = write_clock;
+    source->hash = hash;
+    return changed;
 }

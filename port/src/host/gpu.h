@@ -76,6 +76,7 @@ typedef struct Source {
     u32 size;
     u32 clock; // write_clock when it was last known to be unchanged
     u32 hash;
+    BOOL32 unreported; // the game changes it without telling
 } Source;
 
 void source_set(Source *source, guest address, u32 size);

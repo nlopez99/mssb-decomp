@@ -4,6 +4,14 @@
 // load as nz ny nx pz py px, so vectors here keep x in lane 3, y in lane 2 and z in lane 1.
 #include "host.h"
 
+extern void port_written(guest address, u32 size);
+
+// The console sent the finished vertices from its locked cache to memory, where the graphics
+// processor sees them at once.
+static void finished(guest to, u32 size) {
+    port_written(to, size);
+}
+
 typedef struct Transform {
     v128_t x, y, z; // matrix columns
     v128_t offset;
@@ -78,12 +86,14 @@ static inline void store_shorts(guest g, Vertex v) {
 #define DEFINE_KERNELS(name, stride, load, store)                                                                      \
     void port_skin_one_##name(guest matrix, guest from, guest to, u32 count, f32 scale) {                             \
         Transform t = load_transform(matrix, scale);                                                                  \
+        finished(to, count * stride);                                                                                 \
         for (; count--; from += stride, to += stride) {                                                               \
             store(to, apply(&t, load(from)));                                                                         \
         }                                                                                                             \
     }                                                                                                                 \
     void port_skin_two_##name(guest matrix0, guest matrix1, guest weights, guest from, guest to, u32 count, f32 scale) { \
         Transform t0 = load_transform(matrix0, scale), t1 = load_transform(matrix1, scale);                           \
+        finished(to, count * stride);                                                                                 \
         for (; count--; from += stride, to += stride, weights += 2) {                                                 \
             Vertex v = load(from);                                                                                    \
             store(to, blend(apply(&t0, v), wasm_f32x4_splat(load_u8(weights) * (1.0f / 256)),                         \
@@ -92,10 +102,17 @@ static inline void store_shorts(guest g, Vertex v) {
     }                                                                                                                 \
     void port_skin_add_##name(guest matrix, guest weights, guest indices, guest from, guest to, u32 count, f32 scale) { \
         Transform t = load_transform(matrix, scale);                                                                  \
+        u32 low = 0xFFFF, high = 0;                                                                                   \
         for (; count--; from += stride, weights++, indices += 2) {                                                    \
-            guest target = to + load_u16(indices) * stride;                                                           \
+            u32 index = load_u16(indices);                                                                            \
+            guest target = to + index * stride;                                                                       \
+            low = min_u32(low, index);                                                                                \
+            high = max_u32(high, index);                                                                              \
             store(target, blend(apply(&t, load(from)), wasm_f32x4_splat(load_u8(weights) * (1.0f / 256)),             \
                                 load(target), wasm_f32x4_splat(1.0f)));                                               \
+        }                                                                                                             \
+        if (low <= high) {                                                                                            \
+            finished(to + low * stride, (high - low + 1) * stride);                                                   \
         }                                                                                                             \
     }
 
