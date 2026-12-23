@@ -82,13 +82,14 @@ function compress(sides) {
 const tone = (frequency, loudness, count) =>
   Array.from({ length: count }, (_, i) => Math.round(Math.sin(2 * Math.PI * frequency * i / RATE) * loudness));
 
-// `late` is how many frames each read takes.
-function music(file, { late = 0, volumes = [255, 255] } = {}) {
-  const waiting = [], reads = [];
+// `late` tells how many blocks of 5 ms a read takes, from how many frames it may take.
+function music(file, { late = () => 0, volumes = [255, 255] } = {}) {
+  const waiting = [], reads = [], allowed = [];
   const { exports, messages } = start({
-    stream_read: (serial, offset, length, to) => {
+    stream_read: (serial, offset, length, to, frames) => {
       reads.push([offset, length]);
-      waiting.push({ left: late, serial, bytes: file.subarray(offset - 0x8000, offset - 0x8000 + length), to });
+      allowed.push(frames);
+      waiting.push({ left: late(frames), serial, bytes: file.subarray(offset - 0x8000, offset - 0x8000 + length), to });
     },
   });
   exports.sound_music(0x8000, file.length, ...volumes);
@@ -103,7 +104,7 @@ function music(file, { late = 0, volumes = [255, 255] } = {}) {
     }
     exports.sound_nothing();
   };
-  return { game: { exports }, frame, reads, messages: () => messages };
+  return { game: { exports }, frame, reads, allowed, messages: () => messages };
 }
 
 test('music is decompressed, and each side has its volume', (t) => {
@@ -131,7 +132,7 @@ test('music ends with its file', () => {
 
 test('music goes on after a slow read, without a jump', () => {
   const file = compress([tone(1000, 12000, RATE * 2), tone(300, 9000, RATE * 2)]);
-  const { game, frame } = music(file, { late: 30 }), [left] = record(game, 390, frame);
+  const { game, frame } = music(file, { late: () => 30 }), [left] = record(game, 390, frame);
   const heard = left.filter((value, i) => value || left[i - 1] || left[i + 1]);
   // Nothing is lost: what comes out is the whole wave, with pauses in between.
   assert.ok(heard.length > RATE * 1.4, `${heard.length} samples`);
@@ -139,4 +140,16 @@ test('music goes on after a slow read, without a jump', () => {
   const start = heard.findIndex((value) => Math.abs(value) > 0);
   const far = heard.slice(start, start + 5000).filter((value, i) => Math.abs(value - wave[i + 1]) > 400).length;
   assert.ok(far < 10, `${far} samples are far from the wave`);
+});
+
+// Online play uses all the time that a read may take, but at least three frames of 3 1/3 blocks.
+test('music does not stop if every read takes as long as it may', () => {
+  const file = compress([tone(1000, 12000, RATE * 3.2), tone(300, 9000, RATE * 3.2)]);
+  const { game, frame, allowed } = music(file, { late: (frames) => Math.ceil(Math.max(frames, 3) * 10 / 3) - 1 });
+  const [left] = record(game, 640, frame), start = left.findIndex((value) => value !== 0);
+  for (let at = start; at < start + RATE * 2.8; at += RATE / 10) {
+    const { loudness, rest } = analyse(left.slice(at), 1000);
+    assert.ok(Math.abs(loudness - 12000) < 50 && rest < 120, `loudness ${loudness}, noise ${rest} after ${at} samples`);
+  }
+  assert.ok(allowed.length > 9 && allowed.slice(4).every((frames) => frames >= 15), `may take ${allowed} frames`);
 });

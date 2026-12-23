@@ -131,8 +131,8 @@ export class Game {
       },
       disc_cancel: (id) => this.reads.delete(id),
       disc_wait: () => this.finishReads(),
-      stream_read: (serial, offset, length, to) => {
-        this.read('music', { offset, length, kind: TO_AUXILIARY }, to, () => this.exports.stream_data(serial));
+      stream_read: (serial, offset, length, to, frames) => {
+        this.read('music', { offset, length, kind: TO_AUXILIARY }, to, () => this.exports.stream_data(serial), frames);
       },
       rumble: (controller, on) => this.on.rumble(controller, on !== 0),
       card_size: (slot) => (slot === 0 && card ? cardSize(card) : 0),

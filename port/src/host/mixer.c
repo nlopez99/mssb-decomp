@@ -469,9 +469,11 @@ void port_dsp_run(guest command) {
 #define BLOCK_SAMPLES 28
 #define CHUNK 0x4000
 #define CHUNKS 4
+#define FRAME_SIZE 915 // how many bytes play in one frame
 
-// The page answers with stream_data when it has copied the bytes to `to`.
-IMPORT("stream_read") void js_stream_read(u32 serial, u32 disc_offset, u32 length, u8 *to);
+// The page answers with stream_data when it has copied the bytes to `to`, for which it has the time
+// of so many frames.
+IMPORT("stream_read") void js_stream_read(u32 serial, u32 disc_offset, u32 length, u8 *to, u32 frames);
 
 STATE static struct {
     u32 serial, offset, length;
@@ -487,9 +489,11 @@ static u8 stream_buffer[CHUNK * CHUNKS] OWN_PAGES; // the page writes to it, see
 static void request_stream(void) {
     if (stream.active && !stream.waiting && stream.requested < stream.length &&
         stream.requested + CHUNK - stream.used <= sizeof(stream_buffer)) {
+        // The music in the buffer lasts twice as long as this. So it grows after the start.
+        u32 frames = (stream.arrived - stream.used) / FRAME_SIZE / 2;
         stream.waiting = TRUE;
         js_stream_read(stream.serial, stream.offset + stream.requested, min_u32(CHUNK, stream.length - stream.requested),
-                       stream_buffer + stream.requested % sizeof(stream_buffer));
+                       stream_buffer + stream.requested % sizeof(stream_buffer), frames);
     }
 }
 

@@ -128,7 +128,7 @@ core.checksum(0);                 // has to be the same on both computers
 
 - **States** — In this build, everything that writes to the game's memory also marks the page of 1 KB. A state consists of the pages that have changed since the one before. The game can go back up to eight frames, and all of it takes 110 MB.
 - **Graphics** — Textures and models that the port has prepared are not part of the state. The port notices by itself what has changed. Frames that run again are not drawn, unless the game copies the picture for later.
-- **Disc** — A file arrives a fixed number of frames after the game asks for it, however fast the computer is.
+- **Disc** — A file arrives a fixed number of frames after the game asks for it, however fast the computer is. If it is not there by then, the game waits. A piece of music has more time, up to 18 frames, because the game loads it in advance.
 - **Sound and memory card** — Sound waits until its frame is final. What the game writes to the card can be undone until then.
 - **Restart** — When the game wants to restart, it does so 16 frames later. By then it is certain that this was no wrong guess.
 - **Start** — Both computers need the same disc, the same memory card and the same clock.
@@ -138,11 +138,11 @@ In the match from the next section, with two players, a wrong guess every tenth 
 
 | | Median | 95 % below | 99 % below | Later than 1/60 s |
 | --- | --- | --- | --- | --- |
-| Going back and running two frames again | 1.4 ms | 2.5 ms | 2.9 ms | 0 of 137 |
-| The same and the next frame with its picture | 2.5 ms | 4.1 ms | 5.3 ms | 0 of 137 |
-| The same, processor slowed down 4 times | 12.8 ms | 22.1 ms | 25.2 ms | 29 of 137 |
+| Going back and running two frames again | 1.4 ms | 2.1 ms | 2.7 ms | 0 of 137 |
+| The same and the next frame with its picture | 2.4 ms | 3.7 ms | 4.2 ms | 0 of 137 |
+| The same, processor slowed down 4 times | 10.0 ms | 18.6 ms | 19.7 ms | 13 of 137 |
 
-[recovery.mjs](tests/recovery.mjs) measures this, with `--slower 4` for a slow processor and `--alone` for the game without a browser. [online.test.mjs](tests/online.test.mjs) plays matches from the view of both players, with late inputs, and compares them with a match in which nobody had to guess: all of the memory, the sound, the card and the pictures. On emulated ARM processors with 32 and 64 bits, eight games with 34,000 frames had the same checksum as on the server in every frame. Real phones and a real connection have not been tried yet.
+Each number is the middle one of three runs. [recovery.mjs](tests/recovery.mjs) measures this, with `--slower 4` for a slow processor and `--alone` for the game without a browser. [online.test.mjs](tests/online.test.mjs) plays matches from the view of both players, with late inputs, and compares them with a match in which nobody had to guess: all of the memory, the sound, the card and the pictures. On emulated ARM processors with 32 and 64 bits, eight games with 34,000 frames had the same checksum as on the server in every frame. Real phones and a real connection have not been tried yet.
 
 ## Speed
 
@@ -150,10 +150,10 @@ A match between computer players, with models as large as the real ones, in Chro
 
 | | Median | 95 % below | 99 % below | Later than 1/60 s |
 | --- | --- | --- | --- | --- |
-| Full speed | 1.0 ms | 2.1 ms | 4.0 ms | 0 of 900 |
-| Processor slowed down 6 times | 9.2 ms | 16.6 ms | 22.5 ms | 44 of 900 |
+| Full speed | 1.1 ms | 2.0 ms | 3.0 ms | 0 of 900 |
+| Processor slowed down 6 times | 7.7 ms | 14.1 ms | 19.2 ms | 12 of 900 |
 
-These times include the game, the sound and all WebGL calls, but not the work of the graphics processor. The server has no graphics processor, so the browser draws on the same processor, which takes time away from the game. One frame has 89 draw calls, 17,000 triangles and 234 KB of new data. Measure it yourself with `node port/tests/speed.mjs`, or with `--slower 6` for a slow processor. The button on the left below the picture shows the numbers of a running game.
+Each number is the middle one of three runs. These times include the game, the sound and all WebGL calls, but not the work of the graphics processor. The server has no graphics processor, so the browser draws on the same processor, which takes time away from the game. One frame has 89 draw calls, 17,000 triangles and 234 KB of new data. Measure it yourself with `node port/tests/speed.mjs`, or with `--slower 6` for a slow processor. The button on the left below the picture shows the numbers of a running game.
 
 ## Tests
 

@@ -12,7 +12,7 @@ const KEEP_EVERY = 4; // frames. The longer it waits, the more has changed.
 const RESTART = 2 * WINDOW; // frames from the wish to restart until it happens, so it was no wrong guess
 
 // A file arrives this many frames after the request, and one more for every so many bytes. If it is
-// not there by then, the game waits.
+// not there by then, the game waits. Music has more time.
 const READ_FRAMES = 2;
 const READ_BYTES = 0x40000;
 
@@ -182,9 +182,11 @@ export class OnlineGame extends Game {
     };
   }
 
-  read(id, request, to, done) {
+  // It may take `frames` or longer.
+  read(id, request, to, done, frames = 0) {
     const name = [request.offset, request.length, request.kind, request.unpacked, request.constants].join();
-    const due = this.frames + READ_FRAMES + Math.ceil(Math.max(request.length, request.unpacked ?? 0) / READ_BYTES);
+    const usual = READ_FRAMES + Math.ceil(Math.max(request.length, request.unpacked ?? 0) / READ_BYTES);
+    const due = this.frames + Math.max(usual, frames);
     this.reads.set(id, { request, to, done, due, name });
     const known = this.fetched.get(name);
     if (known) {
