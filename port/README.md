@@ -12,10 +12,11 @@ The main program and all three modules are complete, with graphics, sound, music
 
 ## Build and play
 
-Install Python 3, [Ninja](https://ninja-build.org/) and LLVM 18 with Clang, LLD and the development headers. On Ubuntu:
+Install Python 3, [Ninja](https://ninja-build.org/) and LLVM 18 with Clang, LLD and the development headers:
 
 ```sh
-sudo apt install clang-18 lld-18 llvm-18-dev ninja-build
+sudo apt install clang-18 lld-18 llvm-18-dev ninja-build   # Ubuntu
+brew install llvm@18 ninja                                 # macOS, which nobody has tried yet
 ```
 
 Then run these commands from the repository root and open <http://localhost:8000>.
@@ -29,7 +30,7 @@ Choose an `.iso` or `.gcm` image of the USA Rev 0 version. If yours has another 
 
 The folder `build/port/web` is a complete site of 1.2 MB when compressed. Any web server can host it, without special headers. Browsers need WebGL 2 and WebAssembly SIMD: Chrome 91, Firefox 89, Safari 16.4 or newer.
 
-Set `LLVM_BIN` if your LLVM is not in `/usr/lib/llvm-18/bin`. On macOS, Homebrew has it as `llvm@18` and `lld@18`; nobody has tried this yet. On Windows, use WSL, because LLVM does not load compiler passes there.
+If LLVM is somewhere else, set `LLVM_BIN` to the folder of its programs. On Windows, use WSL, because LLVM does not load compiler passes there.
 
 ## How it works
 

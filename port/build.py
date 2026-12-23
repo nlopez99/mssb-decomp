@@ -7,7 +7,7 @@
     python3 port/build.py compare    # for port/tests/compare.mjs, needs the original compiler
 
 Needs LLVM 18 (clang, opt, wasm-ld and its development headers) and ninja.
-Set LLVM_BIN if they are not in /usr/lib/llvm-18/bin or on PATH. See port/README.md.
+Set LLVM_BIN if it does not find them by itself. See port/README.md.
 """
 
 from __future__ import annotations
@@ -84,11 +84,18 @@ MODULES = {
 }
 
 
+# From the packages for Ubuntu and from Homebrew, on Macs with Apple and with Intel processors.
+LLVM_FOLDERS = ["/usr/lib/llvm-18/bin", "/opt/homebrew/opt/llvm@18/bin", "/usr/local/opt/llvm@18/bin"]
+
+
 def find_tool(name: str) -> str:
-    folder = os.environ.get("LLVM_BIN", "/usr/lib/llvm-18/bin")
-    path = shutil.which(name, path=folder) or shutil.which(f"{name}-18") or shutil.which(name)
+    folders = [os.environ["LLVM_BIN"]] if os.environ.get("LLVM_BIN") else LLVM_FOLDERS
+    path = shutil.which(name, path=os.pathsep.join(folders)) or shutil.which(f"{name}-18") or shutil.which(name)
     if not path:
-        sys.exit(f"{name} not found. Install LLVM 18 or set LLVM_BIN.")
+        sys.exit(f"{name} not found. Install LLVM 18 or set LLVM_BIN, see port/README.md.")
+    version = subprocess.run([path, "--version"], capture_output=True, text=True).stdout
+    if not re.search(r"\b18\.\d+\.\d+", version):  # for instance Apple's own compiler
+        sys.exit(f"{path} does not belong to LLVM 18. Install it or set LLVM_BIN, see port/README.md.")
     return path
 
 
