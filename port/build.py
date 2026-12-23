@@ -2,6 +2,7 @@
 """Build the WebAssembly port. Output goes to build/port.
 
     python3 port/build.py            # the game and its page, in build/port/web
+    python3 port/build.py online     # the same and online.wasm, which can go back a few frames
     python3 port/build.py tests      # what the tests in port/tests need
     python3 port/build.py compare    # for port/tests/compare.mjs, needs the original compiler
 
@@ -23,7 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = Path("build/port")
 sys.path.insert(0, str(ROOT))
 
-from port.sources import EXCLUDED, GUEST_LIBRARIES, LOOSE_CALLS, REPLACEABLE, UNIT_FLAGS  # noqa: E402
+from port.sources import EXCLUDED, GUEST_LIBRARIES, LOOSE_CALLS, ONLINE_ONLY, REPLACEABLE, UNIT_FLAGS  # noqa: E402
 from tools.ninja_syntax import Writer  # noqa: E402
 
 # The PowerPC front end gives the source its original meaning: big-endian bitfields, signed
@@ -61,6 +62,9 @@ REPLACE = "-guest-replaceable"
 # Guest functions called by the web page or by host code. Host code exports its own.
 EXPORTS = ["port_init", "port_frame", "port_disc_done"]
 
+# For going back, see port/src/host/states.c. The memory grows when that starts.
+ONLINE_MEMORY = " --max-memory=268435456"
+
 # The comparison with the original compiler's code, which lies behind the game's memory.
 ORIGINAL = OUT / "original"
 COMPARE_EXPORTS = ["__wasm_call_ctors", "__stack_pointer", "port_wide_result", "port_left_on_stack"]
@@ -91,6 +95,7 @@ class Build:
         self.guests: set[str] = set()
         self.objects = OUT / "obj"
         self.comparison: list[str] = []
+        self.online = False
 
     def rules(self) -> None:
         n, tools = self.ninja, self.tools
@@ -126,6 +131,8 @@ class Build:
         target = str(self.objects / Path(source).with_suffix(".o"))
         if self.comparison:
             passflags += f" -guest-compare={self.comparison[0]}"
+        if self.online:
+            passflags += " -guest-mark-writes"
         self.ninja.build(target, "guest", source, implicit=[self.plugin, ADDRESSES[0], *self.comparison],
                          order_only=[ADDRESSES[1], MUSYX_TABLES], variables={"flags": flags, "passflags": passflags})
         self.guests.add(target)
@@ -133,6 +140,8 @@ class Build:
 
     def host(self, source: str, flags: str = "") -> str:
         target = str(self.objects / Path(source).with_suffix(".o"))
+        if self.online:
+            flags += " -DPORT_ONLINE"
         self.ninja.build(target, "host", source, variables={"flags": flags})
         return target
 
@@ -153,11 +162,12 @@ class Build:
     def page(self, modules: list[str]) -> list[str]:
         """Everything a web server has to offer, in one folder."""
         files = [p.relative_to(ROOT) for p in sorted((ROOT / "port/web").rglob("*")) if p.is_file()]
-        pairs = [(str(f), OUT / "web" / f.relative_to("port/web")) for f in files]
-        pairs += [(module, OUT / "web" / Path(module).name) for module in modules]
-        for source, target in pairs:
-            self.ninja.build(str(target), "copy", source)
-        return [str(target) for _, target in pairs]
+        return [self.offer(str(f), str(f.relative_to("port/web"))) for f in files] + [self.offer(m, Path(m).name) for m in modules]
+
+    def offer(self, source: str, name: str) -> str:
+        target = str(OUT / "web" / name)
+        self.ninja.build(target, "copy", source)
+        return target
 
 
 def sources(folder: str) -> list[str]:
@@ -178,7 +188,7 @@ def game_objects(build: Build) -> list[str]:
     # The port replaces the library functions that touch hardware or use PowerPC vectors.
     objects += [build.guest(s, flags(s), REPLACE) for s in GUEST_LIBRARIES]
     objects += [build.guest(s, passflags=included_unit(s)) for s in sources("port/src/guest")]
-    objects += [build.host(s) for s in sources("port/src/host")]
+    objects += [build.host(s) for s in sources("port/src/host") if build.online or s not in ONLINE_ONLY]
     return objects
 
 
@@ -198,7 +208,7 @@ def exports(names: list[str]) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("targets", nargs="*", default=["web"], help="web (default), tests or compare")
+    parser.add_argument("targets", nargs="*", default=["web"], help="web (default), online, tests or compare")
     parser.add_argument("-j", "--jobs", type=int, default=os.cpu_count())
     parser.add_argument("-k", "--keep-going", action="store_true")
     arguments = parser.parse_args()
@@ -220,7 +230,11 @@ def main() -> None:
         tests = sources("port/tests")
         names = [name for test in tests for name in re.findall(r"^void (\w+)\(", (ROOT / test).read_text(), re.M)]
         test_module = build.wasm("tests", objects + [build.guest(test) for test in tests], exports(EXPORTS + names))
-        ninja.build("tests", "phony", [test_module, unpacker])
+        build.objects, build.online = OUT / "obj-online", True
+        online = build.wasm("online", game_objects(build), exports(EXPORTS) + ONLINE_MEMORY)
+        build.online = False
+        ninja.build("online", "phony", ["web", build.offer(online, "online.wasm")])
+        ninja.build("tests", "phony", ["web", test_module, online])
         if "compare" in arguments.targets:
             subprocess.run([sys.executable, "port/tools/original.py", str(ORIGINAL)], check=True)
             build.objects = OUT / "obj-compare"

@@ -91,7 +91,7 @@ static inline v128_t expand_ia8(v128_t v) {
 
 // ---- Palettes ----
 
-static Source palettes[1024]; // by position in texture memory
+STATE static Source palettes[1024]; // by position in texture memory
 
 void texture_load_palette(void) {
     guest from = (gpu.bp[0x64] & 0x1FFFFF) << 5 & GUEST_MASK;
@@ -364,6 +364,7 @@ typedef struct Copy {
     u32 texture, width, height; // in pixels of the page's picture
     u32 converted, converted_key, converted_clock; // the same with a palette
     u32 used, made; // the last frames that did so
+    u32 first;      // the frame that made it first
 } Copy;
 
 static Copy copies[32];
@@ -465,6 +466,7 @@ void texture_copy_frame(void) {
             copy->texture = new_texture();
             copy->width = to_width;
             copy->height = to_height;
+            copy->first = gpu.frame;
             gl_copy_texture(copy->texture, to_width, to_height);
         }
         copy->bytes = bytes;
@@ -648,6 +650,17 @@ void texture_begin_frame(void) {
         }
         next = next % (TEXTURES - 1) + 1;
     }
+}
+
+// The game went back to an earlier frame, so it did not make the copies since then. If it makes
+// them again, they will be drawn even in a frame that nobody sees.
+void texture_go_back(u32 frame) {
+    for (u32 i = 0; i < ARRAY_COUNT(copies); i++) {
+        if (copies[i].texture && copies[i].first >= frame) {
+            drop_copy(&copies[i]);
+        }
+    }
+    forget_units();
 }
 
 void texture_forget(void) {

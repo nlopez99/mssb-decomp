@@ -44,7 +44,7 @@ export function functionAt(address) {
 export class Original {
   constructor(exports, { ways = 0, limit = 0 } = {}) {
     this.exports = exports;
-    this.memory = new Memory(exports.memory.buffer);
+    this.memory = new Memory(exports);
     exports.__wasm_call_ctors(); // each function announces itself
     const words = new Uint32Array(exports.memory.buffer, exports.original_code(), codeSize / 4);
     for (let i = 0; i < words.length; i++) {

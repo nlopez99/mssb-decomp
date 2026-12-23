@@ -19,5 +19,6 @@ void copy_from_guest(void *to, guest from, u32 size) {
 }
 
 void copy_to_guest(guest to, const void *from, u32 size) {
+    port_touched(to, size);
     copy_reversed(host_bytes(to, size), (const u8 *)from + size, size);
 }

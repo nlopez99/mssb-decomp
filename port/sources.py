@@ -40,6 +40,9 @@ GUEST_LIBRARIES = [
 # These are part of a file in port/src/guest, which includes them.
 EXCLUDED = {"src/static/movie.c", "src/static/static_80008E00.c"}
 
+# Host code that only the build for online play contains.
+ONLINE_ONLY = {"port/src/host/states.c"}
+
 # Units with functions that port/src replaces one by one, because they waited for hardware or
 # for another thread.
 REPLACEABLE = {

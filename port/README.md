@@ -107,24 +107,60 @@ The original sound library [MusyX](../src/Musyx) runs unchanged and produces its
 
 The game always runs at 59.94 frames per second. If the device cannot draw that many, [pace.js](web/pace.js) leaves out drawing, not game logic. If only the graphics processor is too slow, it lowers the resolution step by step and keeps the best setting. Players can also choose a resolution themselves.
 
+## Online play
+
+Two computers can play one match if both run the game with the same inputs. Those of the other player always arrive late. So each computer guesses them, and after a wrong guess the game goes back a few frames and runs them again.
+
+`python3 port/build.py online` adds a build that can do this, `online.wasm`, and [online.js](web/online.js) runs it. The connection between the computers is not part of the port, and the page itself only plays on one computer.
+
+```js
+const game = new OnlineGame({ module, unpacker, file, canvas, card, clock, scale }, { sound, rumble, cardWritten, log });
+await game.start();
+const core = timelineCore(game);
+core.save(0);
+core.step(0, mine, guess, false); // the controllers of both players, 64 bits each
+core.load(0);                     // the guess was wrong
+core.step(0, mine, theirs, true); // the same frame again, without a picture
+core.confirm(1);                  // frame 0 is final, so its sound can be played
+core.checksum(0);                 // has to be the same on both computers
+```
+
+- **States** — In this build, everything that writes to the game's memory also marks the page of 1 KB. A state consists of the pages that have changed since the one before. The game can go back up to eight frames, and all of it takes 110 MB.
+- **Graphics** — Textures and models that the port has prepared are not part of the state. The port notices by itself what has changed. Frames that run again are not drawn, unless the game copies the picture for later.
+- **Disc** — A file arrives a fixed number of frames after the game asks for it, however fast the computer is.
+- **Sound and memory card** — Sound waits until its frame is final. What the game writes to the card can be undone until then.
+- **Restart** — When the game wants to restart, it does so 16 frames later. By then it is certain that this was no wrong guess.
+- **Start** — Both computers need the same disc, the same memory card and the same clock.
+- **Comparison** — WebAssembly calculates the same on all processors, with one exception: the sign of results that do not exist, like 0 / 0. The game stores such numbers, but nothing depends on the sign, so the checksum ignores it.
+
+In the match from the next section, with two players, a wrong guess every tenth frame and two frames to repeat:
+
+| | Median | 95 % below | 99 % below | Later than 1/60 s |
+| --- | --- | --- | --- | --- |
+| Going back and running two frames again | 1.4 ms | 2.5 ms | 2.9 ms | 0 of 137 |
+| The same and the next frame with its picture | 2.5 ms | 4.1 ms | 5.3 ms | 0 of 137 |
+| The same, processor slowed down 4 times | 12.8 ms | 22.1 ms | 25.2 ms | 29 of 137 |
+
+[recovery.mjs](tests/recovery.mjs) measures this, with `--slower 4` for a slow processor and `--alone` for the game without a browser. [online.test.mjs](tests/online.test.mjs) plays matches from the view of both players, with late inputs, and compares them with a match in which nobody had to guess: all of the memory, the sound, the card and the pictures. The port has not been played over a real connection yet, and never on two different kinds of processors.
+
 ## Speed
 
 A match between computer players, with models as large as the real ones, in Chromium on a server processor:
 
 | | Median | 95 % below | 99 % below | Later than 1/60 s |
 | --- | --- | --- | --- | --- |
-| Full speed | 1.0 ms | 2.0 ms | 5.0 ms | 0 of 900 |
-| Processor slowed down 6 times | 9.7 ms | 17.8 ms | 29.6 ms | 62 of 900 |
+| Full speed | 1.0 ms | 2.1 ms | 4.0 ms | 0 of 900 |
+| Processor slowed down 6 times | 9.2 ms | 16.6 ms | 22.5 ms | 44 of 900 |
 
-These times include the game, the sound and all WebGL calls, but not the work of the graphics processor. The server shares its processor with others, and at better times the same frames took only two thirds of this. One frame has 89 draw calls, 17,000 triangles and 147 KB of new data. Measure it yourself with `node port/tests/speed.mjs`, or with `--slower 6` for a slow processor. The button on the left below the picture shows the numbers of a running game.
+These times include the game, the sound and all WebGL calls, but not the work of the graphics processor. The server has no graphics processor, so the browser draws on the same processor, which takes time away from the game. One frame has 89 draw calls, 17,000 triangles and 234 KB of new data. Measure it yourself with `node port/tests/speed.mjs`, or with `--slower 6` for a slow processor. The button on the left below the picture shows the numbers of a running game.
 
 ## Tests
 
 The tests need no game files. They use Node 22, and Playwright with Chromium for everything visible. Without Playwright those are skipped.
 
 ```sh
-python3 port/build.py && python3 port/build.py tests
-node --test --test-timeout=100000 port/tests/*.test.mjs
+python3 port/build.py tests
+node --test --test-timeout=200000 port/tests/*.test.mjs
 ```
 
 [fake-disc.js](tests/fake-disc.js) makes the disc from the game's own tables, so that every file the game asks for exists. The files have the original formats with made-up contents. [modes.test.mjs](tests/modes.test.mjs) plays all modes with it.

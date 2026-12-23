@@ -9,6 +9,7 @@ extern void port_written(guest address, u32 size);
 // The console sent the finished vertices from its locked cache to memory, where the graphics
 // processor sees them at once.
 static void finished(guest to, u32 size) {
+    port_touched(to, size);
     port_written(to, size);
 }
 

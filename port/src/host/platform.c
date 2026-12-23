@@ -38,7 +38,10 @@ f64 port_wall_clock(void) {
     return js_clock();
 }
 
+STATE static u32 black;
+
 void port_gx_black(u32 on) {
+    black = on;
     js_black(on);
 }
 
@@ -65,6 +68,7 @@ void port_module_save(u32 module, guest data, u32 length) {
 }
 
 void port_module_restore(u32 module, guest data, u32 length) {
+    port_touched(data, length);
     js_restore_module(module, host_bytes(data, length), length);
     port_written(data, length);
 }
@@ -73,7 +77,8 @@ void port_module_restore(u32 module, guest data, u32 length) {
 
 #define ARAM_BYTES 0x1000000
 
-static u8 aram[ARAM_BYTES + 16] __attribute__((aligned(16))); // in the console's byte order
+// In the console's byte order. Some code reads up to 16 bytes too many.
+static u8 aram[ARAM_BYTES + (1 << WRITTEN_PAGE_BITS)] OWN_PAGES;
 
 const u8 *aram_at(u32 address) {
     return aram + (address & (ARAM_BYTES - 1));
@@ -90,10 +95,13 @@ void port_aram_to_memory(guest to, u32 from, u32 length) {
 }
 
 void port_memory_to_aram(u32 to, guest from, u32 length) {
-    copy_from_guest(aram + min_u32(to, ARAM_BYTES), from, min_u32(length, aram_room(to)));
+    length = min_u32(length, aram_room(to));
+    state_before(aram_at(to), length);
+    copy_from_guest(aram + min_u32(to, ARAM_BYTES), from, length);
 }
 
 BOOL32 port_aram_unpack(guest to, u32 from, u32 length, u32 unpacked, u32 constants) {
+    port_touched(to, unpacked);
     BOOL32 good = unpack(aram_at(from), min_u32(length, aram_room(from)), host_bytes(to, 0), unpacked, constants);
     port_written(to, unpacked);
     return good;
@@ -108,7 +116,7 @@ IMPORT("disc_read") void js_disc_read(u32 request, u32 offset, u32 length, u8 *t
 IMPORT("disc_cancel") void js_disc_cancel(u32 request);
 IMPORT("disc_wait") void js_disc_wait(void);
 
-static struct {
+STATE static struct {
     guest to;
     u32 length;
 } reads[16];
@@ -163,8 +171,19 @@ void port_pad_read(guest to) {
 
 IMPORT("rumble") void js_rumble(u32 controller, u32 on);
 
+STATE static u32 rumbling[4];
+
 void port_pad_rumble(u32 controller, u32 on) {
+    rumbling[controller & 3] = on;
     js_rumble(controller, on);
+}
+
+// The game went back to an earlier frame.
+void platform_go_back(void) {
+    js_black(black);
+    for (u32 i = 0; i < 4; i++) {
+        js_rumble(i, rumbling[i]);
+    }
 }
 
 // ---- Memory cards ----

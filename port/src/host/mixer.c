@@ -292,6 +292,7 @@ static inline v128_t load_guest4(guest g) {
 }
 
 static void store_channel(guest to, const s32 *from) {
+    port_touched(to, SAMPLES * 4);
     for (u32 i = 0; i < SAMPLES; i += 4) {
         v128_t v = wasm_v128_load(from + i);
         wasm_v128_store(host_bytes(to + i * 4, 16), wasm_i32x4_shuffle(v, v, 3, 2, 1, 0));
@@ -349,7 +350,7 @@ static void load_studio(guest settings) {
 
 // Lowers the volume for a few frames after a peak. The table has 11 ramps down and 10 back up.
 static void compress(s32 limit, u32 release, guest table) {
-    static u32 position;
+    STATE static u32 position;
     BOOL32 peak = FALSE;
     for (u32 i = 0; i < SAMPLES && !peak; i++) {
         s32 l = bus[MAIN][LEFT][i], r = bus[MAIN][RIGHT][i];
@@ -472,7 +473,7 @@ void port_dsp_run(guest command) {
 // The page answers with stream_data when it has copied the bytes to `to`.
 IMPORT("stream_read") void js_stream_read(u32 serial, u32 disc_offset, u32 length, u8 *to);
 
-static struct {
+STATE static struct {
     u32 serial, offset, length;
     u32 requested, arrived, used; // bytes
     BOOL32 active, playing, waiting;
@@ -481,7 +482,7 @@ static struct {
     s16 samples[BLOCK_SAMPLES][2];
     u32 next_sample;
 } stream;
-static u8 stream_buffer[CHUNK * CHUNKS];
+static u8 stream_buffer[CHUNK * CHUNKS] OWN_PAGES; // the page writes to it, see state_expect()
 
 static void request_stream(void) {
     if (stream.active && !stream.waiting && stream.requested < stream.length &&
@@ -601,8 +602,8 @@ static s32 filter(const s16 *in, const s16 *taps) {
 
 // Takes `count` pairs of samples at 32 kHz, right before left, or silence if `samples` is 0.
 void port_audio_output(guest samples, u32 count) {
-    static s16 line[2][TAPS + 512]; // the start repeats the end of the last call
-    static u32 phase;               // position in the input, in thirds of a sample
+    STATE static s16 line[2][TAPS + 512]; // the start repeats the end of the last call
+    STATE static u32 phase;               // position in the input, in thirds of a sample
     count = min_u32(count, 512);
     for (u32 i = 0; i < count; i++) {
         line[1][TAPS + i] = samples ? load_s16(samples + i * 4) : 0;

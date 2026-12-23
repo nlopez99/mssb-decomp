@@ -39,11 +39,35 @@ static inline u16 load_u16(guest g) { return HOST(u16, g); }
 static inline s16 load_s16(guest g) { return HOST(s16, g); }
 static inline u32 load_u32(guest g) { return HOST(u32, g); }
 static inline f32 load_f32(guest g) { return HOST(f32, g); }
-static inline void store_u8(guest g, u8 value) { HOST(u8, g) = value; }
-static inline void store_u16(guest g, u16 value) { HOST(u16, g) = value; }
-static inline void store_s16(guest g, s16 value) { HOST(s16, g) = value; }
-static inline void store_u32(guest g, u32 value) { HOST(u32, g) = value; }
-static inline void store_f32(guest g, f32 value) { HOST(f32, g) = value; }
+
+// The build for online play remembers which pages of memory were written, see
+// port/src/host/states.c. Host code that writes in another way than with the functions below has
+// to say so.
+#ifdef PORT_ONLINE
+extern u8 written_pages[GUEST_MEMORY_SIZE >> WRITTEN_PAGE_BITS];
+void port_touched(guest address, u32 size);
+void state_before(const void *address, u32 size);
+static inline void mark_written(guest g, u32 size) {
+    written_pages[(uintptr_t)host_bytes(g, size) >> WRITTEN_PAGE_BITS] = 1;
+}
+#else
+static inline void port_touched(guest address, u32 size) { (void)address, (void)size; }
+static inline void state_before(const void *address, u32 size) { (void)address, (void)size; }
+static inline void mark_written(guest g, u32 size) { (void)g, (void)size; }
+#endif
+
+static inline void store_u8(guest g, u8 value) { mark_written(g, 1); HOST(u8, g) = value; }
+static inline void store_u16(guest g, u16 value) { mark_written(g, 2); HOST(u16, g) = value; }
+static inline void store_s16(guest g, s16 value) { mark_written(g, 2); HOST(s16, g) = value; }
+static inline void store_u32(guest g, u32 value) { mark_written(g, 4); HOST(u32, g) = value; }
+static inline void store_f32(guest g, f32 value) { mark_written(g, 4); HOST(f32, g) = value; }
+
+// Variables that belong to the game's state, see port/src/host/states.c. The others only help to
+// draw it, are set again in every frame, or use state_before().
+#define STATE __attribute__((section("state")))
+
+// For arrays that use state_before(), because it keeps whole pages.
+#define OWN_PAGES __attribute__((aligned(1 << WRITTEN_PAGE_BITS)))
 
 #define EXPORT(name) __attribute__((export_name(name)))
 #define IMPORT(name) __attribute__((import_module("env"), import_name(name)))

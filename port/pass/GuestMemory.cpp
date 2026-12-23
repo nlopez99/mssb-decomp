@@ -29,12 +29,15 @@
 #include "llvm/ADT/StringExtras.h"
 #include "llvm/ADT/StringSet.h"
 #include "llvm/Analysis/ConstantFolding.h"
+#include "llvm/Analysis/ValueTracking.h"
 #include "llvm/IR/Constants.h"
 #include "llvm/IR/DataLayout.h"
+#include "llvm/IR/Dominators.h"
 #include "llvm/IR/IRBuilder.h"
 #include "llvm/IR/InstIterator.h"
 #include "llvm/IR/Instructions.h"
 #include "llvm/IR/IntrinsicInst.h"
+#include "llvm/IR/MDBuilder.h"
 #include "llvm/IR/Module.h"
 #include "llvm/IR/Operator.h"
 #include "llvm/IR/PassManager.h"
@@ -71,6 +74,9 @@ namespace {
     report_fatal_error("guest-memory pass failed", false);
 }
 
+// The size of a page in port/src/host/states.c.
+const unsigned PAGE_BITS = WRITTEN_PAGE_BITS;
+
 // The console's graphics pipe. Every store to this address appends to the command stream.
 const uint32_t COMMAND_PIPE = 0xCC008000;
 
@@ -86,6 +92,8 @@ cl::opt<bool> replaceable("guest-replaceable",
 cl::opt<std::string> comparisonFile("guest-compare",
                                     cl::desc("Let the functions in this list, from port/tools/original.py, also run the "
                                              "original compiler's code"));
+cl::opt<bool> markWrites("guest-mark-writes",
+                         cl::desc("Mark every page of memory that is written to, for port/src/host/states.c"));
 cl::opt<std::string> signatureFile("guest-signatures",
                                    cl::desc("Write the types of shared functions and the shared variables to this file"));
 
@@ -1011,32 +1019,50 @@ struct ReverseMemory : PassInfoMixin<ReverseMemory> {
         return cast && cast->getOpcode() == Instruction::IntToPtr ? dyn_cast<ConstantInt>(cast->getOperand(0)) : nullptr;
     }
 
-    // The reversed address of a guest pointer, and the constant distance to subtract from it.
-    //
-    // Reversal is linear below GUEST_SPACE: (p + n) ^ MASK == (p ^ MASK) - n. An address is
-    // split into a root pointer, variable terms and a constant, so that the fields of a
-    // structure and the elements of an array share the root's XOR.
-    std::pair<Value *, int64_t> reverse(IRBuilder<> &b, Value *pointer) const {
-        SmallVector<MapVector<Value *, APInt>, 4> terms;
+    // An address as a root pointer, variable terms and a constant.
+    struct Place {
+        Value *root;
+        SmallVector<MapVector<Value *, APInt>, 4> terms; // those of the last step first
+        int64_t distance;
+    };
+
+    Place split(Value *pointer) const {
+        Place place;
         APInt distance(32, 0);
         while (auto *step = dyn_cast<GEPOperator>(pointer)) {
             MapVector<Value *, APInt> variable;
             if (step->getType()->isVectorTy() || !step->collectOffset(*layout, 32, variable, distance)) {
                 break;
             }
-            terms.push_back(std::move(variable));
+            place.terms.push_back(std::move(variable));
             pointer = step->getPointerOperand();
         }
-        Value *address = knownAddress(pointer);
-        Value *reversed = b.CreateXor(address ? address : b.CreatePtrToInt(pointer, word), b.getInt32(GUEST_MASK));
+        place.root = pointer;
+        place.distance = distance.getSExtValue();
+        return place;
+    }
+
+    // The reversed address without the constant.
+    //
+    // Reversal is linear below GUEST_SPACE: (p + n) ^ MASK == (p ^ MASK) - n. So the fields of a
+    // structure and the elements of an array share the root's XOR.
+    Value *reversedBase(IRBuilder<> &b, const Place &place) const {
+        Value *address = knownAddress(place.root);
+        Value *reversed = b.CreateXor(address ? address : b.CreatePtrToInt(place.root, word), b.getInt32(GUEST_MASK));
         // Terms nearest the root change least often, so subtract them first.
-        for (auto &level : llvm::reverse(terms)) {
+        for (auto &level : llvm::reverse(place.terms)) {
             for (auto &[index, scale] : level) {
                 Value *amount = b.CreateSExtOrTrunc(index, word);
                 reversed = b.CreateSub(reversed, b.CreateMul(amount, b.getInt32(scale.getZExtValue())));
             }
         }
-        return {reversed, distance.getSExtValue()};
+        return reversed;
+    }
+
+    // The reversed address of a guest pointer, and the constant distance to subtract from it.
+    std::pair<Value *, int64_t> reverse(IRBuilder<> &b, Value *pointer) const {
+        Place place = split(pointer);
+        return {reversedBase(b, place), place.distance};
     }
 
     // Host address of `size` bytes at a guest pointer. The constant stays in a separate
@@ -1156,6 +1182,121 @@ struct ReverseMemory : PassInfoMixin<ReverseMemory> {
         }
     }
 
+    // Marks of written pages -------------------------------------------------------------
+
+    // Bytes that are written at constant distances from the same address. A mark at each end is
+    // enough for up to one page.
+    struct Span {
+        int64_t low, high;
+        Instruction *first;
+        int64_t anchor; // the distance with the best known alignment
+        uint64_t align;
+    };
+
+    static bool covers(const Span &span, int64_t low, int64_t high) {
+        return span.low <= low && high <= span.high;
+    }
+
+    void mark(const Place &place, const Span &span, MDNode *scope) const {
+        IRBuilder<> b(span.first);
+        Constant *pages = b.GetInsertBlock()->getModule()->getOrInsertGlobal("written_pages", b.getInt8Ty());
+        Value *base = reversedBase(b, place);
+        auto at = [&](int64_t distance) {
+            Value *page = b.CreateLShr(b.CreateAdd(base, b.getInt32(int64_t(GUEST_REACH) - distance)), b.getInt32(PAGE_BITS));
+            StoreInst *store = b.CreateAlignedStore(b.getInt8(1), b.CreateInBoundsGEP(b.getInt8Ty(), pages, page), Align(1));
+            store->setMetadata(LLVMContext::MD_alias_scope, scope);
+        };
+        at(span.low);
+        // Both ends may lie in one aligned block.
+        unsigned bits = std::min(Log2_64(span.align), PAGE_BITS);
+        if ((span.low - span.anchor) >> bits != (span.high - 1 - span.anchor) >> bits) {
+            at(span.high - 1);
+        }
+    }
+
+    // Marks come before the first write of a block. Nobody looks at them before the frame is
+    // over, so a mark in an earlier block that always runs counts as well.
+    void addMarks(Function &f, ArrayRef<Instruction *> work) const {
+        LLVMContext &context = f.getContext();
+        MDBuilder metadata(context);
+        MDNode *scope = MDNode::get(context, metadata.createAliasScope("written pages", metadata.createAliasScopeDomain("guest")));
+        DominatorTree tree(f);
+        using Key = std::vector<uintptr_t>;
+        std::map<Key, std::pair<Place, std::vector<Span>>> known;
+        DenseMap<BasicBlock *, SmallVector<Instruction *, 8>> writes;
+        for (Instruction *i : work) {
+            if (isa<StoreInst>(i) || isa<MemIntrinsic>(i)) {
+                writes[i->getParent()].push_back(i);
+            }
+            // The marks are apart from everything that the game itself reads and writes.
+            i->setMetadata(LLVMContext::MD_noalias, scope);
+        }
+        for (DomTreeNode *node : depth_first(tree.getRootNode())) {
+            std::map<Key, std::pair<Place, std::vector<Span>>> here;
+            for (Instruction *i : writes[node->getBlock()]) {
+                auto *store = dyn_cast<StoreInst>(i);
+                auto *block = dyn_cast<MemIntrinsic>(i);
+                Value *pointer = store ? store->getPointerOperand() : block->getRawDest();
+                if (isa<AllocaInst>(getUnderlyingObject(pointer, 0))) {
+                    continue; // the stack is empty between frames
+                }
+                auto *constant = block ? dyn_cast<ConstantInt>(block->getLength()) : nullptr;
+                if (block && (!constant || constant->getZExtValue() > 1 << PAGE_BITS)) {
+                    IRBuilder<> b(i);
+                    FunctionCallee touch = f.getParent()->getOrInsertFunction("port_touched", b.getVoidTy(), word, word);
+                    b.CreateCall(touch, {b.CreatePtrToInt(pointer, word), b.CreateZExtOrTrunc(block->getLength(), word)});
+                    continue;
+                }
+                int64_t size = store ? layout->getTypeStoreSize(store->getValueOperand()->getType()) : constant->getZExtValue();
+                if (size == 0) {
+                    continue;
+                }
+                uint64_t align = store ? store->getAlign().value() : block->getDestAlign().valueOrOne().value();
+                Place place = split(pointer);
+                int64_t low = place.distance, high = low + size;
+                Key key = {uintptr_t(place.root)};
+                for (auto &level : place.terms) {
+                    for (auto &[index, scale] : level) {
+                        key.push_back(uintptr_t(index));
+                        key.push_back(scale.getZExtValue());
+                    }
+                }
+                auto before = known.find(key);
+                if (before != known.end() && any_of(before->second.second, [&](const Span &span) {
+                        return covers(span, low, high) && tree.dominates(span.first->getParent(), i->getParent());
+                    })) {
+                    continue;
+                }
+                auto &[_, spans] = here.try_emplace(key, place, std::vector<Span>()).first->second;
+                bool joined = false;
+                for (Span &span : spans) {
+                    int64_t from = std::min(span.low, low), to = std::max(span.high, high);
+                    if (to - from <= 1 << PAGE_BITS) {
+                        span.low = from;
+                        span.high = to;
+                        if (align > span.align) {
+                            span.align = align;
+                            span.anchor = low;
+                        }
+                        joined = true;
+                        break;
+                    }
+                }
+                if (!joined) {
+                    spans.push_back({low, high, i, low, align});
+                }
+            }
+            for (auto &[key, value] : here) {
+                auto &[place, spans] = value;
+                for (const Span &span : spans) {
+                    mark(place, span, scope);
+                }
+                auto &[_, all] = known.try_emplace(key, place, std::vector<Span>()).first->second;
+                all.insert(all.end(), spans.begin(), spans.end());
+            }
+        }
+    }
+
     void run(Function &f) {
         mergeLocals(f);
         SmallVector<Instruction *, 64> work;
@@ -1171,6 +1312,9 @@ struct ReverseMemory : PassInfoMixin<ReverseMemory> {
                     call->addFnAttr(Attribute::NoBuiltin);
                 }
             }
+        }
+        if (markWrites) {
+            addMarks(f, work);
         }
         for (Instruction *i : work) {
             IRBuilder<> b(i);

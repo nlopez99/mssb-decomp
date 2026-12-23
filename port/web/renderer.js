@@ -123,14 +123,18 @@ export class Renderer {
     gl.enable(gl.SCISSOR_TEST);
   }
 
-  // Connects to a running game.
-  attach(exports) {
-    const { buffer } = exports.memory;
+  // The game's memory, again whenever it has grown.
+  look(buffer) {
     this.bytes = new Uint8Array(buffer);
     this.shorts = new Uint16Array(buffer);
     this.words = new Uint32Array(buffer);
     this.integers = new Int32Array(buffer);
     this.floats = new Float32Array(buffer);
+  }
+
+  // Connects to a running game.
+  attach(exports) {
+    this.look(exports.memory.buffer);
     this.game = exports;
     exports.gpu_set_scale(this.scale);
     exports.gpu_set_uniform_alignment(this.uniformAlignment);

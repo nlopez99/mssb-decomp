@@ -40,11 +40,17 @@ export class Game {
 
   // Switches the console on, or restarts it with a code from the last run.
   async start(resetCode = 0) {
+    this.begin(await WebAssembly.instantiate(this.parts.module, this.environment()), resetCode);
+  }
+
+  environment() {
+    return { env: { ...this.renderer.imports(), ...this.imports() } };
+  }
+
+  begin({ exports }, resetCode) {
     this.saved = []; // the first contents of the program modules
     this.reads = new Map(); // that the game waits for, by request number
     this.restartCode = undefined;
-    const env = { ...this.renderer.imports(), ...this.imports() };
-    const { exports } = await WebAssembly.instantiate(this.parts.module, { env });
     this.exports = exports;
     this.bytes = new Uint8Array(exports.memory.buffer);
     this.renderer.attach(exports);
@@ -162,6 +168,7 @@ export class Game {
     const { request, to, done } = this.reads.get(id);
     this.reads.delete(id);
     if (bytes) {
+      this.exports.state_expect?.(to, bytes.length);
       this.bytes.set(bytes, to);
     } else {
       this.on.log(`Damaged data on the disc at 0x${request.offset.toString(16)}`);

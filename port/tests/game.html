@@ -7,24 +7,28 @@
   // same result, because reading the disc always takes one frame and the clock always starts at
   // the same time. The game gets its random numbers from the clock, so ?clock=1 shows another
   // stadium. ?scale=2 draws in a higher resolution, ?draw=4 draws only every fourth frame like the
-  // page does on slow devices, ?heavy makes players and stadiums as large as the real ones, and
-  // ?reads lists what the game reads. Used by port/tests/game.test.mjs and speed.mjs.
+  // page does on slow devices, ?heavy makes players and stadiums as large as the real ones, ?online
+  // runs the game for online play, and ?reads lists what the game reads. Used by
+  // port/tests/game.test.mjs, online.test.mjs and speed.mjs.
   import { formatCard } from '/port/web/card.js';
   import { Game } from '/port/web/game.js';
+  import { OnlineGame } from '/port/web/online.js';
   import { makeDisc, toFile } from '/port/tests/fake-disc.js';
+  import { Guesses, timeRecoveries } from '/port/tests/guesses.js';
 
   const parameters = new URL(location).searchParams;
   const every = Number(parameters.get('draw') ?? 1);
   const compile = (name) => WebAssembly.compileStreaming(fetch(`/build/port/${name}.wasm`));
   const canvas = document.getElementById('screen');
   const log = [], sound = { samples: 0, loudest: 0 }, recent = [], card = formatCard({ time: 1n, chip: new Uint8Array(12) });
-  let game;
+  const online = parameters.has('online');
+  let game, patience;
 
   window.start = async (tables) => {
-    const [module, unpacker] = await Promise.all([compile('game'), compile('unpack')]);
+    const [module, unpacker] = await Promise.all([compile(online ? 'online' : 'game'), compile('unpack')]);
     const contents = makeDisc(tables, { heavy: parameters.has('heavy') }), file = toFile(contents);
     const clock = () => Date.UTC(2005, 7, 29) + Number(parameters.get('clock') ?? 0) * 1000;
-    game = new Game({ module, unpacker, file, canvas, card, clock, scale: Number(parameters.get('scale') ?? 1) }, {
+    game = new (online ? OnlineGame : Game)({ module, unpacker, file, canvas, card, clock, scale: Number(parameters.get('scale') ?? 1) }, {
       sound: (samples) => {
         sound.samples += samples.length / 2;
         sound.loudest = samples.reduce((most, one) => Math.max(most, Math.abs(one)), sound.loudest);
@@ -35,7 +39,8 @@
       cardWritten: () => { window.cardWrites = (window.cardWrites ?? 0) + 1; },
       log: (text) => log.push(`${game?.frames}: ${text}`),
     });
-    game.renderer.options.patience = 0;
+    patience = game.renderer.options.patience;
+    game.renderer.options.patience = 0; // every picture has to be complete
     if (parameters.has('reads')) {
       const { disc } = game, load = disc.load.bind(disc), known = new Map(contents.parts.map((part) => [part.offset, part]));
       disc.load = (request) => {
@@ -99,6 +104,41 @@
     }
     times.sort((a, b) => a - b);
     return { picture: canvas.toDataURL(), frame: game.frames, error, log: log.splice(0), sound: { ...sound }, stats: { ...stats }, watched, median: times[times.length >> 1], longest: times.at(-1) };
+  };
+
+  // With ?online: runs up to each of these frames and returns their pictures and sums. The words are
+  // those of both players in each frame, see step() in port/web/online.js. With `late`, the second
+  // player's arrive up to this many frames late, so the game has to guess.
+  window.play = (stops, words, late = 0, seed = 1) => {
+    const inputs = (frame) => words[frame]?.map(BigInt) ?? [0n, 0n];
+    const guesses = new Guesses(game, inputs, { late, seed }), draws = (frame) => frame % every === 0;
+    const seen = stops.map((stop) => {
+      if (late) {
+        guesses.play(stop, draws);
+      }
+      while (game.frames < stop) {
+        game.step(...inputs(game.frames), draws(game.frames) || game.frames === stop - 1);
+        game.confirm(game.frames);
+      }
+      return { picture: canvas.toDataURL(), sum: game.sum() };
+    });
+    return { seen, wentBack: guesses.wentBack, replayed: guesses.replayed, log: log.splice(0) };
+  };
+
+  // Measures how long it takes to go back, see recovery.mjs.
+  window.recover = (to, words, options) => {
+    game.renderer.options.patience = patience; // like in the page
+    return timeRecoveries(game, (frame) => words[frame].map(BigInt), {
+      ...options, to, rest: async (frame) => {
+        if (frame % 4 === 0) { // the browser's own work must not pile up
+          game.renderer.gl.finish();
+          await new Promise((done) => setTimeout(done, 4));
+        }
+        while (game.names.size > 0) { // in a match, files have several frames to arrive
+          await new Promise((done) => setTimeout(done, 1));
+        }
+      },
+    });
   };
 
   window.ready = true;

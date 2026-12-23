@@ -13,7 +13,7 @@ static const u8 *unread; // the oldest command. Like guest memory, the stream ru
 // The compiler pass turns the game's stores to the graphics pipe into appends here.
 u8 *gx_command_next;
 
-Gpu gpu;
+STATE Gpu gpu;
 
 static void set(u32 *reg, u32 value, u32 dirty) {
     if (*reg != value) {
@@ -222,6 +222,13 @@ static void run_all(void) {
 // frame have to stay together even then.
 void port_gx_run(void) {
     if (!gpu.skip) {
+        run_all();
+    }
+}
+
+// Leaves no commands for the next frame.
+void gpu_finish(void) {
+    if (unread != gx_command_next) {
         run_all();
     }
 }

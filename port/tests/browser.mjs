@@ -38,11 +38,13 @@ export async function serve(extra = {}) {
   return { url: `http://127.0.0.1:${server.address().port}`, close: () => server.close() };
 }
 
-export async function openBrowser(options = {}) {
-  // Draws without a graphics card. The last switch makes WebAssembly check every address, so that
-  // a bad one ends in an error with a stack; without it, this kind of browser may lose the page.
+export async function openBrowser({ checks = true, ...options } = {}) {
+  // Draws without a graphics card. With `checks`, WebAssembly looks at every address before it uses
+  // it, so that a bad one ends in an error with a stack; without them, this kind of browser may lose
+  // the page. They take time, and browsers for 64-bit processors do not need them.
   return playwright.chromium.launch({
-    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--js-flags=--wasm-enforce-bounds-checks'],
+    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist',
+      ...(checks ? ['--js-flags=--wasm-enforce-bounds-checks'] : [])],
     ...options,
   });
 }

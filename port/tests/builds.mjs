@@ -13,11 +13,13 @@ import { readTables } from './tables.mjs';
 const { values: options, positionals: files } = parseArgs({ options: { rounds: { type: 'string', default: '5' } }, allowPositionals: true });
 const FROM = 1500, TO = 2400;
 const contents = makeDisc(readTables(), { heavy: true }), press = presses(0, TO);
+// An online build is like the others until something asks for its state.
+const build = class extends HeadlessGame { imports() { return { ...super.imports(), grown() {} }; } };
 const builds = files.map((file) => ({ file, module: new WebAssembly.Module(readFileSync(file)), times: [] }));
 
 for (let round = 0; round < Number(options.rounds); round++) {
   for (const { module, times } of builds) {
-    const game = new HeadlessGame(module, { contents });
+    const game = new build(module, { contents });
     await game.start();
     let started = 0;
     for (let frame = 0; frame < TO; frame++) {

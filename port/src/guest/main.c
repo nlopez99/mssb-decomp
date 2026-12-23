@@ -40,6 +40,11 @@ static void init_memory(u32 discHeader, u32 fileTable, u32 fileTableSize) {
     OSSetArenaHi(high);
 }
 
+// Where the game's memory ends.
+u32 port_memory_end(void) {
+    return OSRoundUp32B(FIXED_END) + GUEST_ARENA_SIZE;
+}
+
 void port_init(u32 discHeader, u32 fileTable, u32 fileTableSize, u32 resetCode) {
     port_modules_init();
     init_memory(discHeader, fileTable, fileTableSize);

@@ -23,7 +23,7 @@ for (let frame = 200; frame < 845; frame += 60) { // to the title, and to the ma
   }
 }
 
-const server = await serve(), browser = await openBrowser(), page = await browser.newPage();
+const server = await serve(), browser = await openBrowser({ checks: false }), page = await browser.newPage();
 await page.goto(`${server.url}/port/tests/game.html?draw=60&clock=${options.clock}${options.light ? '' : '&heavy'}`);
 await page.waitForFunction(() => window.ready);
 await page.evaluate((tables) => window.start(tables), readTables());
