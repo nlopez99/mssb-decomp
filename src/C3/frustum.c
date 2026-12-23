@@ -180,6 +180,7 @@ static inline s32 testFrustumFaces(Vec* eye, s32 index) {
     return 0;
 }
 
+#ifdef __MWERKS__
 // .text:0x800B7D3C size:0x330
 s32 fn_800B7D3C(s32 index, Vec* corners, Mtx mtx) {
     Vec eye[8];
@@ -234,3 +235,18 @@ s32 fn_800B7D3C(s32 index, Vec* corners, Mtx mtx) {
 
     return testFrustumFaces(eye, index);
 }
+#else
+// See port/src/host/frustum.c. The plain version is in port/src/guest/plain.c.
+s32 port_test_corners(Mtx m, Vec* corners, Frustum* frustum);
+
+s32 fn_800B7D3C(s32 index, Vec* corners, Mtx mtx) {
+    Vec eye[8];
+    s32 result = port_test_corners(mtx, corners, &lbl_803CB1FC[index]);
+
+    if (result >= 0) {
+        return result;
+    }
+    PSMTXMultVecArray(mtx, corners, eye, 8);
+    return testFrustumFaces(eye, index);
+}
+#endif

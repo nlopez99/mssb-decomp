@@ -19,6 +19,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from zlib import crc32
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = Path("build/port")
@@ -49,8 +50,12 @@ LINK_FLAGS = "-O0 --no-entry --error-limit=0 --stack-first --fatal-warnings --ex
 GAME_LINK_FLAGS = "--emit-relocs -z stack-size=262144 --initial-memory=67174400 --max-memory=67174400"
 # Guest objects hold LLVM bitcode. The linker copies functions of up to 30 instructions into
 # their callers in other files and optimizes again. A higher limit adds more size than speed.
+# It must not combine calculations into vectors, see SplitCalculations in the compiler pass.
 OPTIMIZE_FLAGS = ("--lto-O2 -mllvm -import-instr-limit=30 --thinlto-jobs=all "
-                  f"--thinlto-cache-dir={OUT}/cache --thinlto-cache-policy=cache_size_bytes=500m")
+                  "-mllvm -vectorize-slp=false -mllvm -force-vector-width=1 -mllvm -disable-vector-combine")
+# The linker does not notice that it kept something from before a change of these options.
+OPTIMIZE_FLAGS += (f" --thinlto-cache-dir={OUT}/cache/{crc32(OPTIMIZE_FLAGS.encode()):08x}"
+                   " --thinlto-cache-policy=cache_size_bytes=500m")
 
 # Where the console kept the game's variables: for the compiler pass and for the port's own code.
 ADDRESSES = [str(OUT / "generated/addresses.txt"), str(OUT / "generated/guest_addresses.h")]

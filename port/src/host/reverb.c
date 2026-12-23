@@ -6,6 +6,9 @@
 // input and what it stored 47 or more samples earlier. The exception is the low-pass filter in the
 // middle, which needs its last result.
 //
+// The end of a sound becomes smaller and smaller. So where vectors are not exact, see `careful`, all
+// filters calculate one sample at a time.
+//
 // Memory is reversed, so lane 3 of a vector is the first of its four samples.
 #include "host.h"
 
@@ -30,6 +33,12 @@ static inline v128_t one_earlier(v128_t samples, v128_t before) {
     return wasm_i32x4_shuffle(samples, before, 1, 2, 3, 4);
 }
 
+// Keeps the compiler from calculating several of these at once.
+static inline f32 alone(f32 value) {
+    __asm__("" : "+r"(value));
+    return value;
+}
+
 static inline u32 next_point(u32 point, u32 length) {
     return point + 4 == length ? 0 : point + 4;
 }
@@ -39,9 +48,9 @@ __attribute__((always_inline)) static inline void filter(Kind kind, guest line, 
     u32 in = load_u32(line + IN_POINT), out = load_u32(line + OUT_POINT), length = load_u32(line + LENGTH);
     v128_t last = wasm_f32x4_splat(load_f32(line + LAST_OUTPUT));
     // Reads are always two samples ahead of writes, so four reads can come before four writes.
-    BOOL32 regular = out == in + 8 || out + length == in + 8;
+    BOOL32 fours = !careful && (out == in + 8 || out + length == in + 8);
     for (u32 i = 0; i < GROUPS;) {
-        u32 run = regular ? min_u32(GROUPS - i, (length - max_u32(in, out)) / 16) : 0;
+        u32 run = fours ? min_u32(GROUPS - i, (length - max_u32(in, out)) / 16) : 0;
         if (run) {
             const u8 *from = host_bytes(inputs + out, 16);
             u8 *to = host_bytes(inputs + in, 16);
@@ -57,14 +66,14 @@ __attribute__((always_inline)) static inline void filter(Kind kind, guest line, 
             }
             continue;
         }
-        // The line ends within these four.
+        // One by one, also if the line ends within these four.
         const f32 *x = (const f32 *)&input[i];
         f32 *y = (f32 *)&output[i], before = wasm_f32x4_extract_lane(last, 0);
         for (u32 lane = 4; lane-- > 0;) {
-            f32 stored = coefficient * before + x[lane];
+            f32 stored = alone(coefficient * before + x[lane]);
             store_f32(inputs + in, stored);
             f32 next = load_f32(inputs + out);
-            y[lane] = kind == COMB ? y[lane] + next : before - coefficient * stored;
+            y[lane] = alone(kind == COMB ? y[lane] + next : before - coefficient * stored);
             before = next;
             in = next_point(in, length);
             out = next_point(out, length);
@@ -117,7 +126,7 @@ void port_reverb(guest samples, guest work, u32 channel) {
     f32 damping = load_f32(work + DAMPING), last = load_f32(work + LOW_PASS_OUTPUTS + channel * 4);
     for (u32 i = 0; i < SAMPLES; i++) {
         f32 *sample = (f32 *)wet + (i ^ 3);
-        *sample = last = *sample * 0.3f + damping * last;
+        *sample = last = alone(*sample * 0.3f + damping * last);
     }
     store_f32(work + LOW_PASS_OUTPUTS + channel * 4, last);
 
@@ -125,7 +134,7 @@ void port_reverb(guest samples, guest work, u32 channel) {
 
     f32 level = load_f32(work + LEVEL) * 0.6f, rest = 0.6f - level;
     port_touched(samples, SAMPLES * 4);
-    for (u32 i = 0; i < GROUPS; i++) {
+    for (u32 i = 0; i < GROUPS; i++) { // tiny numbers do not matter here: they become 0
         v128_t mixed = wasm_f32x4_add(scaled(wet[i], level), scaled(dry[i], rest));
         wasm_v128_store(host_bytes(samples + i * 16, 16), wasm_i32x4_trunc_sat_f32x4(mixed));
     }

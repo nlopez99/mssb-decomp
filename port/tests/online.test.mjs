@@ -2,10 +2,11 @@
 // on both computers. See port/README.md#online-play.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { after, before, test } from 'node:test';
 
 import { openBrowser, serve } from './browser.mjs';
+import { vectorCalculations } from './code.mjs';
 import { makeDisc } from './fake-disc.js';
 import { Guesses, random } from './guesses.js';
 import { HeadlessOnlineGame, Memory, addresses, words } from './headless.mjs';
@@ -39,7 +40,8 @@ async function start(options) {
 }
 
 // Plays the same game on a computer that knows all inputs, and on two that each get the other
-// player's late. Returns what the first one saw, and how often the others went back.
+// player's late. One of these also calculates without vectors, like some phones. Returns what the
+// first one saw, and how often the others went back.
 async function compare(frames, inputs, options) {
   const plain = await start(options), numbers = [];
   for (let frame = 0; frame < frames; frame++) {
@@ -50,7 +52,8 @@ async function compare(frames, inputs, options) {
     }
   }
   for (const other of [1, 0]) {
-    const side = await start(options), guesses = new Guesses(side.game, inputs, { seed: 3 + other, other });
+    const side = await start({ ...options, careful: other === 1 });
+    const guesses = new Guesses(side.game, inputs, { seed: 3 + other, other });
     for (let end = EVERY; end <= frames; end += EVERY) {
       guesses.play(end);
       side.seen.sums.push(side.game.sum());
@@ -162,6 +165,16 @@ test('frames that run again are not drawn', async () => {
   widest = 0;
   run(1, true);
   assert.equal(widest, 1280);
+});
+
+// Vectors do not calculate exactly on every processor. The functions there take care of that.
+test('only port/src/host calculates with vectors', () => {
+  const folder = new URL('../src/host/', import.meta.url);
+  const code = readdirSync(folder).map((file) => readFileSync(new URL(file, folder), 'utf8')).join('\n');
+  const isThere = (name) => name.startsWith('port_skin_') || new RegExp(`^\\S.*\\b${name}\\(.*\\{$`, 'm').test(code);
+  const found = vectorCalculations(readFileSync(new URL('../../build/port/online.raw.wasm', import.meta.url)));
+  assert.ok(found.has('port_concat') && found.has('port_reverb'));
+  assert.deepEqual([...found].filter((name) => !isThere(name)), []);
 });
 
 test('every change of the memory has a mark', async () => {

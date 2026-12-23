@@ -131,7 +131,7 @@ core.checksum(0);                 // has to be the same on both computers
 - **Sound and memory card** — Sound waits until its frame is final. What the game writes to the card can be undone until then.
 - **Restart** — When the game wants to restart, it does so 16 frames later. By then it is certain that this was no wrong guess.
 - **Start** — Both computers need the same disc, the same memory card and the same clock.
-- **Comparison** — WebAssembly calculates the same on all processors, with one exception: the sign of results that do not exist, like 0 / 0. The game stores such numbers, but nothing depends on the sign, so the checksum ignores it.
+- **Different processors** — WebAssembly calculates the same everywhere, with two exceptions. Results that do not exist, like 0 / 0, can have either sign. The game stores such numbers, but nothing depends on the sign, so the checksum ignores it. And on 32-bit ARM, which many cheap phones use, vector instructions round tiny numbers to zero. So only functions in `src/host` calculate with vectors. This build notices such a processor at the start and then does without them wherever the rounding could change the game. With this, the game took 10 % longer on the server that ran the measurements.
 
 In the match from the next section, with two players, a wrong guess every tenth frame and two frames to repeat:
 
@@ -141,7 +141,7 @@ In the match from the next section, with two players, a wrong guess every tenth 
 | The same and the next frame with its picture | 2.5 ms | 4.1 ms | 5.3 ms | 0 of 137 |
 | The same, processor slowed down 4 times | 12.8 ms | 22.1 ms | 25.2 ms | 29 of 137 |
 
-[recovery.mjs](tests/recovery.mjs) measures this, with `--slower 4` for a slow processor and `--alone` for the game without a browser. [online.test.mjs](tests/online.test.mjs) plays matches from the view of both players, with late inputs, and compares them with a match in which nobody had to guess: all of the memory, the sound, the card and the pictures. The port has not been played over a real connection yet, and never on two different kinds of processors.
+[recovery.mjs](tests/recovery.mjs) measures this, with `--slower 4` for a slow processor and `--alone` for the game without a browser. [online.test.mjs](tests/online.test.mjs) plays matches from the view of both players, with late inputs, and compares them with a match in which nobody had to guess: all of the memory, the sound, the card and the pictures. On emulated ARM processors with 32 and 64 bits, eight games with 34,000 frames had the same checksum as on the server in every frame. Real phones and a real connection have not been tried yet.
 
 ## Speed
 

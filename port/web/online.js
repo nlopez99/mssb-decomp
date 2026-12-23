@@ -22,7 +22,8 @@ const NOT_CONNECTED = 0xFF;
 export class OnlineGame extends Game {
   // `parts` and `on` are those of Game, with these differences: `parts.clock` has to give the same
   // time on both sides, and `parts.module` is online.wasm. on.sound() and on.cardWritten() are only
-  // called for frames that are confirmed.
+  // called for frames that are confirmed. For tests, `parts.careful` makes any processor calculate
+  // like one whose vectors are not exact.
   constructor(parts, on) {
     super(parts, { ...on, sound: (samples) => { this.sound = samples; }, rumble: (controller, now) => { this.rumbling[controller] = now; } });
     this.out = on;
@@ -38,6 +39,7 @@ export class OnlineGame extends Game {
   begin(instance, resetCode) {
     this.states = []; // the page's part of them
     this.waiting = undefined; // { code, until }, if the game wants to restart
+    instance.exports.port_be_careful(this.parts.careful ? 1 : 0); // sees for itself if it has to
     super.begin(instance, resetCode);
     if (!this.exports.state_start(WINDOW)) {
       throw new Error('There is not enough memory to play online.');

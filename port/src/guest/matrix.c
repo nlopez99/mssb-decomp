@@ -9,7 +9,6 @@
 
 // Four floats that need no alignment. A matrix row fits one.
 typedef f32 Row __attribute__((vector_size(16), aligned(4)));
-typedef s32 Bits __attribute__((vector_size(16), aligned(4)));
 
 static inline Row load_row(const f32* row) { return *(const Row*)row; }
 static inline void store_row(f32* row, Row value) { *(Row*)row = value; }
@@ -75,20 +74,10 @@ void PSMTXCopy(const Mtx from, Mtx to) {
     store_row(to[2], row2);
 }
 
-void PSMTXConcat(const Mtx a, const Mtx b, Mtx out) {
-    // An infinite translation doesn't reach the first two columns.
-    const Row translation = {0.0f, 0.0f, 0.0f, 1.0f};
-    const Bits reached = {0, 0, -1, -1};
-    Row row0 = load_row(b[0]), row1 = load_row(b[1]), row2 = load_row(b[2]);
-    Row result[3];
-    int i;
-    for (i = 0; i < 3; i++) {
-        result[i] = a[i][0] * row0 + a[i][1] * row1 + a[i][2] * row2 + (Row)((Bits)(a[i][3] * translation) & reached);
-    }
-    store_row(out[0], result[0]);
-    store_row(out[1], result[1]);
-    store_row(out[2], result[2]);
-}
+// In port/src/host/matrix.c.
+void port_concat(const Mtx a, const Mtx b, Mtx out);
+
+void PSMTXConcat(const Mtx a, const Mtx b, Mtx out) { port_concat(a, b, out); }
 
 void PSMTXTranspose(const Mtx a, Mtx out) {
     set_rows(out, a[0][0], a[1][0], a[2][0], 0.0f, a[0][1], a[1][1], a[2][1], 0.0f, a[0][2], a[1][2], a[2][2], 0.0f);

@@ -200,19 +200,42 @@ static u32 skin_two_fours(guest matrix0, guest matrix1, guest weights, guest fro
 
 // ---- The kernels ----
 
+// In port/src/guest/plain.c.
+void port_skin_one_plainly(guest matrix, guest from, guest to, u32 count, f32 scale, BOOL32 shorts);
+void port_skin_two_plainly(guest matrix0, guest matrix1, guest weights, guest from, guest to, u32 count, f32 scale, BOOL32 shorts);
+void port_skin_add_plainly(guest matrix, guest weights, guest indices, guest from, guest to, u32 count, f32 scale, BOOL32 shorts);
+
+// Whether vectors are exact on all processors. Here, the components and the scale are integers. So
+// all products and sums are multiples of 2^-73, and with the weights of 2^-81: none of them is small
+// enough to be rounded to zero.
+static BOOL32 exact_shorts(guest matrix) { return without_tiny_numbers(matrix); }
+
+static BOOL32 exact_floats(guest matrix) {
+    (void)matrix;
+    return FALSE; // because the components can be small, too
+}
+
 // `scale` converts the matrix offsets to the vertices' fixed-point units. The last two parameters
 // return how many vertices they have already done.
 #define DEFINE_KERNELS(name, stride, load, store, one_fours, two_fours)                                                \
     void port_skin_one_##name(guest matrix, guest from, guest to, u32 count, f32 scale) {                             \
-        Transform t = load_transform(matrix, scale);                                                                  \
         finished(to, count * stride);                                                                                 \
+        if (careful && !exact_##name(matrix)) {                                                                       \
+            port_skin_one_plainly(matrix, from, to, count, scale, stride == 12);                                      \
+            return;                                                                                                   \
+        }                                                                                                             \
+        Transform t = load_transform(matrix, scale);                                                                  \
         for (u32 i = one_fours(matrix, from, to, count, scale); i < count; i++) {                                     \
             store(to + i * stride, apply(&t, load(from + i * stride)));                                               \
         }                                                                                                             \
     }                                                                                                                 \
     void port_skin_two_##name(guest matrix0, guest matrix1, guest weights, guest from, guest to, u32 count, f32 scale) { \
-        Transform t0 = load_transform(matrix0, scale), t1 = load_transform(matrix1, scale);                           \
         finished(to, count * stride);                                                                                 \
+        if (careful && !(exact_##name(matrix0) && exact_##name(matrix1))) {                                           \
+            port_skin_two_plainly(matrix0, matrix1, weights, from, to, count, scale, stride == 12);                   \
+            return;                                                                                                   \
+        }                                                                                                             \
+        Transform t0 = load_transform(matrix0, scale), t1 = load_transform(matrix1, scale);                           \
         for (u32 i = two_fours(matrix0, matrix1, weights, from, to, count, scale); i < count; i++) {                  \
             Vertex v = load(from + i * stride);                                                                       \
             store(to + i * stride, blend(apply(&t0, v), wasm_f32x4_splat(load_u8(weights + i * 2) * (1.0f / 256)),    \
@@ -220,18 +243,25 @@ static u32 skin_two_fours(guest matrix0, guest matrix1, guest weights, guest fro
         }                                                                                                             \
     }                                                                                                                 \
     void port_skin_add_##name(guest matrix, guest weights, guest indices, guest from, guest to, u32 count, f32 scale) { \
-        Transform t = load_transform(matrix, scale);                                                                  \
         u32 low = 0xFFFF, high = 0;                                                                                   \
-        for (; count--; from += stride, weights++, indices += 2) {                                                    \
-            u32 index = load_u16(indices);                                                                            \
-            guest target = to + index * stride;                                                                       \
+        for (u32 i = 0; i < count; i++) {                                                                             \
+            u32 index = load_u16(indices + i * 2);                                                                    \
             low = min_u32(low, index);                                                                                \
             high = max_u32(high, index);                                                                              \
-            store(target, blend(apply(&t, load(from)), wasm_f32x4_splat(load_u8(weights) * (1.0f / 256)),             \
-                                load(target), wasm_f32x4_splat(1.0f)));                                               \
         }                                                                                                             \
-        if (low <= high) {                                                                                            \
-            finished(to + low * stride, (high - low + 1) * stride);                                                   \
+        if (count == 0) {                                                                                             \
+            return;                                                                                                   \
+        }                                                                                                             \
+        finished(to + low * stride, (high - low + 1) * stride);                                                       \
+        if (careful && !exact_##name(matrix)) {                                                                       \
+            port_skin_add_plainly(matrix, weights, indices, from, to, count, scale, stride == 12);                    \
+            return;                                                                                                   \
+        }                                                                                                             \
+        Transform t = load_transform(matrix, scale);                                                                  \
+        for (u32 i = 0; i < count; i++) {                                                                             \
+            guest target = to + load_u16(indices + i * 2) * stride;                                                   \
+            store(target, blend(apply(&t, load(from + i * stride)), wasm_f32x4_splat(load_u8(weights + i) * (1.0f / 256)), \
+                                load(target), wasm_f32x4_splat(1.0f)));                                               \
         }                                                                                                             \
     }
 

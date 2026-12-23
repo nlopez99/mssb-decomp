@@ -1004,6 +1004,66 @@ struct ConsoleAddresses : PassInfoMixin<ConsoleAddresses> {
 };
 
 // ---------------------------------------------------------------------------------------
+// The same results on all processors
+// ---------------------------------------------------------------------------------------
+
+// Vector instructions of 32-bit ARM round numbers below 2^-126 to zero, and browsers use them there.
+// So calculate with single numbers, which costs next to nothing: the few functions that need vectors
+// for their speed are in port/src/host. Memory is still copied with vectors.
+struct SplitCalculations : PassInfoMixin<SplitCalculations> {
+    static bool isRequired() { return true; }
+
+    static bool calculates(const Instruction &i) {
+        if (i.getNumOperands() == 0 || !isa<VectorType>(i.getOperand(0)->getType()) ||
+            !i.getOperand(0)->getType()->isFPOrFPVectorTy()) {
+            return false;
+        }
+        if (auto *call = dyn_cast<IntrinsicInst>(&i)) { // these two only change bits
+            return call->getIntrinsicID() != Intrinsic::fabs && call->getIntrinsicID() != Intrinsic::copysign;
+        }
+        return isa<BinaryOperator>(i) || isa<FCmpInst>(i) || isa<FPExtInst>(i) || isa<FPTruncInst>(i);
+    }
+
+    static void split(Instruction &i) {
+        auto *type = dyn_cast<FixedVectorType>(i.getType());
+        if (!type) {
+            fail("cannot split this into single numbers", &i);
+        }
+        IRBuilder<> b(&i);
+        Value *result = PoisonValue::get(type);
+        for (unsigned lane = 0; lane < type->getNumElements(); lane++) {
+            SmallVector<Value *> parts;
+            for (Value *operand : i.operand_values()) {
+                parts.push_back(operand->getType()->isVectorTy() ? b.CreateExtractElement(operand, lane) : operand);
+            }
+            Value *one;
+            if (auto *operation = dyn_cast<BinaryOperator>(&i)) {
+                one = b.CreateBinOp(operation->getOpcode(), parts[0], parts[1]);
+            } else if (auto *comparison = dyn_cast<FCmpInst>(&i)) {
+                one = b.CreateFCmp(comparison->getPredicate(), parts[0], parts[1]);
+            } else if (auto *conversion = dyn_cast<CastInst>(&i)) {
+                one = b.CreateCast(conversion->getOpcode(), parts[0], type->getElementType());
+            } else {
+                parts.pop_back(); // the function itself
+                one = b.CreateIntrinsic(cast<IntrinsicInst>(i).getIntrinsicID(), {type->getElementType()}, parts);
+            }
+            result = b.CreateInsertElement(result, one, lane);
+        }
+        i.replaceAllUsesWith(result);
+        i.eraseFromParent();
+    }
+
+    PreservedAnalyses run(Function &f, FunctionAnalysisManager &) {
+        for (Instruction &i : make_early_inc_range(instructions(f))) {
+            if (calculates(i)) {
+                split(i);
+            }
+        }
+        return PreservedAnalyses::none();
+    }
+};
+
+// ---------------------------------------------------------------------------------------
 // Part 2: reversed memory
 // ---------------------------------------------------------------------------------------
 
@@ -1578,6 +1638,7 @@ extern "C" LLVM_ATTRIBUTE_WEAK PassPluginLibraryInfo llvmGetPassPluginInfo() {
             passes.addPass(ConsoleAddresses());
         });
         builder.registerOptimizerLastEPCallback([](ModulePassManager &passes, OptimizationLevel) {
+            passes.addPass(createModuleToFunctionPassAdaptor(SplitCalculations()));
             passes.addPass(ReverseMemory());
             // Share the reversed base pointers and hoist them out of loops.
             FunctionPassManager cleanup;

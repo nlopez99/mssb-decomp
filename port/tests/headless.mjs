@@ -62,14 +62,15 @@ const disc = makeDisc(readTables());
 const headless = (Base) => class extends Base {
   // `module` is a compiled build of the game. `seed` sets its clock, and with that its random
   // numbers. `minigame` is the number of the minigame that the menu starts, `stadium` the one of the
-  // title's match, `contents` another disc, and `on` are functions that the game calls.
-  constructor(module, { minigame = 0, stadium, seed = 0, contents = disc, ...on } = {}) {
+  // title's match, `contents` another disc, and `on` are functions that the game calls. `careful`
+  // imitates a processor whose vectors do not calculate exactly.
+  constructor(module, { minigame = 0, stadium, seed = 0, contents = disc, careful = false, ...on } = {}) {
     const gl = screen();
     super({
       module, unpacker: new WebAssembly.Module(readFileSync(new URL('../../build/port/unpack.wasm', import.meta.url))),
       file: { size: contents.size, slice: (from, to) => ({ from, to, disc: contents }) },
       canvas: { getContext: () => gl, addEventListener: nothing }, scale: 1,
-      card: formatCard({ time: 1n, chip: new Uint8Array(12) }), clock: () => Date.UTC(2005, 7, 29) + seed * 1000,
+      card: formatCard({ time: 1n, chip: new Uint8Array(12) }), clock: () => Date.UTC(2005, 7, 29) + seed * 1000, careful,
     }, { sound: nothing, rumble: nothing, cardWritten: nothing, log: nothing, pipeline: nothing, ...on });
     this.renderer.options.patience = 0;
     this.minigame = minigame;

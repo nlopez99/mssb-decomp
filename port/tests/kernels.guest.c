@@ -1,11 +1,52 @@
 // Checks the port's faster replacements against plain code or the game's original function.
 #include "check.h"
 
+#include "C3/frustum.h"
 #include "Dolphin/mtx.h"
 #include "Dolphin/mtxext.h"
 #include "Unknown/File_0x800a64e0.h"
 #include "math.h"
 #include "musyx/musyx_priv.h"
+
+// The functions with vectors in port/src/host have to agree in every bit with the plain ones in
+// port/src/guest/plain.c, on every processor: before the game starts, online play asks for that.
+BOOL port_be_careful(BOOL always);
+
+// Numbers of all sizes, also some that not all processors can keep in vectors.
+static f32 any_number(void) {
+    union { u32 bits; f32 value; } number;
+    u32 kind = next_random() % 8;
+    number.bits = next_random() << 16 ^ next_random();
+    if (kind < 5) { // from 2^-27 to 2^4, with a sign
+        number.bits = (number.bits & 0x80FFFFFF) + ((100 + next_random() % 31) << 23 & 0x7F000000);
+    } else if (kind == 5) { // below 2^-94
+        number.bits &= 0x8FFFFFFF;
+    } else if (kind == 6) {
+        number.bits &= 0x80000000;
+    } else {
+        number.value = 1.0f;
+    }
+    return number.value;
+}
+
+static void any_matrix(Mtx m) {
+    int i;
+    for (i = 0; i < 12; i++) {
+        m[0][i] = any_number();
+    }
+}
+
+// With numbers on both sides of the limit from which vectors are exact everywhere. Many of their
+// products differ in the last digit only, which makes the differences as small as possible.
+static void smallest_matrix(Mtx m) {
+    static const f32 sizes[4] = {0x1p-49f, 0x1p-50f, 0x1p-52f, 0x1p-54f};
+    f32 size = sizes[next_random() % 4];
+    int i;
+    for (i = 0; i < 12; i++) {
+        f32 number = size * (1.0f + (next_random() % 4) * 0x1p-23f);
+        m[0][i] = next_random() % 8 == 0 ? 0.0f : next_random() & 1 ? number : -number;
+    }
+}
 
 // ---- Matrices ----
 
@@ -47,6 +88,97 @@ void test_matrix_products(void) {
         PSMTXMultVec(a, &result, &result);
         CHECK_NEAR(result.x, row_times(a[0], v.x, v.y, v.z, 1), 1e-4);
     }
+}
+
+void port_concat_plainly(const Mtx a, const Mtx b, Mtx out);
+
+void test_matrix_products_plainly(void) {
+    Mtx a, b, out, expected;
+    int round;
+    check_seed = 7;
+    for (round = 0; round < 6000; round++) {
+        port_be_careful(round & 1);
+        if (round % 3 == 0) {
+            smallest_matrix(a);
+            smallest_matrix(b);
+        } else {
+            any_matrix(a);
+            any_matrix(b);
+        }
+        if (round % 100 == 0) {
+            a[round % 3][3] = __builtin_inff();
+        }
+        port_concat_plainly(a, b, expected);
+        PSMTXConcat(a, b, out);
+        CHECK(memcmp(out, expected, sizeof(out)) == 0);
+        PSMTXConcat(a, b, b);
+        CHECK(memcmp(b, expected, sizeof(b)) == 0);
+    }
+    port_be_careful(FALSE);
+}
+
+s32 port_test_corners(const Mtx m, const Vec* corners, const Frustum* frustum);
+s32 port_test_corners_plainly(const Mtx m, const Vec* corners, const Frustum* frustum);
+
+void test_corners(void) {
+    u32 round, i, results[3] = {0};
+    Mtx m;
+    Vec corners[8];
+    check_seed = 8;
+    for (round = 0; round < 20000; round++) {
+        f32 size = next_float(0.1f, round & 1 ? 40.0f : 4.0f);
+        s32 result, expected;
+        port_be_careful(round & 2);
+        fn_800B806C(3, 0.0f, 0.75f, next_float(-0.6f, -0.4f), next_float(0.4f, 0.6f), 1.0f, 100.0f, next_float(0.5f, 2.0f));
+        random_matrix(m);
+        m[0][3] = next_float(-60.0f, 60.0f);
+        m[1][3] = next_float(-60.0f, 60.0f);
+        m[2][3] = next_float(-20.0f, 120.0f);
+        for (i = 0; i < 8; i++) {
+            corners[i].x = i & 1 ? size : -size;
+            corners[i].y = i & 2 ? size : -size;
+            corners[i].z = i & 4 ? size : -size;
+        }
+        if (round % 5 == 0) {
+            any_matrix(m);
+            corners[round / 5 % 8].x = any_number();
+        }
+        result = port_test_corners(m, corners, &lbl_803CB1FC[3]);
+        expected = port_test_corners_plainly(m, corners, &lbl_803CB1FC[3]);
+        CHECK(result == expected);
+        results[expected + 1]++;
+    }
+    CHECK(results[0] > 500 && results[1] > 2000 && results[2] > 2000);
+
+    // All corners are the same point next to a border, where the last digit decides.
+    port_be_careful(FALSE);
+    results[1] = results[2] = 0;
+    for (round = 0; round < 6000; round++) {
+        Frustum frustum = {0};
+        f32 *row = frustum.projection[round & 1], *depth = frustum.projection[3];
+        Vec eye;
+        s32 result, expected;
+        f64 border;
+        random_matrix(m);
+        for (i = 0; i < 24; i++) {
+            (&corners[0].x)[i] = i < 3 ? next_float(-10.0f, 10.0f) : (&corners[0].x)[i - 3];
+        }
+        PSMTXMultVecArray(m, corners, &eye, 1);
+        frustum.nearZ = eye.z - (round % 3 == 0 ? 0.0f : 1.0f);
+        frustum.farZ = eye.z + (round % 3 == 1 ? 0.0f : 1.0f);
+        for (i = 0; i < 3; i++) {
+            row[i] = next_float(-1.0f, 1.0f);
+            depth[i] = next_float(-1.0f, 1.0f);
+        }
+        depth[3] = 50.0f;
+        border = row_times(depth, eye.x, eye.y, eye.z, 1);
+        row[3] = (round & 2 ? border : -border) - row_times(row, eye.x, eye.y, eye.z, 0);
+        result = port_test_corners(m, corners, &frustum);
+        expected = port_test_corners_plainly(m, corners, &frustum);
+        CHECK(result == expected);
+        results[expected + 1]++;
+    }
+    CHECK(results[1] > 1000 && results[2] > 1000);
 }
 
 void test_matrix_inverse(void) {
@@ -243,36 +375,54 @@ void test_skinning_shorts(void) {
     }
 }
 
-// Four vertices at once must give the same bits as one after the other.
-void test_skinning_fours(void) {
-    static s16 in[40][6], out[41][6], expected[41][6];
+void port_skin_one_plainly(Mtx m, void* src, void* dst, u32 count, f32 scale, BOOL shorts);
+void port_skin_two_plainly(Mtx m0, Mtx m1, void* weights, void* src, void* dst, u32 count, f32 scale, BOOL shorts);
+void port_skin_add_plainly(Mtx m, void* weights, void* indices, void* src, void* dst, u32 count, f32 scale, BOOL shorts);
+
+#define SKIN(kind, ...) (shorts ? port_skin_##kind##_shorts(__VA_ARGS__) : port_skin_##kind##_floats(__VA_ARGS__))
+
+void test_skinning_plainly(void) {
+    static union { f32 floats[41][6]; s16 shorts[41][6]; u32 words[41 * 6]; } in, out, expected;
     static u8 weights[80];
+    static u16 indices[40];
     Mtx a, b;
     u32 round, count, i;
     check_seed = 6;
-    for (round = 0; round < 200; round++) {
-        random_matrix(a);
-        random_matrix(b);
-        a[round % 3][3] = round % 7 == 0 ? 300.0f : a[round % 3][3]; // does not fit into the result
-        for (i = 0; i < 240; i++) {
-            in[0][i] = next_random();
-            weights[i % 80] = next_random();
+    for (round = 0; round < 1200; round++) {
+        BOOL shorts = round & 1;
+        f32 scale = shorts ? 256.0f : 1.0f;
+        port_be_careful(round & 2);
+        if (round % 5 == 0) {
+            random_matrix(a);
+            random_matrix(b);
+        } else {
+            any_matrix(a);
+            any_matrix(b);
         }
-        for (i = 0; i < 246; i++) {
-            expected[0][i] = out[0][i] = i;
+        a[round % 3][3] = round % 7 == 0 ? 300.0f : a[round % 3][3]; // does not fit into shorts
+        for (i = 0; i < 41 * 6; i++) {
+            in.floats[0][i] = any_number();
+            if (shorts) {
+                in.words[i] = next_random() << 16 ^ next_random();
+            }
+            expected.words[i] = out.words[i] = i << 16 ^ i;
         }
-        count = round % 41;
-        port_skin_one_shorts(a, in, out, count, 256.0f);
-        for (i = 0; i < count; i++) {
-            port_skin_one_shorts(a, in[i], expected[i], 1, 256.0f);
+        for (i = 0; i < 80; i++) {
+            weights[i] = next_random();
+            indices[i / 2] = next_random() % 41;
         }
-        CHECK(memcmp(out, expected, sizeof(out)) == 0);
-        port_skin_two_shorts(a, b, weights, in, out, count, 256.0f);
-        for (i = 0; i < count; i++) {
-            port_skin_two_shorts(a, b, weights + i * 2, in[i], expected[i], 1, 256.0f);
-        }
-        CHECK(memcmp(out, expected, sizeof(out)) == 0);
+        count = next_random() % 41;
+        SKIN(one, a, &in, &out, count, scale);
+        port_skin_one_plainly(a, &in, &expected, count, scale, shorts);
+        CHECK(memcmp(&out, &expected, sizeof(out)) == 0);
+        SKIN(add, b, weights, indices, &in, &out, count, scale);
+        port_skin_add_plainly(b, weights, indices, &in, &expected, count, scale, shorts);
+        CHECK(memcmp(&out, &expected, sizeof(out)) == 0);
+        SKIN(two, a, b, weights, &in, &out, count, scale);
+        port_skin_two_plainly(a, b, weights, &in, &expected, count, scale, shorts);
+        CHECK(memcmp(&out, &expected, sizeof(out)) == 0);
     }
+    port_be_careful(FALSE);
 }
 
 // ---- Compressed files ----
@@ -591,6 +741,17 @@ static u32 reverb_differences(SND_AUX_REVERBHI* a, SND_AUX_REVERBHI* b) {
     return differences + (memcmp(a->rv.lpLastout, b->rv.lpLastout, sizeof(a->rv.lpLastout)) != 0);
 }
 
+// Like a long silence. AP and C are 18 lines in a row.
+static void fade_out(SND_AUX_REVERBHI* reverb, f32* contents) {
+    u32 i;
+    for (i = 0; i < sizeof(lines[0]) / sizeof(f32); i++) {
+        contents[i] *= 0x1p-130f;
+    }
+    for (i = 0; i < 18; i++) {
+        reverb->rv.AP[i].lastOutput *= 0x1p-130f;
+    }
+}
+
 void test_reverb(void) {
     static SND_AUX_REVERBHI fast, plain;
     static s32 samples[3][160], expected[3][160];
@@ -598,6 +759,7 @@ void test_reverb(void) {
     u32 round, block, channel, i;
     salHooks.malloc = take_line;
     check_seed = 5;
+    port_be_careful(FALSE);
     for (round = 0; round < 3; round++) {
         // The game has a delay before everything else. Two of these points make no sense.
         f32 before = round == 0 ? 0.1f : 0.0f;
@@ -611,9 +773,13 @@ void test_reverb(void) {
             fast.rv.C[1].outPoint = plain.rv.C[1].outPoint = 0;
             fast.rv.AP[5].outPoint = plain.rv.AP[5].outPoint = 20;
         }
-        for (block = 0; block < 50; block++) {
-            // From silence to more than fits into the result.
-            f32 loudest = block % 10 == 9 ? 0.0f : block == 25 ? 3e9f : 20000.0f;
+        for (block = 0; block < 70; block++) {
+            // From silence to more than fits into the result. After a while, only traces are left.
+            f32 loudest = block % 10 == 9 || block >= 50 ? 0.0f : block == 25 ? 3e9f : 20000.0f;
+            if (block == 50) {
+                fade_out(&fast, lines[0]);
+                fade_out(&plain, lines[1]);
+            }
             for (i = 0; i < 480; i++) {
                 expected[0][i] = samples[0][i] = (s32)next_float(-loudest, loudest);
             }

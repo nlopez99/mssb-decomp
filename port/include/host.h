@@ -73,6 +73,22 @@ static inline void store_f32(guest g, f32 value) { mark_written(g, 4); HOST(f32,
 #define IMPORT(name) __attribute__((import_module("env"), import_name(name)))
 #define ARRAY_COUNT(array) (sizeof(array) / sizeof((array)[0]))
 
+// Vector instructions of 32-bit ARM round numbers below 2^-126 to zero, and browsers use them there.
+// Other processors do not. For online play every computer has to get the same results, so where they
+// round, this is set. Functions here that change the game's state then calculate without vectors,
+// most of them in port/src/guest/plain.c, unless they know that no number is that small.
+extern BOOL32 careful;
+
+// Whether the numbers of a 3x4 matrix are all zero or at least 2^-50, and so multiples of 2^-73.
+static inline BOOL32 without_tiny_numbers(guest matrix) {
+    v128_t smallest = wasm_i32x4_const_splat(-1);
+    for (u32 i = 0; i < 3; i++) {
+        v128_t sizes = wasm_i32x4_shl(wasm_v128_load(host_bytes(matrix + i * 16, 16)), 1); // the bits without the sign
+        smallest = wasm_u32x4_min(smallest, wasm_i32x4_sub(sizes, wasm_i32x4_const_splat(1))); // zero becomes the largest
+    }
+    return wasm_i32x4_all_true(wasm_u32x4_ge(smallest, wasm_i32x4_const_splat((0x26800000 << 1) - 1)));
+}
+
 static inline u32 min_u32(u32 a, u32 b) { return a < b ? a : b; }
 static inline u32 max_u32(u32 a, u32 b) { return a > b ? a : b; }
 
