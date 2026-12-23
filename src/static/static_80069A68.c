@@ -76,10 +76,10 @@ typedef struct SceneObjSlot {
     /* 0x4 */ u32 _4;
 } SceneObjSlot;
 
-extern SceneTask* lbl_803CC1B8;
-extern SceneObjSlot lbl_80371C30[];
-extern u8 lbl_803CBBC0;
-extern u8 lbl_800EFBA4[];
+extern SceneTask* gCurrentTask;
+extern SceneObjSlot gSlotTable[];
+extern u8 gFrameBufferIndex;
+extern u8 gSfxVolumes[];
 
 s32 lbl_803CB8D8 = 1;
 GXColor lbl_803CB8DC = { 0, 0, 0, 0 };
@@ -103,35 +103,35 @@ static u32 lbl_801092F8[32] = { 0x1, 0x0, 0x0, 0xFFFFFFFF, 0x21400FF, 0x16000000
 static u32 lbl_80109378[16] = { 0x3, 0x0, 0x0, 0xFFFFFFFF, 0x30100FF, 0x16000000, 0x0, 0x0, 0x30000, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 };
 static SoundBankLoad lbl_801093B8 = { 0x2F, fn_80069A68, NULL };
 
-extern void fn_80008E00(void (*func)(s32));
-extern void fn_8000900C(void);
-extern void fn_800A7F10(s32 arg0);
-extern void fn_80009018(void* arg0);
-extern void fn_800AD070(void);
-extern void fn_800AD500(void* arg0, void* arg1);
-extern u32 fn_800AD6BC(void* arg0);
-extern s32 fn_800AD780(void* arg0);
-extern void fn_800AD830(void* arg0);
-extern void fn_800AD95C(void* arg0, s32 arg1);
-extern void fn_800AD9F4(void* arg0);
-extern s32 fn_800ADAFC(void);
-extern s32 fn_800ADB04(void* arg0, void* arg1, s32 arg2, s32 arg3);
-extern void fn_800ADBFC(void);
-extern void fn_800ADC40(void* arg0, u32 arg1);
+extern void SetBlackoutCallback(void (*func)(s32));
+extern void EnableResetCombo(void);
+extern void GraphicApplyRenderMode(s32 arg0);
+extern void SetActiveMovie(void* arg0);
+extern void MovieUpdateFrameTask(void);
+extern void MovieSetBuffer(void* arg0, void* arg1);
+extern u32 MovieGetBufferSize(void* arg0);
+extern s32 MovieIsStopped(void* arg0);
+extern void MovieStop(void* arg0);
+extern void MoviePlay(void* arg0, s32 arg1);
+extern void MovieClose(void* arg0);
+extern s32 MovieIsOpen(void);
+extern s32 MovieOpen(void* arg0, void* arg1, s32 arg2, s32 arg3);
+extern void MovieQuit(void);
+extern void MovieInit(void* arg0, u32 arg1);
 extern s32 ARAMTransfer(void* src, void* dst, s32 arg2, s32 arg3);
 extern void convertTextureHeader(void* tex);
-extern BOOL fn_80022B68(void);
+extern BOOL LoadQueuePump(void);
 extern void changeScene(u8 scene, s16 arg1);
 extern void fn_800B0A14_removeQueue(void);
 extern void* fn_800B0A5C_insertQueue(void (*func)(void), u16 priority);
 
 // .text:0x8006C0D0 size:0x30
-void fn_8006C0D0(void) {
-    fn_800B0A5C_insertQueue(fn_8006BE00, lbl_803CC1B8->priority);
+void BootScreensStart(void) {
+    fn_800B0A5C_insertQueue(BootScreensLoadTask, gCurrentTask->priority);
 }
 
 // .text:0x8006C088 size:0x48
-void fn_8006C088(s32 alt) {
+void SwitchRenderMode(s32 alt) {
     GXRenderModeObj* mode;
 
     if (alt != 0) {
@@ -147,26 +147,26 @@ void fn_8006C088(s32 alt) {
 }
 
 // .text:0x8006BE00 size:0x288
-void fn_8006BE00(void) {
-    SceneTask* task = lbl_803CC1B8;
+void BootScreensLoadTask(void) {
+    SceneTask* task = gCurrentTask;
 
     switch (task->state) {
     case 0:
-        if ((task->_3A = lbl_8037169C._13) != 0) {
+        if ((task->_3A = gScreenFade._13) != 0) {
             changeScene(1, 6);
         }
         GXSetCopyClear(lbl_803CB8DC, 0xFFFFFF);
         task->_36 = 0;
-        task->fades = fn_800ACF34(0x20, 0x40);
-        task->sabFile = fn_800ACF34(0x20, lbl_801092E8[1] & 0x0FFFFFFF);
+        task->fades = HeapAllocHigh(0x20, 0x40);
+        task->sabFile = HeapAllocHigh(0x20, lbl_801092E8[1] & 0x0FFFFFFF);
         ARAMTransfer(lbl_801092E8, task->sabFile, 0, 0);
         task->state++;
     case 1:
-        if (lbl_803C6CF8.transfer.idle == 1) {
+        if (gDvdSys.transfer.idle == 1) {
             task->sabFile[0] += (u32)task->sabFile;
             task->sabFile[1] += (u32)task->sabFile;
-            fn_80035750((void*)task->sabFile[1], (void*)task->sabFile[0], 0x16);
-            task->texFile = fn_800ACF34(0x20, lbl_801092D8[1] & 0x0FFFFFFF);
+            SpaniRegister((void*)task->sabFile[1], (void*)task->sabFile[0], 0x16);
+            task->texFile = HeapAllocHigh(0x20, lbl_801092D8[1] & 0x0FFFFFFF);
             ARAMTransfer(lbl_801092D8, task->texFile, 0, 0);
             task->state++;
         }
@@ -174,26 +174,26 @@ void fn_8006BE00(void) {
     case 2:
         if (task->_36 != 0) {
             task->_36--;
-        } else if ((task->_3A == 0 || lbl_8037169C._12 != 0) && lbl_803C6CF8.transfer.idle == 1) {
-            if (lbl_80366158._29 == 0 || lbl_80366158._29 == 1) {
-                fn_80008E00(fn_8006C088);
+        } else if ((task->_3A == 0 || gScreenFade._12 != 0) && gDvdSys.transfer.idle == 1) {
+            if (gSystem._29 == 0 || gSystem._29 == 1) {
+                SetBlackoutCallback(SwitchRenderMode);
             }
-            lbl_801093B8.owner = &lbl_803CC1B8->sound;
-            fn_800215F8(&lbl_801093B8);
+            lbl_801093B8.owner = &gCurrentTask->sound;
+            LoadSoundFile(&lbl_801093B8);
             task->texFile[0] += (u32)task->texFile;
             convertTextureHeader((void*)task->texFile[0]);
             task->state = 0;
             task->_38 = 0;
             task->_39 = 0;
-            switch (lbl_80366158._29) {
+            switch (gSystem._29) {
             case 0:
-                lbl_803CC1B8->func = fn_8006BB60;
+                gCurrentTask->func = BootWaitScreenTask;
                 break;
             case 1:
-                lbl_803CC1B8->func = fn_8006B78C;
+                gCurrentTask->func = BootLogoScreensTask;
                 break;
             case 2:
-                lbl_803CC1B8->func = fn_8006B668;
+                gCurrentTask->func = BootFlowTask;
                 break;
             }
         }
@@ -202,10 +202,10 @@ void fn_8006BE00(void) {
 }
 
 // .text:0x8006BB60 size:0x2A0
-void fn_8006BB60(void) {
-    SceneTask* task = lbl_803CC1B8;
+void BootWaitScreenTask(void) {
+    SceneTask* task = gCurrentTask;
 
-    fn_80022B68();
+    LoadQueuePump();
     switch (task->state) {
     case 0:
         if (++task->_38 == 30) {
@@ -215,8 +215,8 @@ void fn_8006BB60(void) {
         break;
     case 1:
         if (task->_36-- == 0) {
-            fn_8000900C();
-            lbl_80366158._20 = 1;
+            EnableResetCombo();
+            gSystem._20 = 1;
             task->_36 = 3480;
             task->state++;
         }
@@ -228,38 +228,38 @@ void fn_8006BB60(void) {
         } else if (task->state == 3 && --task->_39 == 0) {
             task->state = 2;
         }
-        if (--task->_36 == 0 || lbl_803C77B8[0].held != 0) {
+        if (--task->_36 == 0 || gPadStates[0].held != 0) {
             task->state = 4;
         }
         break;
     case 4:
         if (--task->_38 == 0) {
             task->state = 0;
-            lbl_803CC1B8->func = fn_8006B78C;
+            gCurrentTask->func = BootLogoScreensTask;
         }
         break;
     }
-    task->fades[lbl_803CBBC0].mode = 0;
-    task->fades[lbl_803CBBC0].bank = (TexBank*)task->texFile[0];
-    task->fades[lbl_803CBBC0].index = 6;
-    task->fades[lbl_803CBBC0].alpha = task->_38 / 30.0f;
-    task->fades[lbl_803CBBC0].index2 = 7;
-    task->fades[lbl_803CBBC0].alpha2 = task->_39 / 30.0f * task->_38 / 30.0f;
-    task->fades[lbl_803CBBC0]._00 = 0;
-    task->fades[lbl_803CBBC0].draw = fn_8006AC24;
-    fn_800A7D4C(0, &task->fades[lbl_803CBBC0]);
+    task->fades[gFrameBufferIndex].mode = 0;
+    task->fades[gFrameBufferIndex].bank = (TexBank*)task->texFile[0];
+    task->fades[gFrameBufferIndex].index = 6;
+    task->fades[gFrameBufferIndex].alpha = task->_38 / 30.0f;
+    task->fades[gFrameBufferIndex].index2 = 7;
+    task->fades[gFrameBufferIndex].alpha2 = task->_39 / 30.0f * task->_38 / 30.0f;
+    task->fades[gFrameBufferIndex]._00 = 0;
+    task->fades[gFrameBufferIndex].draw = BootFadeDraw;
+    GraphicAddToDrawList(0, &task->fades[gFrameBufferIndex]);
 }
 
 // .text:0x8006B78C size:0x3D4
-void fn_8006B78C(void) {
+void BootLogoScreensTask(void) {
     s32 busy = 1;
-    SceneTask* task = lbl_803CC1B8;
+    SceneTask* task = gCurrentTask;
     s16 state = task->state;
 
     switch (state) {
     case 0:
-        fn_8000900C();
-        lbl_80366158._20 = 1;
+        EnableResetCombo();
+        gSystem._20 = 1;
     case 3:
     case 6:
         if (++task->_38 == 30) {
@@ -283,69 +283,69 @@ void fn_8006B78C(void) {
         if (task->_38 != 0) {
             busy = 1;
             task->_38--;
-        } else if (state != 8 || lbl_803C6CF8.transfer.idle == 1) {
+        } else if (state != 8 || gDvdSys.transfer.idle == 1) {
             task->state++;
         }
         break;
     }
     if (busy != 0) {
-        fn_80022B68();
+        LoadQueuePump();
     }
     if (task->state == 9) {
         task->_36 = 0;
         task->state = 0;
-        fn_80008E00(fn_800A7F10);
-        lbl_803CC1B8->func = fn_8006AF9C;
+        SetBlackoutCallback(GraphicApplyRenderMode);
+        gCurrentTask->func = OpeningMovieTask;
         return;
     }
     switch (task->state) {
     case 6:
     case 7:
     case 8:
-        task->fades[lbl_803CBBC0].mode = 3;
-        task->fades[lbl_803CBBC0].bank = (TexBank*)task->texFile[0];
-        task->fades[lbl_803CBBC0].index = 0;
-        task->fades[lbl_803CBBC0].alpha = task->_38 / 30.0f;
-        task->fades[lbl_803CBBC0]._00 = 0;
-        task->fades[lbl_803CBBC0].draw = fn_8006AC24;
-        fn_800A7D4C(0, &task->fades[lbl_803CBBC0]);
+        task->fades[gFrameBufferIndex].mode = 3;
+        task->fades[gFrameBufferIndex].bank = (TexBank*)task->texFile[0];
+        task->fades[gFrameBufferIndex].index = 0;
+        task->fades[gFrameBufferIndex].alpha = task->_38 / 30.0f;
+        task->fades[gFrameBufferIndex]._00 = 0;
+        task->fades[gFrameBufferIndex].draw = BootFadeDraw;
+        GraphicAddToDrawList(0, &task->fades[gFrameBufferIndex]);
         break;
     case 3:
     case 4:
     case 5:
-        task->fades[lbl_803CBBC0].mode = 2;
-        task->fades[lbl_803CBBC0].bank = (TexBank*)task->texFile[0];
-        task->fades[lbl_803CBBC0].index = 2;
-        task->fades[lbl_803CBBC0].alpha = task->_38 / 30.0f;
-        task->fades[lbl_803CBBC0]._00 = 0;
-        task->fades[lbl_803CBBC0].draw = fn_8006AC24;
-        fn_800A7D4C(0, &task->fades[lbl_803CBBC0]);
+        task->fades[gFrameBufferIndex].mode = 2;
+        task->fades[gFrameBufferIndex].bank = (TexBank*)task->texFile[0];
+        task->fades[gFrameBufferIndex].index = 2;
+        task->fades[gFrameBufferIndex].alpha = task->_38 / 30.0f;
+        task->fades[gFrameBufferIndex]._00 = 0;
+        task->fades[gFrameBufferIndex].draw = BootFadeDraw;
+        GraphicAddToDrawList(0, &task->fades[gFrameBufferIndex]);
         break;
     case 0:
     case 1:
     case 2:
-        task->fades[lbl_803CBBC0].mode = 1;
-        task->fades[lbl_803CBBC0].bank = (TexBank*)task->texFile[0];
-        task->fades[lbl_803CBBC0].index = 1;
-        task->fades[lbl_803CBBC0].alpha = task->_38 / 30.0f;
-        task->fades[lbl_803CBBC0]._00 = 0;
-        task->fades[lbl_803CBBC0].draw = fn_8006AC24;
-        fn_800A7D4C(0, &task->fades[lbl_803CBBC0]);
+        task->fades[gFrameBufferIndex].mode = 1;
+        task->fades[gFrameBufferIndex].bank = (TexBank*)task->texFile[0];
+        task->fades[gFrameBufferIndex].index = 1;
+        task->fades[gFrameBufferIndex].alpha = task->_38 / 30.0f;
+        task->fades[gFrameBufferIndex]._00 = 0;
+        task->fades[gFrameBufferIndex].draw = BootFadeDraw;
+        GraphicAddToDrawList(0, &task->fades[gFrameBufferIndex]);
         break;
     }
 }
 
 // .text:0x8006B668 size:0x124
-void fn_8006B668(void) {
-    SceneTask* task = lbl_803CC1B8;
+void BootFlowTask(void) {
+    SceneTask* task = gCurrentTask;
 
-    if (lbl_803716B8._1E9 == 0 && task->state != 6) {
-        fn_80022B68();
+    if (gLoadQueue._1E9 == 0 && task->state != 6) {
+        LoadQueuePump();
     }
     switch (task->state) {
     case 0:
         if (task->_10 != 0) {
-            fn_80034E20(fn_800B0A5C_insertQueue(fn_8006B230, lbl_803CC1B8->priority), (struct SpaniDesc*)lbl_801092F8);
+            SlotTaskCreate(fn_800B0A5C_insertQueue(BootScreenSpriteTask, gCurrentTask->priority), (struct SpaniDesc*)lbl_801092F8);
             changeScene(3, 0);
             task->_38 = 0;
             task->_36 = 1;
@@ -353,24 +353,24 @@ void fn_8006B668(void) {
         }
         break;
     case 5:
-        if (lbl_803CC1B8->_3B != 0) {
+        if (gCurrentTask->_3B != 0) {
             task->state = 0;
-            lbl_803CC1B8->func = fn_8006AF9C;
+            gCurrentTask->func = OpeningMovieTask;
         }
         break;
     case 4:
     case 6:
-        if (lbl_803CC1B8->_3B != 0) {
+        if (gCurrentTask->_3B != 0) {
             task->state = 0;
-            lbl_803CC1B8->func = fn_8006AF6C;
+            gCurrentTask->func = fn_8006AF6C;
         }
         break;
     }
 }
 
 // .text:0x8006B230 size:0x438
-void fn_8006B230(void) {
-    SceneTask* task = lbl_803CC1B8;
+void BootScreenSpriteTask(void) {
+    SceneTask* task = gCurrentTask;
     SceneTask* parent = task->parent;
     s32 i;
 
@@ -379,16 +379,16 @@ void fn_8006B230(void) {
         if (parent->_36 != 0) {
             parent->_36 = 0;
             changeScene(1, 6);
-            lbl_80371C30[task->_14].obj->flags |= 2;
-            lbl_80371C30[task->_14 + 1].obj->_5C = 0;
-            lbl_80371C30[task->_14 + 2].obj->_5C = 0;
-            lbl_80371C30[task->_14 + 1].obj->flags |= 2;
-            lbl_80371C30[task->_14 + 2].obj->flags |= 2;
-            lbl_80371C30[task->_14 + 1].obj->_68 = 0;
-            lbl_80371C30[task->_14 + 2].obj->_68 = 0;
-        } else if (lbl_8037169C._12 != 0) {
-            lbl_80371C30[task->_14 + 1].obj->_68 = 1;
-            lbl_80371C30[task->_14 + 2].obj->_68 = 1;
+            gSlotTable[task->_14].obj->flags |= 2;
+            gSlotTable[task->_14 + 1].obj->_5C = 0;
+            gSlotTable[task->_14 + 2].obj->_5C = 0;
+            gSlotTable[task->_14 + 1].obj->flags |= 2;
+            gSlotTable[task->_14 + 2].obj->flags |= 2;
+            gSlotTable[task->_14 + 1].obj->_68 = 0;
+            gSlotTable[task->_14 + 2].obj->_68 = 0;
+        } else if (gScreenFade._12 != 0) {
+            gSlotTable[task->_14 + 1].obj->_68 = 1;
+            gSlotTable[task->_14 + 2].obj->_68 = 1;
             parent->_3C = 8;
             parent->voice = sndFXStartEx(0x318, 110, 0xFF, 0);
             parent->_36 = 300;
@@ -396,20 +396,20 @@ void fn_8006B230(void) {
         }
         break;
     case 2:
-        if ((lbl_80371C30[task->_14 + 2].obj->_5C >> 16) == 100) {
+        if ((gSlotTable[task->_14 + 2].obj->_5C >> 16) == 100) {
             parent->state++;
         }
         break;
     case 3:
-        if (lbl_803C77B8[0].pressed & 0x1100) {
+        if (gPadStates[0].pressed & 0x1100) {
             for (i = 0; i < 4; i++) {
-                if (lbl_803C77B8[i].pressed & 0x1100) {
-                    lbl_80366158._27 = i;
+                if (gPadStates[i].pressed & 0x1100) {
+                    gSystem._27 = i;
                     break;
                 }
             }
             parent->state = 4;
-            sndFXStartEx(0x1B8, lbl_800EFBA4[1], 0x3F, 0);
+            sndFXStartEx(0x1B8, gSfxVolumes[1], 0x3F, 0);
         } else if (sndFXCheck(parent->voice) == SND_ID_ERROR) {
             if (lbl_803CB8D8 != 0) {
                 parent->state = 6;
@@ -419,10 +419,10 @@ void fn_8006B230(void) {
             lbl_803CB8D8 ^= 1;
         }
         if (parent->state != 3) {
-            lbl_80371C30[task->_14 + 1].obj->_68 = 0;
-            lbl_80371C30[task->_14 + 2].obj->_68 = 0;
-            lbl_80371C30[task->_14].obj->_5C = 0;
-            lbl_80371C30[task->_14].obj->_68 = 1;
+            gSlotTable[task->_14 + 1].obj->_68 = 0;
+            gSlotTable[task->_14 + 2].obj->_68 = 0;
+            gSlotTable[task->_14].obj->_5C = 0;
+            gSlotTable[task->_14].obj->_68 = 1;
         }
         break;
     case 4:
@@ -437,30 +437,30 @@ void fn_8006B230(void) {
                 sndFXKeyOff(parent->voice);
             }
         }
-        if ((lbl_80371C30[task->_14].obj->_5C >> 16) == 20) {
-            fn_80034CEC((struct SpaniTask*)task);
+        if ((gSlotTable[task->_14].obj->_5C >> 16) == 20) {
+            SlotTaskRelease((struct SpaniTask*)task);
             switch (parent->state) {
             case 4:
-                fn_800214D0();
-                fn_8002149C(0x2F);
-                fn_800ACF14(parent->texFile);
-                fn_80035CA4(0x16);
-                fn_800ACF14(parent->sabFile);
-                fn_800ACF14(parent->fades);
+                PopSoundGroup();
+                FreeSoundFile(0x2F);
+                HeapFreeHigh(parent->texFile);
+                SpaniUnregister(0x16);
+                HeapFreeHigh(parent->sabFile);
+                HeapFreeHigh(parent->fades);
                 parent->_3B = 2;
                 break;
             case 5:
                 parent->_3B = 1;
                 break;
             case 6:
-                fn_800214D0();
-                fn_8002149C(0x2F);
-                fn_800214D0();
-                fn_8002149C(0x25);
-                fn_800ACF14(parent->texFile);
-                fn_80035CA4(0x16);
-                fn_800ACF14(parent->sabFile);
-                fn_800ACF14(parent->fades);
+                PopSoundGroup();
+                FreeSoundFile(0x2F);
+                PopSoundGroup();
+                FreeSoundFile(0x25);
+                HeapFreeHigh(parent->texFile);
+                SpaniUnregister(0x16);
+                HeapFreeHigh(parent->sabFile);
+                HeapFreeHigh(parent->fades);
                 parent->_3B = 3;
                 break;
             }
@@ -471,8 +471,8 @@ void fn_8006B230(void) {
 }
 
 // .text:0x8006AF9C size:0x294
-void fn_8006AF9C(void) {
-    SceneTask* task = lbl_803CC1B8;
+void OpeningMovieTask(void) {
+    SceneTask* task = gCurrentTask;
 
     switch (task->state) {
     case 0:
@@ -481,72 +481,72 @@ void fn_8006AF9C(void) {
         task->_1C = _OSAllocFromHeap(0x20, 0x1C0);
         memset(task->_1C, 0, 0x1C0);
         task->_20 = _OSAllocFromHeap(0x20, 0x400000);
-        fn_800ADC40(task->_20, 0x400000);
+        MovieInit(task->_20, 0x400000);
         task->state++;
         break;
     case 1:
-        if (fn_800ADB04(lbl_801092C8, task->_1C, 0, 0) != 0) {
-            fn_80009018(task->_1C);
+        if (MovieOpen(lbl_801092C8, task->_1C, 0, 0) != 0) {
+            SetActiveMovie(task->_1C);
             task->state++;
         }
         break;
     case 2:
-        if (fn_800ADAFC() != 0) {
-            u32 size = fn_800AD6BC(task->_1C);
+        if (MovieIsOpen() != 0) {
+            u32 size = MovieGetBufferSize(task->_1C);
 
             task->_24 = _OSAllocFromHeap(0x20, size);
-            fn_800AD500(task->_1C, task->_24);
-            fn_800AD95C(task->_1C, 1);
+            MovieSetBuffer(task->_1C, task->_24);
+            MoviePlay(task->_1C, 1);
             task->state++;
         }
         break;
     case 3:
-        if (lbl_803C77B8[0].repeat & 0x1000) {
+        if (gPadStates[0].repeat & 0x1000) {
             task->state = 5;
             break;
         }
     case 4:
-        if (fn_800AD780(task->_1C) != 0) {
-            fn_80009018(NULL);
-            fn_800AD9F4(task->_1C);
-            fn_800ADBFC();
-            fn_800ACFB0(task->_24);
-            fn_800ACFB0(task->_20);
-            fn_800ACFB0(task->_1C);
+        if (MovieIsStopped(task->_1C) != 0) {
+            SetActiveMovie(NULL);
+            MovieClose(task->_1C);
+            MovieQuit();
+            HeapFreeLow(task->_24);
+            HeapFreeLow(task->_20);
+            HeapFreeLow(task->_1C);
             task->state = 0;
-            lbl_803CC1B8->_3B = 0;
-            lbl_803CC1B8->func = fn_8006B668;
+            gCurrentTask->_3B = 0;
+            gCurrentTask->func = BootFlowTask;
             return;
         }
         break;
     case 5:
         if (++task->_38 == 30) {
-            fn_800AD830(task->_1C);
+            MovieStop(task->_1C);
             task->state = 4;
         }
         break;
     }
     if (task->state >= 3) {
-        fn_800AD070();
+        MovieUpdateFrameTask();
     }
     if (task->_38 != 0) {
-        task->fades[lbl_803CBBC0].mode = 4;
-        task->fades[lbl_803CBBC0].alpha = task->_38;
-        task->fades[lbl_803CBBC0]._00 = 0;
-        task->fades[lbl_803CBBC0].draw = fn_8006AC24;
-        fn_800A7D4C(14, &task->fades[lbl_803CBBC0]);
+        task->fades[gFrameBufferIndex].mode = 4;
+        task->fades[gFrameBufferIndex].alpha = task->_38;
+        task->fades[gFrameBufferIndex]._00 = 0;
+        task->fades[gFrameBufferIndex].draw = BootFadeDraw;
+        GraphicAddToDrawList(14, &task->fades[gFrameBufferIndex]);
     }
 }
 
 // .text:0x8006AF6C size:0x30
 void fn_8006AF6C(void) {
-    if (lbl_803CC1B8->_3B == 0) {
+    if (gCurrentTask->_3B == 0) {
         fn_800B0A14_removeQueue();
     }
 }
 
 // .text:0x8006AC24 size:0x348
-void fn_8006AC24(FadeParams* params) {
+void BootFadeDraw(FadeParams* params) {
     switch (params->mode) {
     case 0: {
         Mtx mv;
@@ -838,42 +838,42 @@ void fn_80069BDC(TexBank* bank, s32 index, f32 alpha, s32 index2, f32 alpha2) {
 }
 
 // .text:0x80069B68 size:0x74
-s32 fn_80069B68(void) {
-    if (fn_80035838(lbl_801092E8, 0x16) != 0) {
-        lbl_803CBD30 = fn_800B0A5C_insertQueue(fn_80069B08, lbl_803CC1B8->priority);
-        fn_80034E20(lbl_803CBD30, (struct SpaniDesc*)lbl_80109378);
-        lbl_80366158._2A = 0;
+s32 LoadingSpriteStart(void) {
+    if (SpaniLoad(lbl_801092E8, 0x16) != 0) {
+        lbl_803CBD30 = fn_800B0A5C_insertQueue(LoadingSpriteTask, gCurrentTask->priority);
+        SlotTaskCreate(lbl_803CBD30, (struct SpaniDesc*)lbl_80109378);
+        gSystem._2A = 0;
         return 1;
     }
     return 0;
 }
 
 // .text:0x80069B08 size:0x60
-void fn_80069B08(void) {
-    SceneTask* task = lbl_803CC1B8;
+void LoadingSpriteTask(void) {
+    SceneTask* task = gCurrentTask;
 
-    if (lbl_80366158._2A != 0) {
-        lbl_80371C30[task->_14].obj->_5C = 0;
-        lbl_80371C30[task->_14].obj->flags |= 2;
-        lbl_803CC1B8->func = fn_80069AD4;
+    if (gSystem._2A != 0) {
+        gSlotTable[task->_14].obj->_5C = 0;
+        gSlotTable[task->_14].obj->flags |= 2;
+        gCurrentTask->func = LoadingSpriteWaitEnd;
     }
 }
 
 // .text:0x80069AD4 size:0x34
-void fn_80069AD4(void) {
-    if (lbl_80366158._2A == 2) {
+void LoadingSpriteWaitEnd(void) {
+    if (gSystem._2A == 2) {
         fn_800B0A14_removeQueue();
     }
 }
 
 // .text:0x80069A98 size:0x3C
-void fn_80069A98(void) {
-    fn_80034CEC(lbl_803CBD30);
+void LoadingSpriteRelease(void) {
+    SlotTaskRelease(lbl_803CBD30);
     lbl_803CBD30 = NULL;
-    lbl_80366158._2A = 2;
+    gSystem._2A = 2;
 }
 
 // .text:0x80069A68 size:0x30
 void fn_80069A68(SoundBankLoad* load, SoundGroupData* data) {
-    fn_80021518(0x35, lbl_800EF808.groups[0x2F]);
+    PushSoundGroup(0x35, gSoundSystem.groups[0x2F]);
 }

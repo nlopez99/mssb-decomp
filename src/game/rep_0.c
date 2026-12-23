@@ -25,12 +25,12 @@ typedef struct {
 
 extern struct {
     /* 0x00 */ void (*callback)(void);
-}* lbl_803CC1B8;
+}* gCurrentTask;
 
 extern void* ARAMTransfer(UnkAramEntry0* entry, int arg1, int arg2, u32 aram);
-extern void fn_8004B270(void);
+extern void EffectsReset(void);
 extern void* fn_800B0A5C_insertQueue(void (*)(void), s32);
-extern void fn_800BF038(void (*callback)(void));
+extern void ShadowSetMatrixCallback(void (*callback)(void));
 
 UnkAramEntry0 lbl_3_data_0 = { { 0x00000000, 0x000046E0, 0x06CF8800, 0x000046E0 } };
 char lbl_3_data_10[12][22] = {
@@ -50,66 +50,66 @@ static u32 lbl_3_bss_0;
 
 // .text:0x0000049C size:0x58 mapped:0x8063F530
 void _prolog(void) {
-    fn_800B0A5C_insertQueue(fn_3_5AE9C, 1);
+    fn_800B0A5C_insertQueue(GameSceneBeginLoad, 1);
     fn_3_C0824();
     fn_80036C88(lbl_3_data_118[0], lbl_3_data_118[1]);
     fn_800B0D28(lbl_3_data_118[1]);
-    fn_8004B270();
+    EffectsReset();
 }
 
 // .text:0x00000464 size:0x38 mapped:0x8063F4F8
 void _epilog(void) {
     g_d_GameSettings._55 = 0;
-    fn_800BF038(NULL);
+    ShadowSetMatrixCallback(NULL);
     fn_3_BF20C();
 }
 
 // .text:0x00000258 size:0x20C mapped:0x8063F2EC
 void fn_3_258(void) {
     if (lbl_3_bss_10.menuState == 0) {
-        if ((lbl_803C77B8[0].repeat & PAD_BUTTON_UP) && lbl_3_bss_10.option != 0) {
+        if ((gPadStates[0].repeat & PAD_BUTTON_UP) && lbl_3_bss_10.option != 0) {
             lbl_3_bss_10.option--;
         }
-        if ((lbl_803C77B8[0].repeat & PAD_BUTTON_DOWN) && lbl_3_bss_10.option < 1) {
+        if ((gPadStates[0].repeat & PAD_BUTTON_DOWN) && lbl_3_bss_10.option < 1) {
             lbl_3_bss_10.option++;
         }
-        if (lbl_803C77B8[0].repeat & PAD_BUTTON_A) {
+        if (gPadStates[0].repeat & PAD_BUTTON_A) {
             lbl_3_bss_10.menuState = 1;
         }
     } else if (lbl_3_bss_10.menuState == 1 && lbl_3_bss_10.option == 0) {
-        if ((lbl_803C77B8[0].repeat & PAD_BUTTON_UP) && lbl_3_bss_10._2 != 0) {
+        if ((gPadStates[0].repeat & PAD_BUTTON_UP) && lbl_3_bss_10._2 != 0) {
             lbl_3_bss_10._2--;
         }
-        if ((lbl_803C77B8[0].repeat & PAD_BUTTON_DOWN) && lbl_3_bss_10._2 < 3) {
+        if ((gPadStates[0].repeat & PAD_BUTTON_DOWN) && lbl_3_bss_10._2 < 3) {
             lbl_3_bss_10._2++;
         }
-        if (lbl_803C77B8[0].repeat & PAD_BUTTON_A) {
+        if (gPadStates[0].repeat & PAD_BUTTON_A) {
             lbl_3_bss_10.menuState = 3;
         }
-        if (lbl_803C77B8[0].repeat & PAD_BUTTON_B) {
+        if (gPadStates[0].repeat & PAD_BUTTON_B) {
             lbl_3_bss_10.menuState = 0;
         }
     } else if (lbl_3_bss_10.menuState == 1 && lbl_3_bss_10.option == 1) {
         g_d_GameSettings.GameModeSelected = GAME_TYPE_PRACTICE;
-        lbl_803CC1B8->callback = maybeProcessTeamData;
+        gCurrentTask->callback = maybeProcessTeamData;
     } else if (lbl_3_bss_10.menuState == 2) {
     } else if (lbl_3_bss_10.menuState == 3) {
-        if ((lbl_803C77B8[0].repeat & PAD_BUTTON_LEFT) && g_d_GameSettings.StadiumID != 0) {
+        if ((gPadStates[0].repeat & PAD_BUTTON_LEFT) && g_d_GameSettings.StadiumID != 0) {
             g_d_GameSettings.StadiumID--;
         }
-        if ((lbl_803C77B8[0].repeat & PAD_BUTTON_RIGHT) && g_d_GameSettings.StadiumID < 10) {
+        if ((gPadStates[0].repeat & PAD_BUTTON_RIGHT) && g_d_GameSettings.StadiumID < 10) {
             g_d_GameSettings.StadiumID++;
         }
-        if (lbl_803C77B8[0].repeat & PAD_BUTTON_A) {
+        if (gPadStates[0].repeat & PAD_BUTTON_A) {
             lbl_3_bss_10.menuState = 4;
         }
-        if (lbl_803C77B8[0].repeat & PAD_BUTTON_B) {
+        if (gPadStates[0].repeat & PAD_BUTTON_B) {
             lbl_3_bss_10.menuState = 1;
         }
     } else if (lbl_3_bss_10.menuState == 4) {
         g_d_GameSettings.GameModeSelected = GAME_TYPE_EXHIBITION_GAME;
         g_d_GameSettings._10 = lbl_3_bss_10._2;
-        lbl_803CC1B8->callback = maybeProcessTeamData;
+        gCurrentTask->callback = maybeProcessTeamData;
     }
 }
 
@@ -129,7 +129,7 @@ void maybeProcessTeamData(void) {
         lbl_3_bss_10.loadState++;
         break;
     case 1:
-        if (lbl_803C6CF8.transfer.idle == 1) {
+        if (gDvdSys.transfer.idle == 1) {
             lbl_3_bss_10.loadState++;
         }
         break;

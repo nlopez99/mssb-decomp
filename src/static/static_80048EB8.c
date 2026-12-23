@@ -17,7 +17,7 @@
 #include "static/static_80062578.h"
 #include "static/selection_state.h"
 
-extern u8 lbl_800EFBA4[16];
+extern u8 gSfxVolumes[16];
 
 extern void changeScene(s32 arg0, s32 arg1);
 extern void fn_800569C8(void);
@@ -83,7 +83,7 @@ void fn_80049D8C(u8 dir, u8 team) {
                 lbl_803C5F04.option[row] = count - 1;
             }
             if (lbl_803C5F04.prevOption[row] != lbl_803C5F04.option[row]) {
-                fn_800625A4(team, 0x30);
+                RequestMovie(team, 0x30);
                 sndFXRelated(2);
             }
         } else {
@@ -111,7 +111,7 @@ void fn_80049D8C(u8 dir, u8 team) {
                 break;
             }
             if (lbl_803C5F04.prevToggle[team][row] != lbl_803C5F04.toggle[team][row]) {
-                fn_800625A4(team, 0x30);
+                RequestMovie(team, 0x30);
                 sndFXRelated(2);
             }
         }
@@ -137,7 +137,7 @@ void fn_80049D8C(u8 dir, u8 team) {
                 lbl_803C5F04.option[row] = 0;
             }
             if (lbl_803C5F04.prevOption[row] != lbl_803C5F04.option[row]) {
-                fn_800625A4(team, 0x30);
+                RequestMovie(team, 0x30);
                 sndFXRelated(2);
             }
         } else {
@@ -165,7 +165,7 @@ void fn_80049D8C(u8 dir, u8 team) {
                 break;
             }
             if (lbl_803C5F04.prevToggle[team][row] != lbl_803C5F04.toggle[team][row]) {
-                fn_800625A4(team, 0x30);
+                RequestMovie(team, 0x30);
                 sndFXRelated(2);
             }
         }
@@ -184,10 +184,10 @@ void fn_80049D3C(void) {
 
 // .text:0x80049C80 size:0xBC
 void fn_80049C80(void) {
-    if (lbl_803C66B0.active[0] != 0 || lbl_803C66B0.active[1] != 0) {
+    if (gPadStep.active[0] != 0 || gPadStep.active[1] != 0) {
         return;
     }
-    if (g_d_GameSettings.GameModeSelected == 5 && lbl_8037169C._12 == 0) {
+    if (g_d_GameSettings.GameModeSelected == 5 && gScreenFade._12 == 0) {
         changeScene(1, 6);
     }
     lbl_803C5EA4._36 = 1;
@@ -196,7 +196,7 @@ void fn_80049C80(void) {
     possiblyTransferDataBetweenDifferentRels();
     memset(&lbl_803C5EE0, 0, sizeof(lbl_803C5EE0));
     fn_800569C8();
-    fn_800625A4(0, 0x29);
+    RequestMovie(0, 0x29);
 }
 
 // .text:0x80049878 size:0x408
@@ -226,9 +226,9 @@ void possiblyTransferDataBetweenDifferentRels(void) {
         lbl_803C5EF8._04[i] = 0;
     }
     lbl_803C5F04._2E = 0;
-    if (lbl_8034E9A0.setupFlags[4] == 0) {
+    if (gGameSetup.setupFlags[4] == 0) {
         fn_8004A0FC();
-        lbl_8034E9A0.setupFlags[4] = 1;
+        gGameSetup.setupFlags[4] = 1;
     } else {
         LoadToggles();
         lbl_803C5F04.option[1] = g_d_GameSettings.home_AwaySetting;
@@ -293,16 +293,16 @@ void fn_800494CC(u8 team) {
     u8 found = FALSE;
     u16 pressed;
 
-    if (lbl_803C66B0.step[0] != 0 || lbl_803C66B0.step[1] != 0) {
+    if (gPadStep.step[0] != 0 || gPadStep.step[1] != 0) {
         return;
     }
-    portp = &lbl_8034E9A0.ports[team];
+    portp = &gGameSetup.ports[team];
     menu.port = *portp;
     for (i = 0; i < 2; i++) {
         if (g_d_GameSettings.PlayerPorts[i] == menu.port) {
 #ifdef __MWERKS__
             // This discarded check keeps the team index in r7.
-            BOOL defaultPort = team == lbl_8034E9A0.ports[team];
+            BOOL defaultPort = team == gGameSetup.ports[team];
             (void)defaultPort;
 #endif
             found = TRUE;
@@ -312,8 +312,8 @@ void fn_800494CC(u8 team) {
     if (!found) {
         return;
     }
-    pressed = lbl_8034E9A0.pads[team].pressed;
-    if (lbl_8034E9A0.pads[team].repeat & 8 || lbl_8034E9A0.pads[team].repeat & 4) {
+    pressed = gGameSetup.pads[team].pressed;
+    if (gGameSetup.pads[team].repeat & 8 || gGameSetup.pads[team].repeat & 4) {
         if (g_d_GameSettings.GameModeSelected == 5) {
             return;
         }
@@ -326,7 +326,7 @@ void fn_800494CC(u8 team) {
         } else {
             menu.count = 2;
         }
-        if (lbl_8034E9A0.pads[team].repeat & 8) {
+        if (gGameSetup.pads[team].repeat & 8) {
             if (--menu.row < 0) {
                 if (lbl_803C5F04._36 == 0) {
                     menu.row = 4;
@@ -334,19 +334,19 @@ void fn_800494CC(u8 team) {
                     menu.row = 3;
                 }
             }
-            fn_800625A4(0, 0x30);
+            RequestMovie(0, 0x30);
             sndFXRelated(8);
-        } else if (lbl_8034E9A0.pads[team].repeat & 4) {
+        } else if (gGameSetup.pads[team].repeat & 4) {
             if (++menu.row == menu.count) {
                 menu.row = 0;
             }
-            fn_800625A4(0, 0x30);
+            RequestMovie(0, 0x30);
             sndFXRelated(4);
         }
         lbl_803C5F04.cursor[0] = menu.row;
-    } else if (lbl_8034E9A0.pads[team].repeat & 1) {
+    } else if (gGameSetup.pads[team].repeat & 1) {
         fn_80049D8C(0, 0);
-    } else if (lbl_8034E9A0.pads[team].repeat & 2) {
+    } else if (gGameSetup.pads[team].repeat & 2) {
         fn_80049D8C(1, 0);
     } else if (pressed & 0x20) {
         if (g_d_GameSettings._06 != 2) {
@@ -355,27 +355,27 @@ void fn_800494CC(u8 team) {
             lbl_803C5F04.prevCursor[0] = lbl_803C5F04.cursor[0];
             lbl_803C5F04.cursor[0] = 0;
             if (g_d_GameSettings.GameModeSelected == 5) {
-                lbl_8034E978._00 = 0x15;
-                lbl_8034E978._09 = lbl_8034E978._08;
-                lbl_8034E978._08 = lbl_800FEF70[0x15].frame;
+                gScreenBanner._00 = 0x15;
+                gScreenBanner._09 = gScreenBanner._08;
+                gScreenBanner._08 = gScreenBannerTable[0x15].frame;
             } else {
-                lbl_8034E978._00 = 7;
-                lbl_8034E978._09 = lbl_8034E978._08;
-                lbl_8034E978._08 = lbl_800FEF70[7].frame;
+                gScreenBanner._00 = 7;
+                gScreenBanner._09 = gScreenBanner._08;
+                gScreenBanner._08 = gScreenBannerTable[7].frame;
             }
-            fn_800625A4(0, 0x2B);
-            sndFXStartEx(0x1B7, lbl_800EFBA4[0], 0x3F, 0);
+            RequestMovie(0, 0x2B);
+            sndFXStartEx(0x1B7, gSfxVolumes[0], 0x3F, 0);
         }
     } else if (pressed & 0x100) {
         if (lbl_803C5F04.cursor[0] == 0) {
             if (g_d_GameSettings.GameModeSelected != 5) {
-                fn_800625A4(0, 0x31);
+                RequestMovie(0, 0x31);
                 lbl_803C5F04._35 = 0;
             } else {
-                lbl_8034E9A0._48B0 = 1;
+                gGameSetup._48B0 = 1;
                 lbl_803C5EE0._15 = 1;
-                fn_80062A74();
-                fn_80021410();
+                LoopSound0Stop();
+                PopSoundGroupsToBase();
                 lbl_803C5F04._35 = 1;
             }
             changeScene(0xF, 6);
@@ -387,10 +387,10 @@ void fn_800494CC(u8 team) {
         if (lbl_803C5F04.cursor[0] != 0) {
             lbl_803C5F04.prevCursor[0] = lbl_803C5F04.cursor[0];
             lbl_803C5F04.cursor[0] = 0;
-            fn_800625A4(0, 0x30);
+            RequestMovie(0, 0x30);
         } else {
             lbl_803CBCF0 = 0;
-            fn_800625A4(0, 0x2A);
+            RequestMovie(0, 0x2A);
             lbl_803C5F04._30 = 5;
             lbl_803C5F04._34 = 0;
             lbl_803C5F04._35 = 1;
@@ -413,22 +413,22 @@ void fn_80049220(u8 team) {
     s8 port;
     u8 found = FALSE;
 
-    if (g_d_GameSettings.PlayerPorts[team] == lbl_8034E9A0.ports[team]) {
+    if (g_d_GameSettings.PlayerPorts[team] == gGameSetup.ports[team]) {
         port = team;
         found = TRUE;
     }
     if (!found) {
         return;
     }
-    if (lbl_803C66B0.step[0] != 0 || lbl_803C66B0.step[1] != 0) {
+    if (gPadStep.step[0] != 0 || gPadStep.step[1] != 0) {
         return;
     }
     for (i = 0; i < 3; i++) {
         pad.fields[i] = 0;
     }
-    pad.held = lbl_8034E9A0.pads[port].held;
-    pad.pressed = lbl_8034E9A0.pads[port].pressed;
-    pad.repeat = lbl_8034E9A0.pads[port].repeat;
+    pad.held = gGameSetup.pads[port].held;
+    pad.pressed = gGameSetup.pads[port].pressed;
+    pad.repeat = gGameSetup.pads[port].repeat;
     if (pad.repeat & 8 || pad.repeat & 4) {
         menu.row = lbl_803C5F04.prevCursor[(u8)port] = lbl_803C5F04.cursor[(u8)port];
         if (lbl_803C5F04._36 == 0) {
@@ -446,13 +446,13 @@ void fn_80049220(u8 team) {
                     menu.row = 3;
                 }
             }
-            fn_800625A4((u8)port, 0x30);
+            RequestMovie((u8)port, 0x30);
             sndFXRelated(8);
         } else if (pad.repeat & 4) {
             if (++menu.row == menu.count) {
                 menu.row = 0;
             }
-            fn_800625A4((u8)port, 0x30);
+            RequestMovie((u8)port, 0x30);
             sndFXRelated(4);
         }
         lbl_803C5F04.cursor[(u8)port] = menu.row;
@@ -464,19 +464,19 @@ void fn_80049220(u8 team) {
         lbl_803C5F04._36 = 0;
         lbl_803C5F04._30 = 2;
         if (g_d_GameSettings.GameModeSelected == 5) {
-            lbl_8034E978._00 = 0x14;
-            lbl_8034E978._09 = lbl_8034E978._08;
-            lbl_8034E978._08 = lbl_800FEF70[0x14].frame;
+            gScreenBanner._00 = 0x14;
+            gScreenBanner._09 = gScreenBanner._08;
+            gScreenBanner._08 = gScreenBannerTable[0x14].frame;
         } else {
-            lbl_8034E978._00 = 6;
-            lbl_8034E978._09 = lbl_8034E978._08;
-            lbl_8034E978._08 = lbl_800FEF70[6].frame;
+            gScreenBanner._00 = 6;
+            gScreenBanner._09 = gScreenBanner._08;
+            gScreenBanner._08 = gScreenBannerTable[6].frame;
         }
-        fn_800625A4(0, 0x2C);
+        RequestMovie(0, 0x2C);
         if (pad.pressed & 0x200) {
             sndFXRelated(0x200);
         } else {
-            sndFXStartEx(0x1B7, lbl_800EFBA4[0], 0x3F, 0);
+            sndFXStartEx(0x1B7, gSfxVolumes[0], 0x3F, 0);
         }
     }
 }
@@ -488,16 +488,16 @@ void startGameRelated(void) {
     switch (lbl_803C5F04._35) {
     case 0:
         lbl_803C5EE0._15 = 1;
-        lbl_8034E9A0._48AF = 1;
-        lbl_8034E978._26 = 1;
-        fn_80062A74();
-        fn_80021410();
+        gGameSetup._48AF = 1;
+        gScreenBanner._26 = 1;
+        LoopSound0Stop();
+        PopSoundGroupsToBase();
         lbl_803C5F04._35++;
         break;
     case 1:
-        if (lbl_803C66B0.active[0] != 0 || lbl_803C66B0.active[1] != 0) {
-            if (lbl_803C66B0.step[0] == 0x31 && lbl_803C66B0.step[1] != 0) {
-                fn_80062674(1);
+        if (gPadStep.active[0] != 0 || gPadStep.active[1] != 0) {
+            if (gPadStep.step[0] == 0x31 && gPadStep.step[1] != 0) {
+                PadUnlock(1);
             }
             break;
         }
@@ -525,40 +525,40 @@ void startGameRelated(void) {
         gameInitOptions._6 = 0;
         if (lbl_803C5F04._34 == 1) {
             if (g_d_GameSettings.GameModeSelected != 5) {
-                fn_80035CA4(0xF);
-                fn_80035CA4(0x12);
-                fn_80035CA4(9);
-                fn_80035CA4(6);
+                SpaniUnregister(0xF);
+                SpaniUnregister(0x12);
+                SpaniUnregister(9);
+                SpaniUnregister(6);
                 lbl_803C5EA4._0F = 0;
                 OSReport("Goto Game ..... option end \n");
-                fn_80042D38(4);
+                MenuSetState(4);
             } else {
                 transferStatsToInMemRoster(0);
                 capApplicationFunction();
-                fn_80035CA4(0xF);
-                fn_80035CA4(9);
-                fn_80035CA4(6);
-                fn_80021410();
-                lbl_803297E0.pause._08[0] = 0;
+                SpaniUnregister(0xF);
+                SpaniUnregister(9);
+                SpaniUnregister(6);
+                PopSoundGroupsToBase();
+                gPauseMenu.pause._08[0] = 0;
                 lbl_803C5EA4._0F = 0;
                 changeScene(0xF, 6);
                 lbl_803C5EA4._11 = 0;
-                lbl_8034E9A0._48AF = 1;
-                lbl_8034E978._26 = 1;
-                fn_80042D38(4);
+                gGameSetup._48AF = 1;
+                gScreenBanner._26 = 1;
+                MenuSetState(4);
             }
         } else if (g_d_GameSettings.GameModeSelected != 5) {
             lbl_803C5EA4._36 = 1;
             lbl_803C5EA4._37 = lbl_803C5EA4._38;
             lbl_803C5EA4._38 = 2;
-            lbl_8034E978._00 = 5;
-            lbl_8034E978._09 = lbl_8034E978._08;
-            lbl_8034E978._08 = lbl_800FEF70[5].frame;
-            fn_80042D38(0xC);
+            gScreenBanner._00 = 5;
+            gScreenBanner._09 = gScreenBanner._08;
+            gScreenBanner._08 = gScreenBannerTable[5].frame;
+            MenuSetState(0xC);
         } else {
             lbl_803C5F04._32 = 0;
             lbl_803C5EE0._15 = 1;
-            fn_80042D38(0xB);
+            MenuSetState(0xB);
         }
         lbl_803C5F04._35 = 0;
         lbl_803C5F04._30 = 0;

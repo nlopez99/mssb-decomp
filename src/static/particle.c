@@ -88,7 +88,7 @@ typedef struct ZSortEntry {
     /* 0x4 */ f32 z;
 } ZSortEntry; // size: 0x8
 
-// The fields fn_800330CC's emitters add after the common header
+// The fields ParticleSpawnSpray's emitters add after the common header
 typedef struct ArcEmitter {
     /* 0x00 */ u8 _00[0x10];
     /* 0x10 */ s32 _10;
@@ -103,7 +103,7 @@ typedef struct ArcEmitter {
     /* 0x44 */ f32 _44;
 } ArcEmitter;
 
-// The particles fn_8002AC68 draws
+// The particles DrawGrowParticle draws
 typedef struct SparkParticle {
     /* 0x00 */ Particle* next;
     /* 0x04 */ Vec pos;
@@ -125,7 +125,7 @@ typedef struct SparkParticle {
     /* 0x4E */ u8 texCoord;
 } SparkParticle;
 
-// The particles fn_8002A85C draws
+// The particles DrawStretchParticle draws
 typedef struct GlowParticle {
     /* 0x00 */ Particle* next;
     /* 0x04 */ Vec pos;
@@ -149,7 +149,7 @@ typedef struct GlowParticle {
     /* 0x4E */ u8 texCoord;
 } GlowParticle;
 
-// The particles fn_8002D82C moves and draws
+// The particles SparkListDraw moves and draws
 typedef struct DriftParticle {
     /* 0x00 */ Particle* next;
     /* 0x04 */ f32 pos[3];
@@ -175,7 +175,7 @@ typedef struct DriftParticle {
     /* 0x4F */ u8 texCoords;
 } DriftParticle;
 
-// The particles fn_8002C56C moves along an arc in three phases
+// The particles OrbitListDraw moves along an arc in three phases
 typedef struct ArcParticle {
     /* 0x00 */ Particle* next;
     /* 0x04 */ Vec pos;
@@ -241,7 +241,7 @@ typedef struct RibbonParticle {
     /* 0x5B */ u8 filled;
 } RibbonParticle;
 
-// The particles fn_800317C4 starts
+// The particles SwirlParticlesSpawn starts
 typedef struct SwirlParticle {
     /* 0x00 */ Particle* next;
     /* 0x04 */ Vec pos;
@@ -269,7 +269,7 @@ typedef struct SwirlParticle {
     /* 0x4F */ u8 _4F;
 } SwirlParticle;
 
-// What fn_8002A1CC's callers pass
+// What SpawnBeam's callers pass
 typedef struct StreakParams {
     /* 0x00 */ s32 _00;
     /* 0x04 */ s32 tex;
@@ -286,7 +286,7 @@ typedef struct StreakParams {
     /* 0x4C */ u32 rgba;
 } StreakParams; // size: 0x50
 
-// The particles fn_80029CC8 draws as streaks toward the emitter's point
+// The particles BeamSystemDraw draws as streaks toward the emitter's point
 typedef struct StreakParticle {
     /* 0x00 */ Particle* next;
     /* 0x04 */ Vec pos;
@@ -310,7 +310,7 @@ typedef struct StreakParticle {
     /* 0x4D */ u8 tex;
 } StreakParticle;
 
-// What fn_8002955C's callers pass
+// What ParticleSpawnSpin's callers pass
 typedef struct PuffParams {
     /* 0x00 */ s32 _00;
     /* 0x04 */ s32 tex;
@@ -329,7 +329,7 @@ typedef struct PuffParams {
     /* 0x50 */ s32 _50;
 } PuffParams; // size: 0x54
 
-// The particles fn_800297F0 starts
+// The particles SpinParticlesInit starts
 typedef struct PuffParticle {
     /* 0x00 */ Particle* next;
     /* 0x04 */ Vec pos;
@@ -353,7 +353,7 @@ typedef struct PuffParticle {
     /* 0x42 */ u8 depthTest;
 } PuffParticle;
 
-// What fn_80026998's callers pass
+// What SpawnFlowParticles's callers pass
 typedef struct SmokeParams {
     /* 0x00 */ s32 _00;
     /* 0x04 */ s32 tex;
@@ -371,7 +371,7 @@ typedef struct SmokeParams {
     /* 0x4E */ u8 b;
 } SmokeParams; // size: 0x50
 
-// The particles fn_80026998 starts
+// The particles SpawnFlowParticles starts
 typedef struct SmokeParticle {
     /* 0x00 */ Particle* next;
     /* 0x04 */ Vec pos;
@@ -391,7 +391,7 @@ typedef struct SmokeParticle {
     /* 0x54 */ s32 fade;
 } SmokeParticle;
 
-// What fn_8002B7F8's callers pass: the glow ring first, then the sparks
+// What SpawnRing's callers pass: the glow ring first, then the sparks
 typedef struct SparkParams {
     /* 0x00 */ s32 _00;
     /* 0x04 */ s32 glowTex;
@@ -412,7 +412,7 @@ typedef struct SparkParams {
     /* 0x60 */ s32 alpha[3];
 } SparkParams; // size: 0x6C
 
-// The emitters and particles fn_80027300 sets up
+// The emitters and particles ParticleGroupSpreadGrid sets up
 typedef struct BurstEmitter {
     /* 0x00 */ u8 _00[0x10];
     /* 0x10 */ s32 _10;
@@ -440,7 +440,7 @@ typedef struct BurstParticle {
     /* 0x2A */ u8 _2A;
 } BurstParticle;
 
-// The particles fn_8002F258 starts
+// The particles SpawnTrail starts
 typedef struct TrailParticle {
     /* 0x00 */ Particle* next;
     /* 0x04 */ Vec pos;
@@ -466,7 +466,7 @@ typedef struct EmitterList {
     /* 0x4 */ Emitter* next;
 } EmitterList;
 
-extern void fn_800118AC(Mtx src, Mtx dst);
+extern void ViewMtxBillboard(Mtx src, Mtx dst);
 
 typedef struct LightFlashTask {
     /* 0x00 */ u8 _00[0x14];
@@ -494,19 +494,19 @@ extern struct {
     /* 0x1D */ u8 _1D;
 } lbl_803C5090;
 
-extern LightFlashTask* lbl_803CC1B8;
+extern LightFlashTask* gCurrentTask;
 extern s32 lbl_803CBD0C;
-extern s32 fn_8005268C(void);
-extern MtxPtr fn_80052734(s32 index);
+extern s32 GetCurrentCamera(void);
+extern MtxPtr GetCameraSnapshot(s32 index);
 extern void SetFogNone(void);
 extern struct {
     /* 0x0000 */ u8 _0000[0x2C50];
     /* 0x2C50 */ void* _2C50[13];
-} lbl_8036E548;
+} gModelSystem;
 extern BOOL getAnimRelatedCoordinates(int player, int joint, Vec* out);
 extern void fn_800B0A14_removeQueue(void);
 extern void* fn_800B0A5C_insertQueue(void (*callback)(void), u16 priority);
-extern void fn_8003A540(s32 value);
+extern void SetShadowsOff(s32 value);
 
 // .bss, from the highest address down
 // Opaque white RGB565 tile for untextured particles.
@@ -535,21 +535,21 @@ f32 lbl_803CB804 = 10.0f;
 s32 lbl_803CB808 = 1;
 f32 lbl_803CB80C = 10.0f;
 
-EmitterList lbl_803CBC84;
-Emitter* lbl_803CBC80;
+EmitterList gParticleGroups;
+Emitter* gParticleGroupFree;
 s32 lbl_803CBC7C;
 u8 lbl_803CBC78;
-Particle* lbl_803CBC74;
+Particle* gParticleNodeFree;
 LightFlashTask* lbl_803CBC70;
 
 static Emitter lbl_801F8040[16];
 static Particle lbl_80180040[0x1400];
-static Vec lbl_80180010[4];
-static Mtx lbl_8017FFE0 ATTRIBUTE_ALIGN(32);
-static Mtx lbl_8017FFA8;
-static Mtx lbl_8017FF78;
+static Vec gParticleQuad[4];
+static Mtx gParticleView ATTRIBUTE_ALIGN(32);
+static Mtx gParticleViewInv;
+static Mtx gParticleBillboard;
 static u8 lbl_8017FD6C[0x20C];
-static f32 lbl_8017ED68[0x401];
+static f32 gCosTable[0x401];
 static Vec lbl_8017EC90[18];
 static u32 lbl_8017EC48[18];
 static f32 lbl_8017EC00[18];
@@ -561,14 +561,14 @@ static inline void initParticles(void)
     for (i = 0; i < 0x13FF; i++) {
         lbl_80180040[i].next = &lbl_80180040[i + 1];
     }
-    lbl_803CBC74 = lbl_80180040;
+    gParticleNodeFree = lbl_80180040;
 }
 
 static inline void initCosTable(void)
 {
     s32 i;
     for (i = 0; i < 0x401; i++) {
-        lbl_8017ED68[i] = cos(3.141592654 * i / 1025.0);
+        gCosTable[i] = cos(3.141592654 * i / 1025.0);
     }
 }
 
@@ -634,15 +634,15 @@ void minigamesSetSomePointers2(void)
     for (i = 0; i < 0x13FF; i++) {
         lbl_80180040[i].next = &lbl_80180040[i + 1];
     }
-    lbl_803CBC74 = lbl_80180040;
+    gParticleNodeFree = lbl_80180040;
     lbl_803CBC78 = 0;
-    lbl_803CBC84.prev = NULL;
-    lbl_803CBC84.next = NULL;
+    gParticleGroups.prev = NULL;
+    gParticleGroups.next = NULL;
     memset(lbl_801F8040, 0, sizeof(lbl_801F8040));
     for (i = 0; i < 15; i++) {
         lbl_801F8040[i].next = &lbl_801F8040[i + 1];
     }
-    lbl_803CBC80 = lbl_801F8040;
+    gParticleGroupFree = lbl_801F8040;
     initCosTable();
     lbl_803CBC7C = 0;
 }
@@ -657,16 +657,16 @@ void minigamesGXStuff(void)
 
     if (lbl_803CBC78 != 0) {
         lbl_803CBC78 = 0;
-        e = lbl_803CBC84.next;
+        e = gParticleGroups.next;
         while (e != NULL) {
             dead = e;
             e = e->next;
-            fn_80033964(dead);
+            ParticleGroupFree(dead);
         }
-        lbl_803CBC84.next = NULL;
+        gParticleGroups.next = NULL;
         return;
     }
-    if (lbl_803CBC84.next == NULL) {
+    if (gParticleGroups.next == NULL) {
         return;
     }
     GXClearVtxDesc();
@@ -690,11 +690,11 @@ void minigamesGXStuff(void)
     GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
     GXSetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_FALSE, GX_TEVPREV);
     GXSetTevAlphaOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_FALSE, GX_TEVPREV);
-    GXSetProjection(fn_80052734(fn_8005268C()), GX_PERSPECTIVE);
-    GXLoadPosMtxImm(lbl_8017FFE0, GX_PNMTX0);
+    GXSetProjection(GetCameraSnapshot(GetCurrentCamera()), GX_PERSPECTIVE);
+    GXLoadPosMtxImm(gParticleView, GX_PNMTX0);
     GXSetCurrentMtx(GX_PNMTX0);
     SetFogNone();
-    e = lbl_803CBC84.next;
+    e = gParticleGroups.next;
     while (e != NULL) {
         if (e->update != NULL) {
             finished = e->update(e);
@@ -704,7 +704,7 @@ void minigamesGXStuff(void)
         }
         e = e->next;
         if (finished) {
-            fn_80033964(dead);
+            ParticleGroupFree(dead);
         }
     }
 }
@@ -717,98 +717,98 @@ void minigamesSetSomePointers(void)
     lbl_803CBC78 = 1;
     initParticles();
     lbl_803CBC78 = 0;
-    lbl_803CBC84.prev = NULL;
-    lbl_803CBC84.next = NULL;
+    gParticleGroups.prev = NULL;
+    gParticleGroups.next = NULL;
     memset(lbl_801F8040, 0, sizeof(lbl_801F8040));
     for (i = 0; i < 15; i++) {
         lbl_801F8040[i].next = &lbl_801F8040[i + 1];
     }
-    lbl_803CBC80 = lbl_801F8040;
+    gParticleGroupFree = lbl_801F8040;
     initCosTable();
     lbl_803CBC7C = 0;
 }
 
 // .text:0x8003414C size:0xD4
-void fn_8003414C(Mtx m)
+void ParticleSetView(Mtx m)
 {
-    PSMTXCopy(m, lbl_8017FFE0);
-    fn_800118AC(m, lbl_8017FFA8);
-    PSMTXCopy(lbl_8017FFA8, lbl_8017FF78);
-    lbl_8017FF78[2][3] = 0.0f;
-    lbl_8017FF78[1][3] = 0.0f;
-    lbl_8017FF78[0][3] = 0.0f;
-    fn_8003403C(1.0f, 1.0f);
+    PSMTXCopy(m, gParticleView);
+    ViewMtxBillboard(m, gParticleViewInv);
+    PSMTXCopy(gParticleViewInv, gParticleBillboard);
+    gParticleBillboard[2][3] = 0.0f;
+    gParticleBillboard[1][3] = 0.0f;
+    gParticleBillboard[0][3] = 0.0f;
+    ParticleSetQuadSize(1.0f, 1.0f);
 }
 
 // .text:0x80034120 size:0x2C
-void fn_80034120(Mtx m)
+void ParticleGetView(Mtx m)
 {
-    PSMTXCopy(lbl_8017FFE0, m);
+    PSMTXCopy(gParticleView, m);
 }
 
 // .text:0x800340F4 size:0x2C
-void fn_800340F4(Mtx m)
+void ParticleGetBillboard(Mtx m)
 {
-    PSMTXCopy(lbl_8017FF78, m);
+    PSMTXCopy(gParticleBillboard, m);
 }
 
 // .text:0x8003403C size:0xB8
-void fn_8003403C(f32 w, f32 h)
+void ParticleSetQuadSize(f32 w, f32 h)
 {
     s32 i;
 
-    lbl_80180010[0].x = 0.5f * -w;
-    lbl_80180010[0].y = 0.5f * -h;
-    lbl_80180010[0].z = 0.0f;
-    lbl_80180010[1].x = 0.5f * w;
-    lbl_80180010[1].y = 0.5f * -h;
-    lbl_80180010[1].z = 0.0f;
-    lbl_80180010[2].x = 0.5f * w;
-    lbl_80180010[2].y = 0.5f * h;
-    lbl_80180010[2].z = 0.0f;
-    lbl_80180010[3].x = 0.5f * -w;
-    lbl_80180010[3].y = 0.5f * h;
-    lbl_80180010[3].z = 0.0f;
+    gParticleQuad[0].x = 0.5f * -w;
+    gParticleQuad[0].y = 0.5f * -h;
+    gParticleQuad[0].z = 0.0f;
+    gParticleQuad[1].x = 0.5f * w;
+    gParticleQuad[1].y = 0.5f * -h;
+    gParticleQuad[1].z = 0.0f;
+    gParticleQuad[2].x = 0.5f * w;
+    gParticleQuad[2].y = 0.5f * h;
+    gParticleQuad[2].z = 0.0f;
+    gParticleQuad[3].x = 0.5f * -w;
+    gParticleQuad[3].y = 0.5f * h;
+    gParticleQuad[3].z = 0.0f;
     for (i = 0; i < 4; i++) {
-        PSMTXMultVec(lbl_8017FF78, &lbl_80180010[i], &lbl_80180010[i]);
+        PSMTXMultVec(gParticleBillboard, &gParticleQuad[i], &gParticleQuad[i]);
     }
 }
 
 // .text:0x80033F64 size:0xD8
-void fn_80033F64(f32 w, f32 h, f32 angle)
+void ParticleSetQuadSizeRot(f32 w, f32 h, f32 angle)
 {
     Mtx m;
     Mtx rot;
     s32 i;
 
-    lbl_80180010[0].x = 0.5f * -w;
-    lbl_80180010[0].y = 0.5f * -h;
-    lbl_80180010[0].z = 0.0f;
-    lbl_80180010[1].x = 0.5f * w;
-    lbl_80180010[1].y = 0.5f * -h;
-    lbl_80180010[1].z = 0.0f;
-    lbl_80180010[2].x = 0.5f * w;
-    lbl_80180010[2].y = 0.5f * h;
-    lbl_80180010[2].z = 0.0f;
-    lbl_80180010[3].x = 0.5f * -w;
-    lbl_80180010[3].y = 0.5f * h;
-    lbl_80180010[3].z = 0.0f;
+    gParticleQuad[0].x = 0.5f * -w;
+    gParticleQuad[0].y = 0.5f * -h;
+    gParticleQuad[0].z = 0.0f;
+    gParticleQuad[1].x = 0.5f * w;
+    gParticleQuad[1].y = 0.5f * -h;
+    gParticleQuad[1].z = 0.0f;
+    gParticleQuad[2].x = 0.5f * w;
+    gParticleQuad[2].y = 0.5f * h;
+    gParticleQuad[2].z = 0.0f;
+    gParticleQuad[3].x = 0.5f * -w;
+    gParticleQuad[3].y = 0.5f * h;
+    gParticleQuad[3].z = 0.0f;
     PSMTXRotRad(rot, 'z', 0.017453292f * angle);
-    PSMTXConcat(lbl_8017FF78, rot, m);
+    PSMTXConcat(gParticleBillboard, rot, m);
     for (i = 0; i < 4; i++) {
-        PSMTXMultVec(m, &lbl_80180010[i], &lbl_80180010[i]);
+        PSMTXMultVec(m, &gParticleQuad[i], &gParticleQuad[i]);
     }
 }
 
 // .text:0x80033CC8 size:0x29C
-void fn_80033CC8(Particle* p, TexFile* file)
+void ParticleDrawQuad(Particle* p, TexFile* file)
 {
     s32 i;
 
-    fn_80033B58(file, p->_4D, GX_CLAMP, GX_CLAMP);
+    ParticleSetTexture(file, p->_4D, GX_CLAMP, GX_CLAMP);
     GXBegin(GX_QUADS, GX_VTXFMT0, 4);
     for (i = 0; i < 4; i++) {
-        GXPosition3f32(p->pos.x + lbl_80180010[i].x, p->pos.y + lbl_80180010[i].y, p->pos.z + lbl_80180010[i].z);
+        GXPosition3f32(p->pos.x + gParticleQuad[i].x, p->pos.y + gParticleQuad[i].y, p->pos.z + gParticleQuad[i].z);
         GXColor1u32(p->_40);
         GXTexCoord2f32(lbl_800F7860[p->_4E + i][0], lbl_800F7860[p->_4E + i][1]);
     }
@@ -816,7 +816,7 @@ void fn_80033CC8(Particle* p, TexFile* file)
 }
 
 // .text:0x80033B58 size:0x170
-void fn_80033B58(TexFile* file, s32 index, GXTexWrapMode wrapS, GXTexWrapMode wrapT)
+void ParticleSetTexture(TexFile* file, s32 index, GXTexWrapMode wrapS, GXTexWrapMode wrapT)
 {
     GXTexObj texObj;
     GXTlutObj tlutObj;
@@ -840,16 +840,16 @@ void fn_80033B58(TexFile* file, s32 index, GXTexWrapMode wrapS, GXTexWrapMode wr
 }
 
 // .text:0x80033A24 size:0x134
-Emitter* fn_80033A24(BOOL (*update)(void*), u8 priority, s32 kind, s32 n, BOOL all, u8 id)
+Emitter* ParticleGroupCreate(BOOL (*update)(void*), u8 priority, s32 kind, s32 n, BOOL all, u8 id)
 {
-    Emitter* e = fn_800337CC(lbl_803CBC80, n, all);
+    Emitter* e = ParticleNodesAlloc(gParticleGroupFree, n, all);
     Emitter* prev;
 
     if (e == NULL) {
         return NULL;
     }
-    prev = (Emitter*)&lbl_803CBC84;
-    lbl_803CBC80 = lbl_803CBC80->next;
+    prev = (Emitter*)&gParticleGroups;
+    gParticleGroupFree = gParticleGroupFree->next;
     e->update = update;
     e->priority = priority;
     e->id = id;
@@ -870,10 +870,10 @@ Emitter* fn_80033A24(BOOL (*update)(void*), u8 priority, s32 kind, s32 n, BOOL a
 }
 
 // .text:0x800339F0 size:0x34
-Emitter* fn_800339F0(Emitter* e, u8 id)
+Emitter* ParticleGroupFindKind(Emitter* e, u8 id)
 {
     if (e == NULL) {
-        e = (Emitter*)&lbl_803CBC84;
+        e = (Emitter*)&gParticleGroups;
     }
     while ((e = e->next) != NULL) {
         if (e->id == id) {
@@ -884,7 +884,7 @@ Emitter* fn_800339F0(Emitter* e, u8 id)
 }
 
 // .text:0x80033964 size:0x8C
-void fn_80033964(Emitter* e)
+void ParticleGroupFree(Emitter* e)
 {
     if (e->update == NULL) {
         return;
@@ -896,17 +896,17 @@ void fn_80033964(Emitter* e)
         e->next->prev = e->prev;
     }
     e->update = NULL;
-    fn_80033794(e->particles);
+    ParticleNodesFree(e->particles);
     e->prev = NULL;
-    e->next = lbl_803CBC80;
-    lbl_803CBC80 = e;
+    e->next = gParticleGroupFree;
+    gParticleGroupFree = e;
 }
 
 // .text:0x80033928 size:0x3C
-BOOL fn_80033928(u8 id)
+BOOL ParticleGroupKindActive(u8 id)
 {
     Emitter* e;
-    for (e = lbl_803CBC84.next; e != NULL; e = e->next) {
+    for (e = gParticleGroups.next; e != NULL; e = e->next) {
         if (e->id == id) {
             return TRUE;
         }
@@ -917,21 +917,21 @@ BOOL fn_80033928(u8 id)
 // .text:0x8003385C size:0xCC
 void pitchingMachinePitching(u8 id)
 {
-    Emitter* e = lbl_803CBC84.next;
+    Emitter* e = gParticleGroups.next;
     while (e != NULL) {
         Emitter* found = (e->id == id) ? e : NULL;
         e = e->next;
         if (found != NULL) {
-            fn_80033964(found);
+            ParticleGroupFree(found);
         }
     }
 }
 
 // .text:0x800337CC size:0x90
-Emitter* fn_800337CC(Emitter* e, s32 n, BOOL all)
+Emitter* ParticleNodesAlloc(Emitter* e, s32 n, BOOL all)
 {
     s32 count = 0;
-    Particle* p = lbl_803CBC74;
+    Particle* p = gParticleNodeFree;
     Particle* last = NULL;
 
     if (e != NULL) {
@@ -946,8 +946,8 @@ Emitter* fn_800337CC(Emitter* e, s32 n, BOOL all)
         }
         e->count = count;
         if (count != 0) {
-            e->particles = lbl_803CBC74;
-            lbl_803CBC74 = p;
+            e->particles = gParticleNodeFree;
+            gParticleNodeFree = p;
             if (last != NULL) {
                 last->next = NULL;
             }
@@ -959,20 +959,20 @@ Emitter* fn_800337CC(Emitter* e, s32 n, BOOL all)
 }
 
 // .text:0x80033794 size:0x38
-void fn_80033794(Particle* list)
+void ParticleNodesFree(Particle* list)
 {
     Particle* p = list;
     while (p != NULL && p->next != NULL) {
         p = p->next;
     }
     if (p != NULL) {
-        p->next = lbl_803CBC74;
-        lbl_803CBC74 = list;
+        p->next = gParticleNodeFree;
+        gParticleNodeFree = list;
     }
 }
 
 // .text:0x80033620 size:0x174
-void fn_80033620(Emitter* e)
+void ParticleListSortDepth(Emitter* e)
 {
     Particle* p;
     Particle* q;
@@ -986,12 +986,12 @@ void fn_80033620(Emitter* e)
     for (p = e->particles; p != NULL && e->count > i; p = p->next, i++) {
         q = p->next;
         if (p->_48 <= 0 && p->_4A != 0) {
-            PSMTXMultVec(lbl_8017FFE0, &p->pos, &v);
+            PSMTXMultVec(gParticleView, &p->pos, &v);
             bestZ = v.z;
             best = NULL;
             for (; q != NULL; q = q->next) {
                 if (q->_48 <= 0 && q->_4A != 0) {
-                    PSMTXMultVec(lbl_8017FFE0, &q->pos, &w);
+                    PSMTXMultVec(gParticleView, &q->pos, &w);
                     if (bestZ > w.z) {
                         best = q;
                         bestZ = w.z;
@@ -1012,7 +1012,7 @@ void fn_80033620(Emitter* e)
 }
 
 // .text:0x800335EC size:0x34
-f32 fn_800335EC(s32 angle)
+f32 FastSin(s32 angle)
 {
     s32 i = angle + 0x600;
 
@@ -1023,11 +1023,11 @@ f32 fn_800335EC(s32 angle)
     if (i >= 0x401) {
         i = 0x800 - i;
     }
-    return lbl_8017ED68[i];
+    return gCosTable[i];
 }
 
 // .text:0x800335BC size:0x30
-f32 fn_800335BC(s32 angle)
+f32 FastCos(s32 angle)
 {
     s32 i;
     if (angle < 0) {
@@ -1037,11 +1037,11 @@ f32 fn_800335BC(s32 angle)
     if (i >= 0x401) {
         i = 0x800 - i;
     }
-    return lbl_8017ED68[i];
+    return gCosTable[i];
 }
 
 // .text:0x800332B8 size:0x304
-void fn_800332B8(Vec* dirIn, Vec* out, f32 yawMin, f32 yawMax, f32 pitchMin, f32 pitchMax)
+void ParticleRandomDirection(Vec* dirIn, Vec* out, f32 yawMin, f32 yawMax, f32 pitchMin, f32 pitchMax)
 {
     Mtx m;
     Vec axis;
@@ -1063,8 +1063,8 @@ void fn_800332B8(Vec* dirIn, Vec* out, f32 yawMin, f32 yawMax, f32 pitchMin, f32
     } else {
         yaw = base;
     }
-    out->x = fn_800335BC(yaw);
-    out->y = fn_800335EC(yaw);
+    out->x = FastCos(yaw);
+    out->y = FastSin(yaw);
     pitch = 2048.0f * (pitchMin / 360.0f) + 0.5f;
     if (pitchMax != pitchMin) {
         pitch += rand() % (s32)(2048.0f * ((pitchMax - pitchMin) / 360.0f) + 0.5f);
@@ -1073,7 +1073,7 @@ void fn_800332B8(Vec* dirIn, Vec* out, f32 yawMin, f32 yawMax, f32 pitchMin, f32
     if (i >= 0x401) {
         i = 0x800 - i;
     }
-    out->z = out->x * lbl_8017ED68[i];
+    out->z = out->x * gCosTable[i];
     if (pitch < 0) {
         pitch = -(u32)pitch;
     }
@@ -1081,7 +1081,7 @@ void fn_800332B8(Vec* dirIn, Vec* out, f32 yawMin, f32 yawMax, f32 pitchMin, f32
     if (pitch >= 0x401) {
         pitch = 0x800 - pitch;
     }
-    out->x *= lbl_8017ED68[pitch];
+    out->x *= gCosTable[pitch];
     if (dirIn != NULL && PSVECMag(dirIn)) {
         q.w = acos(PSVECDotProduct(&up, dirIn));
         PSVECCrossProduct(&up, dirIn, &axis);
@@ -1096,9 +1096,9 @@ void fn_800332B8(Vec* dirIn, Vec* out, f32 yawMin, f32 yawMax, f32 pitchMin, f32
 }
 
 // .text:0x800330CC size:0x1EC
-void fn_800330CC(s32 n, u32 arg1, Vec* start, Vec* end, f32 arg4, s32 arg5, s32 arg6, f32 arg7)
+void ParticleSpawnSpray(s32 n, u32 arg1, Vec* start, Vec* end, f32 arg4, s32 arg5, s32 arg6, f32 arg7)
 {
-    ArcEmitter* e = (ArcEmitter*)fn_80033A24(fn_800328E0, 0x80, 0, n, TRUE, 1);
+    ArcEmitter* e = (ArcEmitter*)ParticleGroupCreate(SprayParticlesUpdate, 0x80, 0, n, TRUE, 1);
 
     if (e != NULL) {
         e->_10 = arg6;
@@ -1140,7 +1140,7 @@ static inline void stepDrift(DriftParticle* p)
 }
 
 // .text:0x800328E0 size:0x7EC
-BOOL fn_800328E0(void* arg)
+BOOL SprayParticlesUpdate(void* arg)
 {
     ArcEmitter* e = arg;
     s32 r;
@@ -1162,7 +1162,7 @@ BOOL fn_800328E0(void* arg)
     f32 speed;
     f32 k;
 
-    fn_8003403C(p->w, p->h);
+    ParticleSetQuadSize(p->w, p->h);
     memcpy(&dir, &e->end, sizeof(Vec));
     angle = acos(PSVECDotProduct(&up, &dir));
     PSVECCrossProduct(&up, &dir, &axis);
@@ -1175,9 +1175,9 @@ BOOL fn_800328E0(void* arg)
     PSMTXQuat(m, &q);
     do {
         if (p->delay > 0) {
-            p->delay -= (lbl_80366158._28 == 0);
+            p->delay -= (gSystem._28 == 0);
         } else if (p->remaining != 0) {
-            if (lbl_80366158._28 == 0) {
+            if (gSystem._28 == 0) {
                 p->force[2] = 0.0f;
                 p->force[0] = 0.0f;
                 p->force[1] = 0.16344418f * p->mass;
@@ -1193,7 +1193,7 @@ BOOL fn_800328E0(void* arg)
                     p->remaining = 0;
                 }
             }
-            fn_80033CC8((Particle*)p, (TexFile*)e->_10);
+            ParticleDrawQuad((Particle*)p, (TexFile*)e->_10);
         } else if (e->_34 != 0) {
             k = lbl_803CB7FC;
             a = 512.0f * (1.0f - k) + 512.0f * k * rand() / 32767.0f;
@@ -1205,7 +1205,7 @@ BOOL fn_800328E0(void* arg)
             if (i >= 0x401) {
                 i = 0x800 - i;
             }
-            c1 = lbl_8017ED68[i];
+            c1 = gCosTable[i];
             sineIndex = a + 0x600;
             if (sineIndex < 0) {
                 sineIndex = -sineIndex;
@@ -1214,7 +1214,7 @@ BOOL fn_800328E0(void* arg)
             if (sineIndex >= 0x401) {
                 sineIndex = 0x800 - sineIndex;
             }
-            c2 = lbl_8017ED68[sineIndex];
+            c2 = gCosTable[sineIndex];
             r = rand();
             speed = e->_30 / 60.0f * ((rand() & 0xF) + 90) / 100.0f;
             speed /= 0.001f;
@@ -1230,9 +1230,9 @@ BOOL fn_800328E0(void* arg)
             if (i >= 0x401) {
                 i = 0x800 - i;
             }
-            v.x = speed * c1 * lbl_8017ED68[i];
+            v.x = speed * c1 * gCosTable[i];
             v.y = -speed * c2;
-            v.z = speed * c1 * fn_800335EC(r);
+            v.z = speed * c1 * FastSin(r);
             v.y += 0.16344418f;
             PSMTXMultVec(m, &v, &v);
             p->vel[0] = v.x;
@@ -1259,7 +1259,7 @@ BOOL fn_800328E0(void* arg)
 }
 
 // .text:0x800324EC size:0x3F4
-void fn_800324EC(u16 joint, s32 player, s32 other, StreakParams* dir)
+void ParticleSpawnJointBeam(u16 joint, s32 player, s32 other, StreakParams* dir)
 {
     Vec pos;
     Vec v;
@@ -1269,26 +1269,26 @@ void fn_800324EC(u16 joint, s32 player, s32 other, StreakParams* dir)
     Particle* p;
     u32 i;
 
-    if (player < 0 || player >= 13 || lbl_8036E548._2C50[player] == NULL) {
+    if (player < 0 || player >= 13 || gModelSystem._2C50[player] == NULL) {
         return;
     }
     getAnimRelatedCoordinates(player, joint, &pos);
-    if (other >= 0 && other < 13 && lbl_8036E548._2C50[other] != NULL) {
+    if (other >= 0 && other < 13 && gModelSystem._2C50[other] != NULL) {
         getAnimRelatedCoordinates(other, joint, &v);
         PSVECSubtract(&v, &pos, &v);
         PSVECScale(&v, 0.5f, &v);
         PSVECAdd(&pos, &v, &pos);
     }
-    v.x = lbl_8017FFE0[0][3];
-    v.y = lbl_8017FFE0[1][3];
-    v.z = lbl_8017FFE0[2][3];
+    v.x = gParticleView[0][3];
+    v.y = gParticleView[1][3];
+    v.z = gParticleView[2][3];
     colors[0] = (lbl_800F787C.r << 24) | (lbl_800F787C.g << 16) | (lbl_800F787C.b << 8) | 0xFF;
     for (i = 1; i < 32; i++) {
         colors[i] = colors[0];
     }
     params = &lbl_800F787C;
     params->_00 = lbl_803CBD0C;
-    e = fn_80033A24(fn_8002E828, 0x80, 0, 1, TRUE, 6);
+    e = ParticleGroupCreate(BeamParticlesUpdate, 0x80, 0, 1, TRUE, 6);
     if (e != NULL) {
         e->_10 = params->_00;
         p = e->particles;
@@ -1304,7 +1304,7 @@ void fn_800324EC(u16 joint, s32 player, s32 other, StreakParams* dir)
         p->_4D = params->_04;
     }
     if (dir != NULL) {
-        fn_8002A1CC(&pos, dir);
+        SpawnBeam(&pos, dir);
     }
 }
 
@@ -1321,7 +1321,7 @@ void fn_80032284(Vec* pos)
     params._08 = 500000;
     params._0C = 700000;
     params._14 = 32;
-    e = fn_80033A24(fn_8002E3DC, 0x80, 0, 1, TRUE, 7);
+    e = ParticleGroupCreate(SparkParticlesUpdate, 0x80, 0, 1, TRUE, 7);
     if (e != NULL) {
         e->_10 = params._00;
         p = e->particles;
@@ -1340,14 +1340,14 @@ void fn_80032284(Vec* pos)
 }
 
 // .text:0x80032064 size:0x220
-void fn_80032064(Vec* pos, StreakParams* dir)
+void ParticleSpawnBeamAt(Vec* pos, StreakParams* dir)
 {
     FlareParams* params = &lbl_800F787C;
     Emitter* e;
     Particle* p;
 
     params->_00 = lbl_803CBD0C;
-    e = fn_80033A24(fn_8002E828, 0x80, 0, 1, TRUE, 6);
+    e = ParticleGroupCreate(BeamParticlesUpdate, 0x80, 0, 1, TRUE, 6);
     if (e != NULL) {
         e->_10 = params->_00;
         p = e->particles;
@@ -1362,11 +1362,11 @@ void fn_80032064(Vec* pos, StreakParams* dir)
         p->_14 = params->_0C / 100000.0f;
         p->_4D = params->_04;
     }
-    fn_8002A1CC(pos, dir);
+    SpawnBeam(pos, dir);
 }
 
 // .text:0x80032038 size:0x2C
-s32 fn_80032038(const void* lhs, const void* rhs)
+s32 CompareVecY(const void* lhs, const void* rhs)
 {
     const ZSortEntry* a = lhs;
     const ZSortEntry* b = rhs;
@@ -1398,12 +1398,12 @@ static inline Particle* sortParticlesByDepth(Particle* list, s32 n)
                 break;
             }
             ent->p = p;
-            PSMTXMultVec(lbl_8017FFE0, &p->pos, &v);
+            PSMTXMultVec(gParticleView, &p->pos, &v);
             i++;
             ent->z = v.z;
             ent++;
         }
-        fn_800C07BC(entries, entries + n, remaining, sizeof(ZSortEntry), fn_80032038);
+        MergeSort(entries, entries + n, remaining, sizeof(ZSortEntry), CompareVecY);
         list = entries[0].p;
         ent = entries;
         while (--remaining != 0) {
@@ -1411,28 +1411,28 @@ static inline Particle* sortParticlesByDepth(Particle* list, s32 n)
             ent++;
         }
         ent->p->next = NULL;
-        fn_800ACFB0(entries);
+        HeapFreeLow(entries);
     }
     return list;
 }
 
 // .text:0x80031F34 size:0x104
-Particle* fn_80031F34(Particle* list, s32 n)
+Particle* ZSortList(Particle* list, s32 n)
 {
     return sortParticlesByDepth(list, n);
 }
 
 // .text:0x80031CA4 size:0x290
-void fn_80031CA4(Vec* pos, EffectParams* params)
+void ParticleSpawnKind5(Vec* pos, EffectParams* params)
 {
-    Emitter* e = fn_800339F0(NULL, 5);
+    Emitter* e = ParticleGroupFindKind(NULL, 5);
 
     if (e != NULL) {
         u8 tmp[sizeof(Emitter)];
-        Emitter* added = fn_800337CC((Emitter*)tmp, params->count, TRUE);
+        Emitter* added = ParticleNodesAlloc((Emitter*)tmp, params->count, TRUE);
         if (added != NULL) {
             Particle* p;
-            fn_800317C4(added, pos, params);
+            SwirlParticlesSpawn(added, pos, params);
             p = e->particles;
             while (p->next != NULL) {
                 p = p->next;
@@ -1441,16 +1441,16 @@ void fn_80031CA4(Vec* pos, EffectParams* params)
             e->count += added->count;
         }
     } else {
-        e = fn_80033A24(fn_80031034, 0x11, 0, params->count, TRUE, 5);
+        e = ParticleGroupCreate(SwirlParticlesUpdate, 0x11, 0, params->count, TRUE, 5);
         if (e != NULL) {
             e->state = 0;
-            fn_800317C4(e, pos, params);
+            SwirlParticlesSpawn(e, pos, params);
         }
     }
 }
 
 // .text:0x800317C4 size:0x4E0
-void fn_800317C4(Emitter* e, Vec* pos, EffectParams* params)
+void SwirlParticlesSpawn(Emitter* e, Vec* pos, EffectParams* params)
 {
     s32 a;
     SwirlParticle* p = (SwirlParticle*)e->particles;
@@ -1471,8 +1471,8 @@ void fn_800317C4(Emitter* e, Vec* pos, EffectParams* params)
         if (j >= 0x401) {
             j = 0x800 - j;
         }
-        s = lbl_8017ED68[j];
-        c = fn_800335BC(angle);
+        s = gCosTable[j];
+        c = FastCos(angle);
         p->pos.x = pos->x;
         p->pos.y = pos->y;
         p->pos.z = pos->z;
@@ -1508,7 +1508,7 @@ void fn_800317C4(Emitter* e, Vec* pos, EffectParams* params)
 }
 
 // .text:0x80031034 size:0x790
-BOOL fn_80031034(void* arg)
+BOOL SwirlParticlesUpdate(void* arg)
 {
     Emitter* e = arg;
     u16 count;
@@ -1525,7 +1525,7 @@ BOOL fn_80031034(void* arg)
     Vec a;
     Vec b;
 
-    GXLoadPosMtxImm(lbl_8017FFE0, GX_PNMTX0);
+    GXLoadPosMtxImm(gParticleView, GX_PNMTX0);
     GXSetZMode(GX_TRUE, GX_LEQUAL, e->state);
     blend = -1;
     count = e->count;
@@ -1554,18 +1554,18 @@ BOOL fn_80031034(void* arg)
                 ofs = -r;
             }
             ofs *= p->_34;
-            lbl_80180010[0].x = -p->_1C * p->_38 / 2.0f;
-            lbl_80180010[0].y = ofs - p->_1C * p->_3C / 2.0f;
-            lbl_80180010[0].z = 0.0f;
-            lbl_80180010[1].x = -p->_1C * p->_3C / 2.0f;
-            lbl_80180010[1].y = p->_1C * p->_38 / 2.0f + ofs;
-            lbl_80180010[1].z = 0.0f;
-            lbl_80180010[2].x = p->_1C * p->_38 / 2.0f;
-            lbl_80180010[2].y = p->_1C * p->_3C / 2.0f + ofs;
-            lbl_80180010[2].z = 0.0f;
-            lbl_80180010[3].x = p->_1C * p->_3C / 2.0f;
-            lbl_80180010[3].y = ofs - p->_1C * p->_38 / 2.0f;
-            lbl_80180010[3].z = 0.0f;
+            gParticleQuad[0].x = -p->_1C * p->_38 / 2.0f;
+            gParticleQuad[0].y = ofs - p->_1C * p->_3C / 2.0f;
+            gParticleQuad[0].z = 0.0f;
+            gParticleQuad[1].x = -p->_1C * p->_3C / 2.0f;
+            gParticleQuad[1].y = p->_1C * p->_38 / 2.0f + ofs;
+            gParticleQuad[1].z = 0.0f;
+            gParticleQuad[2].x = p->_1C * p->_38 / 2.0f;
+            gParticleQuad[2].y = p->_1C * p->_3C / 2.0f + ofs;
+            gParticleQuad[2].z = 0.0f;
+            gParticleQuad[3].x = p->_1C * p->_3C / 2.0f;
+            gParticleQuad[3].y = ofs - p->_1C * p->_38 / 2.0f;
+            gParticleQuad[3].z = 0.0f;
         } else {
             a.x = p->_38 / 2.0f;
             a.y = p->_3C / 2.0f;
@@ -1576,37 +1576,37 @@ BOOL fn_80031034(void* arg)
             PSVECAdd(&a, &b, &b);
             PSVECNormalize(&b, &b);
             PSVECScale(&b, p->_34, &b);
-            lbl_80180010[0].x = b.x - p->_1C * p->_38 / 2.0f;
-            lbl_80180010[0].y = b.y - p->_1C * p->_3C / 2.0f;
-            lbl_80180010[0].z = 0.0f;
-            lbl_80180010[1].x = b.x - p->_1C * p->_3C / 2.0f;
-            lbl_80180010[1].y = p->_1C * p->_38 / 2.0f + b.y;
-            lbl_80180010[1].z = 0.0f;
-            lbl_80180010[2].x = p->_1C * p->_38 / 2.0f + b.x;
-            lbl_80180010[2].y = p->_1C * p->_3C / 2.0f + b.y;
-            lbl_80180010[2].z = 0.0f;
-            lbl_80180010[3].x = p->_1C * p->_3C / 2.0f + b.x;
-            lbl_80180010[3].y = b.y - p->_1C * p->_38 / 2.0f;
-            lbl_80180010[3].z = 0.0f;
+            gParticleQuad[0].x = b.x - p->_1C * p->_38 / 2.0f;
+            gParticleQuad[0].y = b.y - p->_1C * p->_3C / 2.0f;
+            gParticleQuad[0].z = 0.0f;
+            gParticleQuad[1].x = b.x - p->_1C * p->_3C / 2.0f;
+            gParticleQuad[1].y = p->_1C * p->_38 / 2.0f + b.y;
+            gParticleQuad[1].z = 0.0f;
+            gParticleQuad[2].x = p->_1C * p->_38 / 2.0f + b.x;
+            gParticleQuad[2].y = p->_1C * p->_3C / 2.0f + b.y;
+            gParticleQuad[2].z = 0.0f;
+            gParticleQuad[3].x = p->_1C * p->_3C / 2.0f + b.x;
+            gParticleQuad[3].y = b.y - p->_1C * p->_38 / 2.0f;
+            gParticleQuad[3].z = 0.0f;
         }
         if (p->_2C <= p->remaining) {
-            if (lbl_80366158._28 == 0) {
+            if (gSystem._28 == 0) {
                 p->_1C *= p->_20;
             }
             alpha = p->_30 * (p->delay - p->remaining) / (p->delay - p->_2C);
         } else {
-            if (lbl_80366158._28 == 0) {
+            if (gSystem._28 == 0) {
                 p->_1C *= p->_24;
             }
             alpha = p->_30 * p->remaining / p->_2C;
         }
         for (i = 0; i < 4; i++) {
-            PSMTXMultVec(lbl_8017FF78, &lbl_80180010[i], &lbl_80180010[i]);
+            PSMTXMultVec(gParticleBillboard, &gParticleQuad[i], &gParticleQuad[i]);
         }
-        fn_80033CC8((Particle*)p, (TexFile*)e->_10);
+        ParticleDrawQuad((Particle*)p, (TexFile*)e->_10);
         if (alpha < 0) {
             p->remaining = 0;
-        } else if (lbl_80366158._28 == 0) {
+        } else if (gSystem._28 == 0) {
             p->pos.x += p->vel.x;
             p->pos.y += p->vel.y;
             p->pos.z += p->vel.z;
@@ -1633,25 +1633,25 @@ BOOL fn_80031034(void* arg)
         p = (SwirlParticle*)prev->next;
     } while (p != NULL);
     if (dead != NULL) {
-        fn_80033794((Particle*)dead);
+        ParticleNodesFree((Particle*)dead);
     }
     return alive == 0;
 }
 
 // .text:0x80030D88 size:0x2AC
-void fn_80030D88(Vec* pos, Vec* dir, void* effect, s32 id)
+void ParticleSpawnIntoKind(Vec* pos, Vec* dir, void* effect, s32 id)
 {
     EffectParams* params = effect;
 
     if (params->count > 0) {
-        Emitter* e = fn_800339F0(NULL, id);
+        Emitter* e = ParticleGroupFindKind(NULL, id);
 
         if (e != NULL) {
             u8 tmp[sizeof(Emitter)];
-            Emitter* added = fn_800337CC((Emitter*)tmp, params->count, TRUE);
+            Emitter* added = ParticleNodesAlloc((Emitter*)tmp, params->count, TRUE);
             if (added != NULL) {
                 Particle* p;
-                fn_80030720(added, pos, dir, params);
+                ParticleGroupFanCone(added, pos, dir, params);
                 p = e->particles;
                 while (p->next != NULL) {
                     p = p->next;
@@ -1660,17 +1660,17 @@ void fn_80030D88(Vec* pos, Vec* dir, void* effect, s32 id)
                 e->count += added->count;
             }
         } else {
-            e = fn_80033A24(fn_80031034, 0x11, 0, params->count, TRUE, id);
+            e = ParticleGroupCreate(SwirlParticlesUpdate, 0x11, 0, params->count, TRUE, id);
             if (e != NULL) {
                 e->state = 0;
-                fn_80030720(e, pos, dir, params);
+                ParticleGroupFanCone(e, pos, dir, params);
             }
         }
     }
 }
 
 // .text:0x80030720 size:0x668
-void fn_80030720(Emitter* e, Vec* pos, Vec* dir, EffectParams* params)
+void ParticleGroupFanCone(Emitter* e, Vec* pos, Vec* dir, EffectParams* params)
 {
     SwirlParticle* p = (SwirlParticle*)e->particles;
     Mtx rot;
@@ -1748,16 +1748,16 @@ void fn_80030720(Emitter* e, Vec* pos, Vec* dir, EffectParams* params)
 }
 
 // .text:0x80030470 size:0x2B0
-void fn_80030470(Vec* pos, Vec* dir, Vec* back, EffectParams* params, s32 id)
+void ParticleSpawnSwirl(Vec* pos, Vec* dir, Vec* back, EffectParams* params, s32 id)
 {
-    Emitter* e = fn_800339F0(NULL, id);
+    Emitter* e = ParticleGroupFindKind(NULL, id);
 
     if (e != NULL) {
         u8 tmp[sizeof(Emitter)];
-        Emitter* added = fn_800337CC((Emitter*)tmp, params->count, TRUE);
+        Emitter* added = ParticleNodesAlloc((Emitter*)tmp, params->count, TRUE);
         if (added != NULL) {
             Particle* p;
-            fn_8002FDB8(added, pos, dir, back, params);
+            ParticleGroupFanConeScaled(added, pos, dir, back, params);
             p = e->particles;
             while (p->next != NULL) {
                 p = p->next;
@@ -1766,16 +1766,16 @@ void fn_80030470(Vec* pos, Vec* dir, Vec* back, EffectParams* params, s32 id)
             e->count += added->count;
         }
     } else {
-        e = fn_80033A24(fn_80031034, 0x11, 0, params->count, TRUE, id);
+        e = ParticleGroupCreate(SwirlParticlesUpdate, 0x11, 0, params->count, TRUE, id);
         if (e != NULL) {
             e->state = 0;
-            fn_8002FDB8(e, pos, dir, back, params);
+            ParticleGroupFanConeScaled(e, pos, dir, back, params);
         }
     }
 }
 
 // .text:0x8002FDB8 size:0x6B8
-void fn_8002FDB8(Emitter* e, Vec* pos, Vec* dir, Vec* back, EffectParams* params)
+void ParticleGroupFanConeScaled(Emitter* e, Vec* pos, Vec* dir, Vec* back, EffectParams* params)
 {
     SwirlParticle* p;
     Mtx rot;
@@ -1821,8 +1821,8 @@ void fn_8002FDB8(Emitter* e, Vec* pos, Vec* dir, Vec* back, EffectParams* params
         p->vel.y = back->y * params->_0C[1];
         p->vel.z = back->z * params->_0C[1];
         PSVECAdd(pos, &n, &n);
-        PSMTXMultVec(lbl_8017FFE0, pos, &a);
-        PSMTXMultVec(lbl_8017FFE0, &n, &n);
+        PSMTXMultVec(gParticleView, pos, &a);
+        PSMTXMultVec(gParticleView, &n, &n);
         if (a.z != n.z) {
             if (n.z != 0.0f) {
                 n.x *= a.z / n.z;
@@ -1871,20 +1871,20 @@ void fn_8002FDB8(Emitter* e, Vec* pos, Vec* dir, Vec* back, EffectParams* params
 }
 
 // .text:0x8002F9FC size:0x3BC
-BOOL fn_8002F9FC(void* arg)
+BOOL LineParticlesUpdate(void* arg)
 {
     Emitter* e = arg;
     Particle* p = e->particles;
 
     GXSetZMode(GX_TRUE, GX_LEQUAL, GX_FALSE);
     do {
-        fn_8003403C(p->_38, p->_3C);
+        ParticleSetQuadSize(p->_38, p->_3C);
         if (p->_4F != 0) {
             GXSetBlendMode(GX_BM_SUBTRACT, GX_BL_ONE, GX_BL_ONE, GX_LO_CLEAR);
         } else {
             GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_ONE, GX_LO_CLEAR);
         }
-        fn_80033CC8(p, (TexFile*)e->_10);
+        ParticleDrawQuad(p, (TexFile*)e->_10);
         p = p->next;
     } while (p != NULL);
     GXSetZMode(GX_TRUE, GX_LEQUAL, GX_TRUE);
@@ -1892,7 +1892,7 @@ BOOL fn_8002F9FC(void* arg)
 }
 
 // .text:0x8002F5F4 size:0x408
-void fn_8002F5F4(Vec* pos, Vec* dir, void* arg)
+void SpawnParticleLine(Vec* pos, Vec* dir, void* arg)
 {
     Particle* p;
     SparkLineParams* spark = arg;
@@ -1901,7 +1901,7 @@ void fn_8002F5F4(Vec* pos, Vec* dir, void* arg)
     f32 scale = spark->length / 100000.0f;
     f32 start = (-spark->offset * scale) / (spark->count - 1);
     f32 end = start + scale;
-    Emitter* e = fn_80033A24(fn_8002F9FC, 0x80, 0, spark->count * 2, TRUE, 8);
+    Emitter* e = ParticleGroupCreate(LineParticlesUpdate, 0x80, 0, spark->count * 2, TRUE, 8);
 
     if (e != NULL) {
         Particle* q;
@@ -1948,13 +1948,13 @@ void fn_8002F5F4(Vec* pos, Vec* dir, void* arg)
 }
 
 // .text:0x8002F258 size:0x39C
-void fn_8002F258(Vec* pos, s32 id, FlareParams* params)
+void SpawnTrail(Vec* pos, s32 id, FlareParams* params)
 {
-    Emitter* e = fn_800339F0(NULL, 6);
+    Emitter* e = ParticleGroupFindKind(NULL, 6);
 
     if (e != NULL) {
         u8 tmp[sizeof(Emitter)];
-        Emitter* added = fn_800337CC((Emitter*)tmp, 1, TRUE);
+        Emitter* added = ParticleNodesAlloc((Emitter*)tmp, 1, TRUE);
         if (added != NULL) {
             Particle* p;
             initTrail(added, pos, id, params);
@@ -1966,7 +1966,7 @@ void fn_8002F258(Vec* pos, s32 id, FlareParams* params)
             e->count++;
         }
     } else {
-        e = fn_80033A24(fn_8002ECA0, 0x10, 0, 1, TRUE, 6);
+        e = ParticleGroupCreate(TrailListDraw, 0x10, 0, 1, TRUE, 6);
         if (e != NULL) {
             initTrail(e, pos, id, params);
         }
@@ -1974,12 +1974,12 @@ void fn_8002F258(Vec* pos, s32 id, FlareParams* params)
 }
 
 // .text:0x8002F1AC size:0xAC
-BOOL fn_8002F1AC(Vec* pos, s32 key)
+BOOL SpawnTrailPoint(Vec* pos, s32 key)
 {
-    Emitter* e = fn_800339F0(NULL, 6);
+    Emitter* e = ParticleGroupFindKind(NULL, 6);
     Particle* p;
 
-    if (e != NULL && lbl_80366158._28 == 0) {
+    if (e != NULL && gSystem._28 == 0) {
         for (p = e->particles; p != NULL; p = p->next) {
             if (p->_20 == key) {
                 memcpy(&p->pos, pos, sizeof(Vec));
@@ -1992,7 +1992,7 @@ BOOL fn_8002F1AC(Vec* pos, s32 key)
 }
 
 // .text:0x8002ECA0 size:0x50C
-BOOL fn_8002ECA0(void* arg)
+BOOL TrailListDraw(void* arg)
 {
     Emitter* e = arg;
     TrailParticle* p = (TrailParticle*)e->particles;
@@ -2072,7 +2072,7 @@ BOOL fn_8002ECA0(void* arg)
         GXPosition3f32(p->start.x - d.x + d.z, p->start.y, p->start.z - d.z - d.x);
         GXColor1u32(p->rgba);
         GXTexCoord2f32(1.0f, 1.0f);
-        p->_4A -= (lbl_80366158._28 == 0);
+        p->_4A -= (gSystem._28 == 0);
         if (p->_4A == 0) {
             prev->next = p->next;
             if (tail != NULL) {
@@ -2090,13 +2090,13 @@ BOOL fn_8002ECA0(void* arg)
         p = (TrailParticle*)prev->next;
     } while (p != NULL);
     if (dead != NULL) {
-        fn_80033794(dead);
+        ParticleNodesFree(dead);
     }
     return alive == 0;
 }
 
 // .text:0x8002E828 size:0x478
-BOOL fn_8002E828(void* arg)
+BOOL BeamParticlesUpdate(void* arg)
 {
     Emitter* e = arg;
     Particle* p = e->particles;
@@ -2105,15 +2105,15 @@ BOOL fn_8002E828(void* arg)
     GXSetZMode(GX_TRUE, GX_ALWAYS, GX_FALSE);
     GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
     do {
-        p->_4A -= (p->_4A > 0) & (lbl_80366158._28 == 0);
+        p->_4A -= (p->_4A > 0) & (gSystem._28 == 0);
         if (p->_4A > p->_20) {
             p->color[3] = p->_18 * (p->_1C - p->_4A) / p->_20;
         } else {
             p->color[3] = p->_18 * p->_4A / p->_20;
         }
         p->_38 = p->_3C = p->_10 + ((p->_14 - p->_10) * (f32)(p->_1C - p->_4A)) / (f32)p->_1C;
-        fn_8003403C(p->_38, p->_3C);
-        fn_80033CC8(p, (TexFile*)e->_10);
+        ParticleSetQuadSize(p->_38, p->_3C);
+        ParticleDrawQuad(p, (TexFile*)e->_10);
         alive += p->_4A > 0;
         p = p->next;
     } while (p != NULL);
@@ -2121,7 +2121,7 @@ BOOL fn_8002E828(void* arg)
 }
 
 // .text:0x8002E3DC size:0x44C
-BOOL fn_8002E3DC(void* arg)
+BOOL SparkParticlesUpdate(void* arg)
 {
     Emitter* e = arg;
     Particle* p = e->particles;
@@ -2130,13 +2130,13 @@ BOOL fn_8002E3DC(void* arg)
     GXSetZMode(GX_TRUE, GX_ALWAYS, GX_FALSE);
     GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
     do {
-        if (lbl_80366158._28 == 0) {
-            p->_4A -= (p->_4A > 0) & (lbl_80366158._28 == 0);
+        if (gSystem._28 == 0) {
+            p->_4A -= (p->_4A > 0) & (gSystem._28 == 0);
             p->color[3] -= p->_18 / p->_1C;
             p->_38 = p->_3C = (p->_14 - p->_10) * ((f32)(p->_1C - p->_4A) / (f32)p->_1C) + p->_10;
         }
-        fn_8003403C(p->_38, p->_3C);
-        fn_80033CC8(p, (TexFile*)e->_10);
+        ParticleSetQuadSize(p->_38, p->_3C);
+        ParticleDrawQuad(p, (TexFile*)e->_10);
         alive += p->_4A > 0;
         p = p->next;
     } while (p != NULL);
@@ -2144,7 +2144,7 @@ BOOL fn_8002E3DC(void* arg)
 }
 
 // .text:0x8002DCE4 size:0x6F8
-void fn_8002DCE4(Vec* start, Vec* end, DriftParams* params)
+void SpawnSpark(Vec* start, Vec* end, DriftParams* params)
 {
     f32 speed;
     f32 sizeMin;
@@ -2175,7 +2175,7 @@ void fn_8002DCE4(Vec* start, Vec* end, DriftParams* params)
     angleRange = (params->angle[1] - params->angle[0]) / 100000.0f;
     PSVECSubtract(end, start, &d);
     speed = params->speed / 100000.0f;
-    e = fn_80033A24(fn_8002D82C, 0x80, 0, params->count, TRUE, 9);
+    e = ParticleGroupCreate(SparkListDraw, 0x80, 0, params->count, TRUE, 9);
     if (e != NULL) {
         e->_10 = params->file;
         e->fadeAge = params->fadeAge;
@@ -2191,7 +2191,7 @@ void fn_8002DCE4(Vec* start, Vec* end, DriftParams* params)
             p->vel[0] = d.x / (f32)(p->remaining - 1);
             p->vel[1] = d.y / (f32)(p->remaining - 1);
             p->vel[2] = d.z / (f32)(p->remaining - 1);
-            fn_800332B8(NULL, (Vec*)p->force, yawMin, yawMax, pitchMin, pitchMax);
+            ParticleRandomDirection(NULL, (Vec*)p->force, yawMin, yawMax, pitchMin, pitchMax);
             PSVECScale((Vec*)p->force, speed * (0.5f * (rand() % 256) + 0.75f), (Vec*)p->force);
             p->force[0] *= sign;
             sign = -sign;
@@ -2209,8 +2209,8 @@ void fn_8002DCE4(Vec* start, Vec* end, DriftParams* params)
                 if (i >= 0x401) {
                     i = 0x800 - i;
                 }
-                w = size * lbl_8017ED68[i];
-                h = size * fn_800335EC(a);
+                w = size * gCosTable[i];
+                h = size * FastSin(a);
                 p->w = w;
                 p->h = h;
                 p->texCoords = (rand() & 1) ? 0x1B : 0xE4;
@@ -2227,9 +2227,9 @@ void fn_8002DCE4(Vec* start, Vec* end, DriftParams* params)
 }
 
 // .text:0x8002DC68 size:0x7C
-void fn_8002DC68(Vec* pos)
+void SparkGroupSetTarget(Vec* pos)
 {
-    Emitter* e = fn_800339F0(NULL, 9);
+    Emitter* e = ParticleGroupFindKind(NULL, 9);
     if (e != NULL) {
         memcpy(&e->_24, &e->_18, sizeof(Vec));
         memcpy(&e->_18, pos, sizeof(Vec));
@@ -2237,7 +2237,7 @@ void fn_8002DC68(Vec* pos)
 }
 
 // .text:0x8002D82C size:0x43C
-BOOL fn_8002D82C(void* arg)
+BOOL SparkListDraw(void* arg)
 {
     Emitter* e = arg;
     DriftParticle* p = (DriftParticle*)e->particles;
@@ -2275,9 +2275,9 @@ BOOL fn_8002D82C(void* arg)
         if (p->remaining != 0) {
             alive++;
             if (p->delay != 0) {
-                p->delay -= (lbl_80366158._28 == 0);
+                p->delay -= (gSystem._28 == 0);
             } else {
-                PSMTXMultVec(lbl_8017FFE0, (Vec*)p->pos, &v);
+                PSMTXMultVec(gParticleView, (Vec*)p->pos, &v);
                 GXBegin(GX_QUADS, GX_VTXFMT0, 4);
                 GXPosition3f32(v.x - p->w, v.y - p->h, v.z);
                 GXColor1u32(p->rgba);
@@ -2291,7 +2291,7 @@ BOOL fn_8002D82C(void* arg)
                 GXPosition3f32(v.x - p->h, v.y + p->w, v.z);
                 GXColor1u32(p->rgba);
                 GXTexCoord2f32(uv[(p->texCoords >> 6) & 3][0], uv[(p->texCoords >> 6) & 3][1]);
-                if (lbl_80366158._28 == 0) {
+                if (gSystem._28 == 0) {
                     p->remaining--;
                     stepDrift(p);
                     if (p->remaining <= e->fadeAge && (u8)p->dcolor[3] == 0) {
@@ -2302,12 +2302,12 @@ BOOL fn_8002D82C(void* arg)
         }
         p = (DriftParticle*)p->next;
     } while (p != NULL);
-    GXLoadPosMtxImm(lbl_8017FFE0, GX_PNMTX0);
+    GXLoadPosMtxImm(gParticleView, GX_PNMTX0);
     return alive == 0;
 }
 
 // .text:0x8002CE4C size:0x9E0
-void fn_8002CE4C(Vec* start, Vec* end, ArcParams* params)
+void SpawnOrbit(Vec* start, Vec* end, ArcParams* params)
 {
     f32 splitMin;
     f32 splitRange;
@@ -2348,7 +2348,7 @@ void fn_8002CE4C(Vec* start, Vec* end, ArcParams* params)
     ArcParticle* p;
     s32 sign = 1;
 
-    e = fn_80033A24(fn_8002C56C, 0x80, 0, params->count, TRUE, 10);
+    e = ParticleGroupCreate(OrbitListDraw, 0x80, 0, params->count, TRUE, 10);
     if (e != NULL) {
         rise = params->frames * (params->rise[0] / 100000.0f);
         riseRange = params->frames * (params->rise[1] / 100000.0f) - rise;
@@ -2398,7 +2398,7 @@ void fn_8002CE4C(Vec* start, Vec* end, ArcParams* params)
             p->vel.x = velMin + velRange * rand() / 32767.0f;
             p->vel.y = 0.0f;
             p->vel.z = 0.0f;
-            fn_800332B8(&p->vel, &p->vel, yawMin, yawMax, pitchMin, pitchMax);
+            ParticleRandomDirection(&p->vel, &p->vel, yawMin, yawMax, pitchMin, pitchMax);
             p->vel.x *= sign;
             sign *= -1;
             PSVECNormalize(&p->vel, &dir);
@@ -2418,8 +2418,8 @@ void fn_8002CE4C(Vec* start, Vec* end, ArcParams* params)
                 i = 0x800 - i;
             }
             h = w = size;
-            w *= lbl_8017ED68[i];
-            h *= fn_800335EC(a);
+            w *= gCosTable[i];
+            h *= FastSin(a);
             p->w = w;
             p->h = h;
             p->rgba = 0xFFFFFFFF;
@@ -2431,9 +2431,9 @@ void fn_8002CE4C(Vec* start, Vec* end, ArcParams* params)
 }
 
 // .text:0x8002CDD0 size:0x7C
-void fn_8002CDD0(Vec* pos)
+void OrbitGroupSetTarget(Vec* pos)
 {
-    Emitter* e = fn_800339F0(NULL, 10);
+    Emitter* e = ParticleGroupFindKind(NULL, 10);
     if (e != NULL && e->_40 != 0) {
         e->_24.x = pos->x;
         e->_24.y = pos->y;
@@ -2460,13 +2460,13 @@ static inline f32 arcEase(u16 t, u16 dur)
         if (i >= 0x401) {
             i = 0x800 - i;
         }
-        frac = (1.0f - lbl_8017ED68[i]) / 2;
+        frac = (1.0f - gCosTable[i]) / 2;
     }
     return whole + frac;
 }
 
 // .text:0x8002C56C size:0x864
-BOOL fn_8002C56C(void* arg)
+BOOL OrbitListDraw(void* arg)
 {
     Emitter* e = arg;
     ArcParticle* p = (ArcParticle*)e->particles;
@@ -2506,7 +2506,7 @@ BOOL fn_8002C56C(void* arg)
     GXSetCullMode(GX_CULL_NONE);
     GXSetZMode(GX_TRUE, GX_ALWAYS, GX_FALSE);
     GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_ONE, GX_LO_CLEAR);
-    if (lbl_80366158._28 == 0 && e->_40 != 0) {
+    if (gSystem._28 == 0 && e->_40 != 0) {
         e->_40--;
     }
     do {
@@ -2520,26 +2520,26 @@ BOOL fn_8002C56C(void* arg)
             total = p->dur[0] + dur1 + dur2;
             elapsed = total - (p->t[0] + p->t[1] + p->t[2]);
             if (p->delay != 0) {
-                p->delay -= (lbl_80366158._28 == 0);
+                p->delay -= (gSystem._28 == 0);
             } else {
                 if (p->t[0] != 0) {
                     s = 1.0f - arcEase(p->t[0], p->dur[0]);
                     PSVECAdd(&e->_30, &p->pos, &a);
                     PSVECScale(&a, p->posScale * s, &v);
                     PSVECScale(&p->vel, p->velScale * s, &b);
-                    p->t[0] -= (lbl_80366158._28 == 0);
+                    p->t[0] -= (gSystem._28 == 0);
                 } else if (p->t[1] != 0) {
                     s = arcEase(p->t[1], dur1);
                     PSVECAdd(&e->_30, &p->pos, &a);
                     PSVECScale(&a, 1.0 - s + p->posScale * s, &v);
                     PSVECScale(&p->vel, p->velScale * s, &b);
-                    p->t[1] -= (lbl_80366158._28 == 0);
+                    p->t[1] -= (gSystem._28 == 0);
                 } else {
                     s = arcEase(p->t[2], dur2);
                     PSVECAdd(&e->_30, &p->pos, &a);
                     memcpy(&v, &a, sizeof(Vec));
                     PSVECScale(&p->vel, p->velScaleEnd * (1.0f - s), &b);
-                    p->t[2] -= (lbl_80366158._28 == 0);
+                    p->t[2] -= (gSystem._28 == 0);
                 }
                 if ((u16)(total - elapsed) < p->fade) {
                     p->color[3] = (u16)(total - elapsed) * 255 / p->fade;
@@ -2551,7 +2551,7 @@ BOOL fn_8002C56C(void* arg)
                 }
                 PSVECAdd(&e->_18, &v, &v);
                 PSVECAdd(&v, &b, &v);
-                PSMTXMultVec(lbl_8017FFE0, &v, &v);
+                PSMTXMultVec(gParticleView, &v, &v);
                 GXBegin(GX_QUADS, GX_VTXFMT0, 4);
                 GXPosition3f32(v.x - p->w, v.y - p->h, v.z);
                 GXColor1u32(p->rgba);
@@ -2569,21 +2569,21 @@ BOOL fn_8002C56C(void* arg)
         }
         p = (ArcParticle*)p->next;
     } while (p != NULL);
-    GXLoadPosMtxImm(lbl_8017FFE0, GX_PNMTX0);
+    GXLoadPosMtxImm(gParticleView, GX_PNMTX0);
     return alive == 0;
 }
 
 // .text:0x8002C2D0 size:0x29C
 void fn_8002C2D0(Vec* pos, Vec* dir, EffectParams* params)
 {
-    Emitter* e = fn_800339F0(NULL, 5);
+    Emitter* e = ParticleGroupFindKind(NULL, 5);
 
     if (e != NULL) {
         u8 tmp[sizeof(Emitter)];
-        Emitter* added = fn_800337CC((Emitter*)tmp, params->count, TRUE);
+        Emitter* added = ParticleNodesAlloc((Emitter*)tmp, params->count, TRUE);
         if (added != NULL) {
             Particle* p;
-            fn_8002BC84(added, pos, dir, params);
+            ParticleGroupShoot(added, pos, dir, params);
             p = e->particles;
             while (p->next != NULL) {
                 p = p->next;
@@ -2592,16 +2592,16 @@ void fn_8002C2D0(Vec* pos, Vec* dir, EffectParams* params)
             e->count += added->count;
         }
     } else {
-        e = fn_80033A24(fn_80031034, 0x11, 0, params->count, TRUE, 5);
+        e = ParticleGroupCreate(SwirlParticlesUpdate, 0x11, 0, params->count, TRUE, 5);
         if (e != NULL) {
             e->state = 0;
-            fn_8002BC84(e, pos, dir, params);
+            ParticleGroupShoot(e, pos, dir, params);
         }
     }
 }
 
 // .text:0x8002BC84 size:0x64C
-void fn_8002BC84(Emitter* e, Vec* pos, Vec* dir, EffectParams* params)
+void ParticleGroupShoot(Emitter* e, Vec* pos, Vec* dir, EffectParams* params)
 {
     SwirlParticle* p = (SwirlParticle*)e->particles;
     Vec v[2] = { { 1.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } };
@@ -2664,7 +2664,7 @@ void fn_8002BC84(Emitter* e, Vec* pos, Vec* dir, EffectParams* params)
     } while (p != NULL);
 }
 
-// The emitter fn_8002B7F8 builds its sparks in before attaching them
+// The emitter SpawnRing builds its sparks in before attaching them
 typedef struct GlowEmitter {
     /* 0x00 */ u8 _00[0xC];
     /* 0x0C */ Particle* particles;
@@ -2677,7 +2677,7 @@ typedef struct GlowEmitter {
 } GlowEmitter;
 
 // .text:0x8002B7F8 size:0x48C
-void fn_8002B7F8(Vec* pos, SparkParams* params, u8 glow)
+void SpawnRing(Vec* pos, SparkParams* params, u8 glow)
 {
     u8 tmp[sizeof(Emitter)];
     u8 tmp2[sizeof(Emitter)];
@@ -2686,14 +2686,14 @@ void fn_8002B7F8(Vec* pos, SparkParams* params, u8 glow)
     if (g_d_GameSettings._55 != 0) {
         return;
     }
-    e = fn_800339F0(NULL, 14);
+    e = ParticleGroupFindKind(NULL, 14);
     if (e != NULL) {
-        Emitter* res = fn_800337CC((Emitter*)tmp, params->sparkCount, TRUE);
+        Emitter* res = ParticleNodesAlloc((Emitter*)tmp, params->sparkCount, TRUE);
         if (res != NULL) {
             GlowEmitter* added = (GlowEmitter*)res;
             Particle* p;
             if (glow && params->glowCount != 0) {
-                Emitter* g = fn_800337CC((Emitter*)tmp2, params->glowCount, TRUE);
+                Emitter* g = ParticleNodesAlloc((Emitter*)tmp2, params->glowCount, TRUE);
                 if (g == NULL) {
                     added->list = NULL;
                     added->glowCount = 0;
@@ -2705,7 +2705,7 @@ void fn_8002B7F8(Vec* pos, SparkParams* params, u8 glow)
                 added->list = NULL;
                 added->glowCount = 0;
             }
-            fn_8002B400((Emitter*)added, params, pos);
+            RingSystemInit((Emitter*)added, params, pos);
             p = e->particles;
             while (p->next != NULL) {
                 p = p->next;
@@ -2724,11 +2724,11 @@ void fn_8002B7F8(Vec* pos, SparkParams* params, u8 glow)
             e->glow.count += added->glowCount;
         }
     } else {
-        e = fn_80033A24((BOOL (*)(void*))fn_8002B014, 0x80, 0, params->sparkCount, TRUE, 14);
+        e = ParticleGroupCreate((BOOL (*)(void*))ParticleSystemDraw, 0x80, 0, params->sparkCount, TRUE, 14);
         if (e != NULL) {
             e->_10 = params->_00;
             if (glow) {
-                Emitter* g = fn_800337CC((Emitter*)tmp, params->glowCount, TRUE);
+                Emitter* g = ParticleNodesAlloc((Emitter*)tmp, params->glowCount, TRUE);
                 if (g == NULL) {
                     return;
                 }
@@ -2738,7 +2738,7 @@ void fn_8002B7F8(Vec* pos, SparkParams* params, u8 glow)
                 e->glow.list = NULL;
                 e->glow.count = 0;
             }
-            fn_8002B400(e, params, pos);
+            RingSystemInit(e, params, pos);
         }
     }
 }
@@ -2746,7 +2746,7 @@ void fn_8002B7F8(Vec* pos, SparkParams* params, u8 glow)
 static f32 glowAngle(f32 angle, f32 arc, f32 count, f32 index);
 
 // .text:0x8002B400 size:0x3F8
-void fn_8002B400(Emitter* e, SparkParams* params, Vec* pos)
+void RingSystemInit(Emitter* e, SparkParams* params, Vec* pos)
 {
     SparkParticle* p = (SparkParticle*)e->particles;
     s16 glowDelay;
@@ -2811,7 +2811,7 @@ static f32 glowAngle(f32 angle, f32 arc, f32 count, f32 index)
 }
 
 // .text:0x8002B014 size:0x3EC
-BOOL fn_8002B014(Emitter* e)
+BOOL ParticleSystemDraw(Emitter* e)
 {
     s32 count;
     s32 alive = 0;
@@ -2831,7 +2831,7 @@ BOOL fn_8002B014(Emitter* e)
         do {
             if (p->_4A != 0) {
                 if (p->_48 <= 0) {
-                    if (fn_8002AC68(e, (SparkParticle*)p)) {
+                    if (DrawGrowParticle(e, (SparkParticle*)p)) {
                         prev->next = p->next;
                         if (tail != NULL) {
                             tail->next = p;
@@ -2860,7 +2860,7 @@ BOOL fn_8002B014(Emitter* e)
                 p->_48 = 0;
                 p = p->next;
             } while (p != NULL);
-            fn_80033794(dead);
+            ParticleNodesFree(dead);
         }
     }
     if (e->glow.count != 0) {
@@ -2872,7 +2872,7 @@ BOOL fn_8002B014(Emitter* e)
         do {
             if (p->_4A != 0) {
                 if (p->_48 <= 0) {
-                    if (fn_8002A85C(e, (GlowParticle*)p)) {
+                    if (DrawStretchParticle(e, (GlowParticle*)p)) {
                         prevGlow->next = p->next;
                         if (tail != NULL) {
                             tail->next = p;
@@ -2901,14 +2901,14 @@ BOOL fn_8002B014(Emitter* e)
                 p->_48 = 0;
                 p = p->next;
             } while (p != NULL);
-            fn_80033794(deadGlow);
+            ParticleNodesFree(deadGlow);
         }
     }
     return alive == 0;
 }
 
 // .text:0x8002AC68 size:0x3AC
-u8 fn_8002AC68(Emitter* e, SparkParticle* p)
+u8 DrawGrowParticle(Emitter* e, SparkParticle* p)
 {
     Vec quad[4];
     s32 alpha;
@@ -2974,14 +2974,14 @@ u8 fn_8002AC68(Emitter* e, SparkParticle* p)
 }
 
 // .text:0x8002A85C size:0x40C
-u8 fn_8002A85C(Emitter* e, GlowParticle* p)
+u8 DrawStretchParticle(Emitter* e, GlowParticle* p)
 {
     s32 alpha;
 
     GXSetZMode(GX_TRUE, GX_LEQUAL, GX_FALSE);
     GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_DSTALPHA, GX_LO_CLEAR);
-    fn_8003403C(p->w, p->h);
-    fn_80033CC8((Particle*)p, (TexFile*)e->_10);
+    ParticleSetQuadSize(p->w, p->h);
+    ParticleDrawQuad((Particle*)p, (TexFile*)e->_10);
     alpha = p->color[3];
     if (p->life - p->remaining < p->switchAge) {
         p->w += p->growWA;
@@ -3006,9 +3006,9 @@ u8 fn_8002A85C(Emitter* e, GlowParticle* p)
 }
 
 // .text:0x8002A1CC size:0x690
-void fn_8002A1CC(Vec* pos, StreakParams* params)
+void SpawnBeam(Vec* pos, StreakParams* params)
 {
-    Emitter* e = fn_80033A24(fn_80029CC8, 0x80, 0, params->count, TRUE, 11);
+    Emitter* e = ParticleGroupCreate(BeamSystemDraw, 0x80, 0, params->count, TRUE, 11);
     StreakParticle* p;
     f32 step;
     f32 yaw;
@@ -3057,7 +3057,7 @@ void fn_8002A1CC(Vec* pos, StreakParams* params)
             }
             p->life = p->remaining = params->life[0] + (lifeRange * rand()) / 32767;
             memcpy(&p->pos, pos, sizeof(Vec));
-            fn_800332B8(NULL, &p->vel, yaw, yaw + step, pitch, pitch + step);
+            ParticleRandomDirection(NULL, &p->vel, yaw, yaw + step, pitch, pitch + step);
             yaw += step;
             if (yaw >= 180.0f) {
                 pitch += step;
@@ -3080,7 +3080,7 @@ void fn_8002A1CC(Vec* pos, StreakParams* params)
 }
 
 // .text:0x80029CC8 size:0x504
-BOOL fn_80029CC8(void* arg)
+BOOL BeamSystemDraw(void* arg)
 {
     Emitter* e = arg;
     Mtx m = { { 1.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 1.0f, 0.0f } };
@@ -3102,7 +3102,7 @@ BOOL fn_80029CC8(void* arg)
     GXLoadPosMtxImm(m, GX_PNMTX0);
     GXSetZMode(GX_TRUE, GX_ALWAYS, GX_TRUE);
     GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_ONE, GX_LO_CLEAR);
-    PSMTXMultVec(lbl_8017FFE0, &e->_18, &target);
+    PSMTXMultVec(gParticleView, &e->_18, &target);
     file = (TexFile*)e->_10;
     p = (StreakParticle*)e->particles;
     index = p->tex;
@@ -3129,7 +3129,7 @@ BOOL fn_80029CC8(void* arg)
             PSVECAdd(&p->pos, &p->vel, &p->pos);
             p->color[3] = p->alpha * p->remaining / p->life;
             if (target.z <= -1.0f) {
-                PSMTXMultVec(lbl_8017FFE0, &p->pos, &v);
+                PSMTXMultVec(gParticleView, &p->pos, &v);
                 axes[0].z = v.z;
                 axes[0].x = target.x * v.z / target.z;
                 axes[0].y = target.y * v.z / target.z;
@@ -3165,12 +3165,12 @@ BOOL fn_80029CC8(void* arg)
             alive--;
         }
     }
-    GXLoadPosMtxImm(lbl_8017FFE0, GX_PNMTX0);
+    GXLoadPosMtxImm(gParticleView, GX_PNMTX0);
     return alive == 0;
 }
 
 // .text:0x800297F0 size:0x4D8
-void fn_800297F0(Emitter* e, Vec* pos, Vec* dir, PuffParams* params)
+void SpinParticlesInit(Emitter* e, Vec* pos, Vec* dir, PuffParams* params)
 {
     PuffParticle* p;
     s32 lifeRange;
@@ -3224,7 +3224,7 @@ void fn_800297F0(Emitter* e, Vec* pos, Vec* dir, PuffParams* params)
         p->pos.x = pos->x;
         p->pos.y = pos->y - p->size / 2;
         p->pos.z = pos->z;
-        fn_800332B8(dir, &p->vel, yaw, yaw + yawStep, pitch, pitch + pitchStep);
+        ParticleRandomDirection(dir, &p->vel, yaw, yaw + yawStep, pitch, pitch + pitchStep);
         if (dir == NULL) {
             yaw += yawStep;
             if (yaw >= 180.0f) {
@@ -3254,16 +3254,16 @@ void fn_800297F0(Emitter* e, Vec* pos, Vec* dir, PuffParams* params)
 }
 
 // .text:0x8002955C size:0x294
-void fn_8002955C(Vec* pos, Vec* dir, PuffParams* params)
+void ParticleSpawnSpin(Vec* pos, Vec* dir, PuffParams* params)
 {
-    Emitter* e = fn_800339F0(NULL, 12);
+    Emitter* e = ParticleGroupFindKind(NULL, 12);
 
     if (e != NULL) {
         u8 tmp[sizeof(Emitter)];
-        Emitter* added = fn_800337CC((Emitter*)tmp, params->count, TRUE);
+        Emitter* added = ParticleNodesAlloc((Emitter*)tmp, params->count, TRUE);
         if (added != NULL) {
             Particle* p;
-            fn_800297F0(added, pos, dir, params);
+            SpinParticlesInit(added, pos, dir, params);
             p = e->particles;
             while (p->next != NULL) {
                 p = p->next;
@@ -3272,15 +3272,15 @@ void fn_8002955C(Vec* pos, Vec* dir, PuffParams* params)
             e->count += added->count;
         }
     } else {
-        e = fn_80033A24(fn_80028F48, 0x80, 0, params->count, TRUE, 12);
+        e = ParticleGroupCreate(SpinParticlesUpdate, 0x80, 0, params->count, TRUE, 12);
         if (e != NULL) {
-            fn_800297F0(e, pos, dir, params);
+            SpinParticlesInit(e, pos, dir, params);
         }
     }
 }
 
 // .text:0x80028F48 size:0x614
-BOOL fn_80028F48(void* arg)
+BOOL SpinParticlesUpdate(void* arg)
 {
     Emitter* e = arg;
     Particle* prev;
@@ -3311,7 +3311,7 @@ BOOL fn_80028F48(void* arg)
     dead = NULL;
     do {
         if (p->delay != 0) {
-            p->delay -= (lbl_80366158._28 == 0);
+            p->delay -= (gSystem._28 == 0);
         } else if (p->life > 0) {
             index = p->tex;
             if (index != lastTex) {
@@ -3349,7 +3349,7 @@ BOOL fn_80028F48(void* arg)
                     GXSetZMode(GX_TRUE, GX_ALWAYS, GX_FALSE);
                 }
             }
-            if (lbl_80366158._28 == 0) {
+            if (gSystem._28 == 0) {
                 PSVECAdd(&p->vel, &p->accel, &p->vel);
                 PSVECAdd(&p->pos, &p->vel, &p->pos);
                 if (p->pos.y >= -p->size) {
@@ -3372,14 +3372,14 @@ BOOL fn_80028F48(void* arg)
                     p->color[3] = a;
                 }
             }
-            PSMTXMultVec(lbl_8017FFE0, &p->pos, &v);
+            PSMTXMultVec(gParticleView, &p->pos, &v);
             s = p->size / 2;
             ang = 2048.0f * p->phase;
             i = __abs(ang) & 0x7FF;
             if (i >= 0x401) {
                 i = 0x800 - i;
             }
-            c = s * lbl_8017ED68[i];
+            c = s * gCosTable[i];
             sineIndex = ang + 0x600;
             if (sineIndex < 0) {
                 sineIndex = -sineIndex;
@@ -3388,7 +3388,7 @@ BOOL fn_80028F48(void* arg)
             if (sineIndex >= 0x401) {
                 sineIndex = 0x800 - sineIndex;
             }
-            s *= lbl_8017ED68[sineIndex];
+            s *= gCosTable[sineIndex];
             GXBegin(GX_QUADS, GX_VTXFMT0, 4);
             GXPosition3f32(v.x + c, v.y + s, v.z);
             GXColor1u32(p->_34);
@@ -3402,7 +3402,7 @@ BOOL fn_80028F48(void* arg)
             GXPosition3f32(v.x - s, v.y + c, v.z);
             GXColor1u32(p->_34);
             GXTexCoord2f32(1.0f, 0.0f);
-            p->life -= (lbl_80366158._28 == 0);
+            p->life -= (gSystem._28 == 0);
         }
         if (p->life == 0) {
             prev->next = p->next;
@@ -3420,9 +3420,9 @@ BOOL fn_80028F48(void* arg)
         p = (PuffParticle*)prev->next;
     } while (p != NULL);
     if (dead != NULL) {
-        fn_80033794(dead);
+        ParticleNodesFree(dead);
     }
-    GXLoadPosMtxImm(lbl_8017FFE0, GX_PNMTX0);
+    GXLoadPosMtxImm(gParticleView, GX_PNMTX0);
     return e->count == 0;
 }
 
@@ -3447,7 +3447,7 @@ static inline void pushRibbon(RibbonParticle* p, Vec* pos)
 }
 
 // .text:0x80028628 size:0x920
-void fn_80028628(Vec* start, Vec* end, RibbonParams* params, RibbonShape* shape, u32* colors, void* arg5, BOOL flash)
+void SpawnStreak(Vec* start, Vec* end, RibbonParams* params, RibbonShape* shape, u32* colors, void* arg5, BOOL flash)
 {
     Mtx m;
     Vec up = { 0.0f, 0.0f, -1.0f };
@@ -3473,7 +3473,7 @@ void fn_80028628(Vec* start, Vec* end, RibbonParams* params, RibbonShape* shape,
     if (n < 1) {
         n = 1;
     }
-    e = (RibbonEmitter*)fn_80033A24(fn_80027968, 0x12, 0, shape->count * n, TRUE, 4);
+    e = (RibbonEmitter*)ParticleGroupCreate(StreakParticlesUpdate, 0x12, 0, shape->count * n, TRUE, 4);
     if (e == NULL) {
         return;
     }
@@ -3542,7 +3542,7 @@ void fn_80028628(Vec* start, Vec* end, RibbonParams* params, RibbonShape* shape,
         task->_21 = params->_3C;
         task->timer = task->duration = params->_40;
         task->_22 = 1;
-        fn_8003A540(1);
+        SetShadowsOff(1);
     }
     e->_54 = params->_28;
     e->file = params->file;
@@ -3616,18 +3616,18 @@ void fn_80028628(Vec* start, Vec* end, RibbonParams* params, RibbonShape* shape,
 // .text:0x8002852C size:0xFC
 void fn_8002852C(void)
 {
-    LightFlashTask* task = lbl_803CC1B8;
+    LightFlashTask* task = gCurrentTask;
 
     if (--task->timer == 0) {
         lbl_803CBC70 = 0;
-        fn_80023B90(lbl_800F7478[g_d_GameSettings._54].lights, lbl_80367318);
+        LightPolarToWorld(lbl_800F7478[g_d_GameSettings._54].lights, lbl_80367318);
         fn_800B0A14_removeQueue();
         return;
     }
     task->light.r = task->r;
     task->light.g = task->g;
     task->light.b = task->b;
-    fn_80023B90(&task->light, lbl_80367318);
+    LightPolarToWorld(&task->light, lbl_80367318);
     lbl_803C5090._1D = 9;
     lbl_803C5090._00 = 1.0f;
     lbl_803C5090._14 = 448;
@@ -3640,7 +3640,7 @@ void fn_8002852C(void)
 }
 
 // .text:0x80027968 size:0xBC4
-BOOL fn_80027968(void* arg)
+BOOL StreakParticlesUpdate(void* arg)
 {
     RibbonEmitter* e = arg;
     Mtx m = { { 1.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 1.0f, 0.0f } };
@@ -3684,19 +3684,19 @@ BOOL fn_80027968(void* arg)
     GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_ONE, GX_LO_CLEAR);
     GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP1, GX_COLOR0A0);
     if (e->file != NULL) {
-        fn_80033B58(e->file, p->_54, GX_CLAMP, GX_CLAMP);
+        ParticleSetTexture(e->file, p->_54, GX_CLAMP, GX_CLAMP);
     }
     do {
         if (p->_50 > 0) {
-            if (lbl_80366158._28 == 0) {
+            if (gSystem._28 == 0) {
                 PSVECScale(&p->vel, p->grav, &pos);
                 PSVECAdd(&p->vel, &pos, &p->vel);
                 p->vel.y += p->drag;
             }
-            PSMTXMultVec(lbl_8017FFE0, &p->vel, &v);
-            v.x -= lbl_8017FFE0[0][3];
-            v.y -= lbl_8017FFE0[1][3];
-            v.z -= lbl_8017FFE0[2][3];
+            PSMTXMultVec(gParticleView, &p->vel, &v);
+            v.x -= gParticleView[0][3];
+            v.y -= gParticleView[1][3];
+            v.z -= gParticleView[2][3];
             vertical = fabs(v.x) < fabs(v.y);
             n = p->filled;
             pt = lbl_8017EC90;
@@ -3718,14 +3718,14 @@ BOOL fn_80027968(void* arg)
                         memcpy(&pos, &l->pts[(p->linkHead - k + 7) % 7], sizeof(Vec));
                     }
                 }
-                PSMTXMultVec(lbl_8017FFE0, &pos, pt);
+                PSMTXMultVec(gParticleView, &pos, pt);
                 pt++;
                 color.c[3] = p->color[3] * (p->filled - 1 - n) / p->filled;
                 *col++ = color.rgba;
                 *wid++ = w * (p->filled - 1 - n) / p->filled;
             }
             PSVECAdd(&pos, &p->vel, &pos);
-            PSMTXMultVec(lbl_8017FFE0, &pos, &v);
+            PSMTXMultVec(gParticleView, &pos, &v);
             pt = lbl_8017EC90;
             col = lbl_8017EC48;
             wid = lbl_8017EC00;
@@ -3781,20 +3781,20 @@ BOOL fn_80027968(void* arg)
             GXPosition3f32(v.x + half, v.y - half, v.z);
             GXColor1u32(p->rgba);
             GXTexCoord2f32(1.0f, 0.0f);
-            if (spawn && e->_4F == i % e->_4E && lbl_80366158._28 == 0) {
+            if (spawn && e->_4F == i % e->_4E && gSystem._28 == 0) {
                 PSVECScale(&p->vel, -1.0f, &v);
                 color.c[3] = 0;
                 color.c[0] = e->_55 + e->_56 * p->color[0] / 255;
                 color.c[1] = e->_55 + e->_56 * p->color[1] / 255;
                 color.c[2] = e->_55 + e->_56 * p->color[2] / 255;
                 ((EffectParams*)e->_48)->_40 = color.rgba;
-                fn_80030D88(&pos, &v, e->_48, 5);
-                em = fn_800339F0(NULL, 5);
+                ParticleSpawnIntoKind(&pos, &v, e->_48, 5);
+                em = ParticleGroupFindKind(NULL, 5);
                 if (em != NULL) {
                     em->state = 0;
                 }
             }
-            if (lbl_80366158._28 == 0) {
+            if (gSystem._28 == 0) {
                 for (k = 0; k < e->_50; k++) {
                     if (pos.x >= e->_18[k * 6 + 0] && pos.y >= e->_18[k * 6 + 1] && pos.z >= e->_18[k * 6 + 2] &&
                         pos.x <= e->_18[k * 6 + 3] && pos.y <= e->_18[k * 6 + 4] && pos.z <= e->_18[k * 6 + 5]) {
@@ -3818,7 +3818,7 @@ BOOL fn_80027968(void* arg)
         i++;
         p = (RibbonParticle*)p->tail->next;
     } while (p != NULL);
-    GXLoadPosMtxImm(lbl_8017FFE0, GX_PNMTX0);
+    GXLoadPosMtxImm(gParticleView, GX_PNMTX0);
     GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
     return alive == 0;
 }
@@ -3827,22 +3827,22 @@ BOOL fn_80027968(void* arg)
 void fn_80027918(u8 id, f32 v)
 {
     RibbonEmitter* e = NULL;
-    while ((e = (RibbonEmitter*)fn_800339F0((Emitter*)e, id)) != NULL) {
+    while ((e = (RibbonEmitter*)ParticleGroupFindKind((Emitter*)e, id)) != NULL) {
         e->_18[1] = v;
     }
 }
 
 // .text:0x80027674 size:0x2A4
-void fn_80027674(Vec* pos, Vec* dir, EffectParams* params, f32 scale, u8 id)
+void SpawnSpray(Vec* pos, Vec* dir, EffectParams* params, f32 scale, u8 id)
 {
-    Emitter* e = fn_800339F0(NULL, id);
+    Emitter* e = ParticleGroupFindKind(NULL, id);
 
     if (e != NULL) {
         u8 tmp[sizeof(Emitter)];
-        Emitter* added = fn_800337CC((Emitter*)tmp, params->count, TRUE);
+        Emitter* added = ParticleNodesAlloc((Emitter*)tmp, params->count, TRUE);
         if (added != NULL) {
             Particle* p;
-            fn_80027300(added, pos, dir, params, scale);
+            ParticleGroupSpreadGrid(added, pos, dir, params, scale);
             p = e->particles;
             while (p != NULL && p->next != NULL) {
                 p = p->next;
@@ -3851,15 +3851,15 @@ void fn_80027674(Vec* pos, Vec* dir, EffectParams* params, f32 scale, u8 id)
             e->count += added->count;
         }
     } else {
-        e = fn_80033A24(fn_80026E58, 0x80, 1, params->count, TRUE, id);
+        e = ParticleGroupCreate(SprayGroupDraw, 0x80, 1, params->count, TRUE, id);
         if (e != NULL) {
-            fn_80027300(e, pos, dir, params, scale);
+            ParticleGroupSpreadGrid(e, pos, dir, params, scale);
         }
     }
 }
 
 // .text:0x80027300 size:0x374
-void fn_80027300(Emitter* e, Vec* pos, Vec* dir, EffectParams* params, f32 scale)
+void ParticleGroupSpreadGrid(Emitter* e, Vec* pos, Vec* dir, EffectParams* params, f32 scale)
 {
     BurstEmitter* be = (BurstEmitter*)e;
     BurstParticle* p;
@@ -3889,7 +3889,7 @@ void fn_80027300(Emitter* e, Vec* pos, Vec* dir, EffectParams* params, f32 scale
     sizeRange = params->_0C[8] / 100000.0f - size;
     grow = params->_0C[0] / 100000.0f;
     do {
-        fn_800332B8(NULL, &p->pos, yaw, yaw + step, pitch, pitch + step);
+        ParticleRandomDirection(NULL, &p->pos, yaw, yaw + step, pitch, pitch + step);
         yaw += step;
         if (yaw >= 180.0f) {
             pitch += step;
@@ -3915,7 +3915,7 @@ void fn_80027300(Emitter* e, Vec* pos, Vec* dir, EffectParams* params, f32 scale
 }
 
 // .text:0x80026E58 size:0x4A8
-BOOL fn_80026E58(void* arg)
+BOOL SprayGroupDraw(void* arg)
 {
     Emitter* e = arg;
     BurstEmitter* be = arg;
@@ -3958,15 +3958,15 @@ BOOL fn_80026E58(void* arg)
         c.z = be->dir->z;
         do {
             if (p->_24 > 0) {
-                p->_24 -= (lbl_80366158._28 == 0);
+                p->_24 -= (gSystem._28 == 0);
             } else if (p->_20 > 0) {
-                if (lbl_80366158._28 == 0) {
+                if (gSystem._28 == 0) {
                     p->_10 += p->_14;
                     PSVECSubtract(&p->pos, &c, &d);
                     PSVECScale(&d, p->_10, &d);
                     PSVECAdd(&c, &d, &p->pos);
                 }
-                PSMTXMultVec(lbl_8017FFE0, &p->pos, &d);
+                PSMTXMultVec(gParticleView, &p->pos, &d);
                 if (p->_20 > p->_22 - p->_26) {
                     alpha = p->_2A * (p->_22 - p->_20) / p->_26;
                 } else if (p->_28 != 0) {
@@ -3991,29 +3991,29 @@ BOOL fn_80026E58(void* arg)
                 GXPosition3f32(d.x + p->_18, d.y - p->_18, d.z);
                 GXColor1u32(p->_1C);
                 GXTexCoord2f32(1.0f, 0.0f);
-                p->_20 -= (lbl_80366158._28 == 0);
+                p->_20 -= (gSystem._28 == 0);
             } else {
                 done++;
             }
             p = p->next;
         } while (p != NULL);
-        GXLoadPosMtxImm(lbl_8017FFE0, GX_PNMTX0);
+        GXLoadPosMtxImm(gParticleView, GX_PNMTX0);
     }
     return done == e->count || be->_1C == 0.0f;
 }
 
 // .text:0x80026998 size:0x4C0
-void fn_80026998(SmokeParams* params)
+void SpawnFlowParticles(SmokeParams* params)
 {
     Emitter* e;
 
     if (params == NULL) {
         return;
     }
-    e = fn_800339F0(NULL, 15);
+    e = ParticleGroupFindKind(NULL, 15);
     if (e != NULL) {
         u8 tmp[sizeof(Emitter)];
-        Emitter* added = fn_800337CC((Emitter*)tmp, params->count, TRUE);
+        Emitter* added = ParticleNodesAlloc((Emitter*)tmp, params->count, TRUE);
         if (added != NULL) {
             Particle* p;
             initSmoke(added, params);
@@ -4029,7 +4029,7 @@ void fn_80026998(SmokeParams* params)
             e->count += added->count;
         }
     } else {
-        e = fn_80033A24(fn_800263FC, 0x80, 0, params->count, TRUE, 15);
+        e = ParticleGroupCreate(FlowGroupDraw, 0x80, 0, params->count, TRUE, 15);
         if (e != NULL) {
             initSmoke(e, params);
         }
@@ -4037,7 +4037,7 @@ void fn_80026998(SmokeParams* params)
 }
 
 // .text:0x800263FC size:0x59C
-BOOL fn_800263FC(void* arg)
+BOOL FlowGroupDraw(void* arg)
 {
     Emitter* e = arg;
     u16 count;
@@ -4057,8 +4057,8 @@ BOOL fn_800263FC(void* arg)
     GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_DSTALPHA, GX_LO_CLEAR);
     do {
         if (p->remaining != 0) {
-            fn_8003403C(p->w, p->h);
-            fn_80033CC8((Particle*)p, (TexFile*)e->_10);
+            ParticleSetQuadSize(p->w, p->h);
+            ParticleDrawQuad((Particle*)p, (TexFile*)e->_10);
             p->w += p->grow;
             p->h = p->w;
             alpha = p->color[3];
@@ -4100,7 +4100,7 @@ BOOL fn_800263FC(void* arg)
             q->_48 = 0;
             q = q->next;
         } while (q != NULL);
-        fn_80033794(dead);
+        ParticleNodesFree(dead);
     }
     return alive == 0;
 }

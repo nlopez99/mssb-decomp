@@ -40,9 +40,9 @@ extern struct {
     /* 0x00 */ u8 _00[0x5];
     /* 0x05 */ u8 _05;
     /* 0x06 */ u8 _06[0x10 - 0x6];
-} lbl_80110080;
+} gPadConfig;
 
-extern MainTask* lbl_803CC1B8;
+extern MainTask* gCurrentTask;
 // Frame, menu and sprite state shared across module changes.
 struct TexFile* lbl_803CBBE8;
 u8 lbl_803CBBE4;
@@ -51,18 +51,18 @@ f32 lbl_803CBBDC;
 struct TexImage* lbl_803CBBD8;
 s32 lbl_803CBBD4;
 s32 lbl_803CBBD0;
-MenuSceneState* lbl_803CBBCC;
+MenuSceneState* gMenuState;
 MenuSceneTransition lbl_803CBBC4 ATTRIBUTE_ALIGN(4);
 u8 lbl_803CBBC2;
 u8 lbl_803CBBC1;
-u8 lbl_803CBBC0;
-extern void fn_80021308(void);
+u8 gFrameBufferIndex;
+extern void SetupMusyX(void);
 extern void* ARAMTransfer(AramEntry* entry, s32 arg1, s32 arg2, u32 aram);
-extern void fn_800B0C80(void (*func)(void));
-extern void fn_80021064(void);
-extern void fn_80022D58(void);
-extern void fn_800227E4(void);
-extern void fn_80021410(void);
+extern void TaskPoolSetFunc(void (*func)(void));
+extern void ResetFadeTask(void);
+extern void ResetLoadQueue(void);
+extern void LoadQueueInit(void);
+extern void PopSoundGroupsToBase(void);
 extern void resetAllDrawingStructs(void);
 
 const char lbl_800E6550[] = "aaaa.dat";
@@ -153,60 +153,60 @@ FileEntry lbl_800E8EE8 = { (char*)lbl_800E6550 };
 FileEntry lbl_800E8EF8 = { (char*)lbl_800E655C };
 
 // .text:0x800097A0 size:0x6F4
-void fn_800097A0(void) {
+void LoadDllTask(void) {
     BOOL result;
     MainTask* task;
     OSModuleHeader* module;
     AramEntry* entry;
 
-    lbl_80366158._26 = 0;
-    task = lbl_803CC1B8;
-    lbl_80366158._25 = 0;
+    gSystem._26 = 0;
+    task = gCurrentTask;
+    gSystem._25 = 0;
     switch (task->_18) {
     case 0:
         g_d_GameSettings._06 = 0;
-        fn_800AD054(lbl_80366158.heapLo, lbl_80366158.heapHi);
-        fn_80021308();
-        lbl_803C6CF8.entryNum = lbl_803CBBD0;
-        lbl_80366B18._780 = ARAMTransfer(&lbl_800E8AD8[0], 0, 0, 0);
+        HeapSetBounds(gSystem.heapLo, gSystem.heapHi);
+        SetupMusyX();
+        gDvdSys.entryNum = lbl_803CBBD0;
+        gText._780 = ARAMTransfer(&lbl_800E8AD8[0], 0, 0, 0);
         task->_18 = 1;
         break;
     case 1:
-        if (lbl_803C6CF8.transfer.idle == 1) {
-            lbl_80366B18.icons = ARAMTransfer(&lbl_800E8AD8[2], 0, 1, 0);
+        if (gDvdSys.transfer.idle == 1) {
+            gText.icons = ARAMTransfer(&lbl_800E8AD8[2], 0, 1, 0);
             task->_18 = 2;
         }
         break;
     case 2:
-        if (lbl_803C6CF8.transfer.idle == 1) {
-            fn_80011000();
-            lbl_80366B18.fonts[0] = ARAMTransfer(&lbl_800E8AD8[1], 0, 1, 0);
+        if (gDvdSys.transfer.idle == 1) {
+            TextLoadTextures();
+            gText.fonts[0] = ARAMTransfer(&lbl_800E8AD8[1], 0, 1, 0);
             task->_18 = 3;
         }
         break;
     case 3:
-        if (lbl_803C6CF8.transfer.idle == 1) {
-            fn_800111B4(lbl_80366B18.fonts[0]);
+        if (gDvdSys.transfer.idle == 1) {
+            FixupOffsetTable(gText.fonts[0]);
             fn_80010FA0();
             task->_18 = 4;
         }
         break;
     case 4:
-        if (lbl_803C6CF8.transfer.idle == 1) {
+        if (gDvdSys.transfer.idle == 1) {
             task->_18 = 5;
         }
         break;
     case 5:
-        result = fn_80035838(&lbl_800E8B08[37], 0);
+        result = SpaniLoad(&lbl_800E8B08[37], 0);
         if (result) {
-            fn_800B0C80(fn_80021064);
+            TaskPoolSetFunc(ResetFadeTask);
             task->_18 = 6;
         }
         break;
     case 6:
-        result = fn_80035838(&lbl_800E8B08[15], 1);
+        result = SpaniLoad(&lbl_800E8B08[15], 1);
         if (result) {
-            fn_800216F8(0, fn_8002158C);
+            QueueSoundFileLoad(0, PushDefaultSoundGroup);
             task->_10 = 0;
             task->_18 = 7;
         }
@@ -215,50 +215,50 @@ void fn_800097A0(void) {
         if (task->_10 == 0) {
             break;
         }
-        lbl_80366158.heapLo = lbl_803C7898.lo;
-        if ((lbl_80366158.resetCode & 1) && (lbl_80366158.resetCode & 0x80000000)) {
-            fn_80023CF4((lbl_80366158.resetCode >> 1) & 1);
+        gSystem.heapLo = gHeap.lo;
+        if ((gSystem.resetCode & 1) && (gSystem.resetCode & 0x80000000)) {
+            SetProgressiveScan((gSystem.resetCode >> 1) & 1);
             result = FALSE;
         } else if (VIGetDTVStatus() == 0) {
-            fn_80023D44(0);
+            SetProgressiveScanFlag(0);
             result = FALSE;
         } else {
             result = FALSE;
             if (OSGetProgressiveMode() == 1 ||
-                ((lbl_803C77B8[0].held | lbl_803C77B8[1].held | lbl_803C77B8[2].held | lbl_803C77B8[3].held) & 0x200)) {
+                ((gPadStates[0].held | gPadStates[1].held | gPadStates[2].held | gPadStates[3].held) & 0x200)) {
                 result = TRUE;
             }
         }
         if (result) {
-            lbl_80366158._1D = 0;
+            gSystem._1D = 0;
         } else {
-            lbl_80366158._1D = 9;
+            gSystem._1D = 9;
         }
-        if ((lbl_80366158.resetCode & 1) && (lbl_80366158.resetCode & 0x80000000)) {
-            lbl_80366158._29 = 1;
+        if ((gSystem.resetCode & 1) && (gSystem.resetCode & 0x80000000)) {
+            gSystem._29 = 1;
         } else {
-            lbl_80366158._29 = 0;
+            gSystem._29 = 0;
         }
-        fn_800AD01C(lbl_80366158.heapHi);
-        fn_80022D58();
-        fn_800227E4();
-        fn_80009144();
+        HeapSetHigh(gSystem.heapHi);
+        ResetLoadQueue();
+        LoadQueueInit();
+        StartRootTasks();
     case 8:
         g_d_GameSettings._06 = 1;
-        fn_800AD038(lbl_80366158.heapLo);
-        lbl_803C6CF8.entryNum = lbl_803CBBD4;
+        HeapSetLow(gSystem.heapLo);
+        gDvdSys.entryNum = lbl_803CBBD4;
         task->module = ARAMTransfer(&lbl_800E8AA8[0], 0, 0, 0);
         task->size = lbl_800E8AA8[0]._04 & 0x0FFFFFFF;
         OSReport(lbl_800E6588, 0, task->module);
         task->_18 = 9;
         break;
     case 9:
-        if (lbl_803C6CF8.transfer.idle == 1) {
+        if (gDvdSys.transfer.idle == 1) {
             module = task->module;
-            lbl_803C6CF8.entryNum = lbl_803CBBD0;
+            gDvdSys.entryNum = lbl_803CBBD0;
             OSLink(&module->info, _OSAllocFromHeap(0x20, module->bssSize));
             ICInvalidateRange(task->module, task->size);
-            lbl_80366158.moduleHeapLo = lbl_803C7898.lo;
+            gSystem.moduleHeapLo = gHeap.lo;
             ((void (*)(void))module->prolog)();
             task->_10 = 0;
             OSReport(lbl_800E65A0);
@@ -267,9 +267,9 @@ void fn_800097A0(void) {
         break;
     case 10:
         if (task->_10 != 0) {
-            fn_80021410();
+            PopSoundGroupsToBase();
             resetAllDrawingStructs();
-            fn_80009144();
+            StartRootTasks();
             module = task->module;
             ((void (*)(void))module->epilog)();
             OSUnlink(&module->info);
@@ -282,22 +282,22 @@ void fn_800097A0(void) {
         break;
     case 11:
         g_d_GameSettings._06 = 2;
-        fn_800AD038(lbl_80366158.heapLo);
-        lbl_803C6CF8.entryNum = lbl_803CBBD4;
+        HeapSetLow(gSystem.heapLo);
+        gDvdSys.entryNum = lbl_803CBBD4;
         entry = &lbl_800E8AA8[1];
         task->module = ARAMTransfer(entry, 0, 0, 0);
         task->size = entry->_04 & 0x0FFFFFFF;
         OSReport(lbl_800E6588, 1, task->module);
         task->_18 = 12;
-        lbl_80366158._1C = 0;
+        gSystem._1C = 0;
         break;
     case 12:
-        if (lbl_803C6CF8.transfer.idle == 1) {
+        if (gDvdSys.transfer.idle == 1) {
             module = task->module;
-            lbl_803C6CF8.entryNum = lbl_803CBBD0;
+            gDvdSys.entryNum = lbl_803CBBD0;
             OSLink(&module->info, _OSAllocFromHeap(0x20, module->bssSize));
             ICInvalidateRange(task->module, task->size);
-            lbl_80366158.moduleHeapLo = lbl_803C7898.lo;
+            gSystem.moduleHeapLo = gHeap.lo;
             ((void (*)(void))module->prolog)();
             task->_10 = 0;
             OSReport(lbl_800E65A0);
@@ -305,39 +305,39 @@ void fn_800097A0(void) {
         }
         break;
     case 13:
-        if (lbl_80366158._1C != 0) {
+        if (gSystem._1C != 0) {
             DrawShadows(0);
             sndSilence();
         }
         task->_18 = 14;
     case 14:
-        if (lbl_80366158._1C != 0 && fn_800A8518(3)) {
-            fn_800A8B78(fn_800A88C0());
-            fn_80021410();
+        if (gSystem._1C != 0 && StreamControl(3)) {
+            StreamRemove(StreamGetCurrent());
+            PopSoundGroupsToBase();
             resetAllDrawingStructs();
-            fn_80009144();
+            StartRootTasks();
             module = task->module;
             ((void (*)(void))module->epilog)();
             OSUnlink(&module->info);
             task->_18 = 8;
             g_d_GameSettings.miniGameStadiumIndicator = 0;
             if (g_d_GameSettings.GameModeSelected == GAME_TYPE_DEMO) {
-                lbl_80366158._1D = 7;
-                lbl_80366158._29 = 2;
+                gSystem._1D = 7;
+                gSystem._29 = 2;
             } else if (!g_d_GameSettings.exhibitionMatchInd) {
                 if (g_d_GameSettings.GameModeSelected == GAME_TYPE_CHALLENGE && !g_d_GameSettings.bJMatchInd) {
-                    lbl_80366158._1D = 1;
+                    gSystem._1D = 1;
                 } else {
                     g_d_GameSettings.GameModeSelected = GAME_TYPE_CHALLENGE;
                 }
             } else if (g_d_GameSettings.GameModeSelected == GAME_TYPE_TOY_FIELD ||
                        g_d_GameSettings.GameModeSelected == GAME_TYPE_MINIGAMES ||
                        g_d_GameSettings.GameModeSelected == GAME_TYPE_PRACTICE) {
-                lbl_80366158._1D = 1;
-            } else if (lbl_80366158._1C == 1) {
-                lbl_80366158._1D = 1;
+                gSystem._1D = 1;
+            } else if (gSystem._1C == 1) {
+                gSystem._1D = 1;
             } else {
-                lbl_80366158._1D = 1;
+                gSystem._1D = 1;
             }
         }
         break;
@@ -348,15 +348,15 @@ void fn_800097A0(void) {
 void PrepFilesToBeLoaded(void) {
     MainTask* task;
 
-    lbl_80366158.heapLo = lbl_803C7420.heapLo;
-    task = lbl_803CC1B8;
-    lbl_80366158.heapHi = lbl_803C7420.heapHi;
+    gSystem.heapLo = gGraphic.heapLo;
+    task = gCurrentTask;
+    gSystem.heapHi = gGraphic.heapHi;
     lbl_803CBBD4 = ConvertPathToEntryNum(&lbl_800E8EE8);
     lbl_803CBBD0 = ConvertPathToEntryNum(&lbl_800E8EF8);
     task->_18 = 0;
-    lbl_803CC1B8->func = fn_800097A0;
+    gCurrentTask->func = LoadDllTask;
     OSReport(lbl_800E6568, lbl_803CBBD4);
     OSReport(lbl_800E6578, lbl_803CBBD0);
-    lbl_80110080._05 = 4;
-    lbl_80366158._1D = 1;
+    gPadConfig._05 = 4;
+    gSystem._1D = 1;
 }

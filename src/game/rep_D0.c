@@ -16,7 +16,7 @@ typedef struct StadiumObjectCollision {
 extern struct {
     /* 0x00 */ u8 _00[0x64];
     /* 0x64 */ s16 numAreas;
-} lbl_3_common_bss_350E4;
+} g_StadiumObjState;
 
 Vec lbl_3_data_1F8 = { 0.0f, 1.0f, 0.0f };
 Vec lbl_3_data_204 = { 0.0f, 0.0f, 0.0f };
@@ -200,12 +200,12 @@ BALL_COLLISION_TYPE checkStatiumHazardCollisions(VecSrcDst* inVec, CollisionStru
     u32 i;
     u32 n;
 
-    memset(outside, 1, lbl_3_common_bss_350E4.numAreas);
-    area = lbl_3_common_bss_350E4.numAreas;
+    memset(outside, 1, g_StadiumObjState.numAreas);
+    area = g_StadiumObjState.numAreas;
     flag = outside;
     allOutside = TRUE;
     while (area--) {
-        fn_3_B85DC(area, &min, &max);
+        StadiumObjGetBounds(area, &min, &max);
         PSVECSubtract(&inVec->src, &min, &d[0]);
         PSVECSubtract(&max, &inVec->src, &d[1]);
         PSVECSubtract(&inVec->dst, &min, &d[2]);
@@ -227,15 +227,15 @@ BALL_COLLISION_TYPE checkStatiumHazardCollisions(VecSrcDst* inVec, CollisionStru
     col.collisionDistance = col.distance = dolsqrtf2(PSVECSquareDistance(&inVec->dst, &inVec->src));
     col.collisionType = BALL_COLLISION_TYPE_NONE;
 
-    i = lbl_3_common_bss_350E4.numAreas;
+    i = g_StadiumObjState.numAreas;
     flag = outside;
     while (i--) {
         if (*flag++ != 0) {
             continue;
         }
-        n = fn_3_B85A8(i, &objects);
+        n = StadiumObjGetIndexRange(i, &objects);
         while (n--) {
-            object = fn_3_B91C8(g_d_GameSettings.StadiumID, objects[n], col.mtx1);
+            object = StadiumHazardGetMatrix(g_d_GameSettings.StadiumID, objects[n], col.mtx1);
             if (object != NULL) {
                 PSMTXConcat(lookAt, col.mtx1, col.mtx1);
                 if (checkTriangleCollisions(&col, object->triangles)) {
@@ -294,7 +294,7 @@ end:
 }
 
 // .text:0x000008D4 size:0x40 mapped:0x8063F968
-BALL_COLLISION_TYPE fn_3_8D4(VecSrcDst* inVec, CollisionStruct* outCollision) {
+BALL_COLLISION_TYPE CheckStadiumCollision(VecSrcDst* inVec, CollisionStruct* outCollision) {
     if (g_UNK_StadiumDetails._778 != NULL) {
         return didCollideWithBoundingBoxes(inVec, outCollision, g_UNK_StadiumDetails._778, g_UNK_StadiumDetails._77C);
     }

@@ -61,7 +61,7 @@ extern struct {
     /* 0x307A */ u8 _307A;
     /* 0x307B */ u8 _307B[0x3087 - 0x307B];
     /* 0x3087 */ u8 _3087;
-} lbl_8036E548;
+} gModelSystem;
 
 typedef struct {
     /* 0x000 */ f32 _000;
@@ -99,7 +99,7 @@ f32 lbl_3_data_18EC4[3] = { -1.5f, 0.0f, 1.5f };
 extern s16 lbl_3_data_18BB0[2][2];
 extern u8 lbl_3_data_18910[8];
 
-extern void fn_8001D0D0(s32 id, f32 scale);
+extern void ModelSetScale(s32 id, f32 scale);
 typedef struct Unk2940Pos {
     /* 0x00 */ f32 _0;
     /* 0x04 */ f32 _4;
@@ -115,53 +115,53 @@ extern Unk2940Actor* fn_800111FC(Unk2940Actor* actor, int arg1);
 extern int fn_8004ACC4(int arg0);
 
 // .text:0x000E19E8 size:0x278 mapped:0x80720A7C
-void fn_3_E19E8(void) {
-    lbl_8036E548._3087 = 1;
+void MinigameSceneUpdate(void) {
+    gModelSystem._3087 = 1;
     if (g_GameLogic.gameStatus == 5 && g_GameLogic._125 == 5) {
-        fn_3_11D1B0();
+        MinigamePropModelsCreate();
     }
     if (g_GameLogic.gameStatus == 0x1B) {
         return;
     }
-    if (lbl_8036E548._307A == 0) {
+    if (gModelSystem._307A == 0) {
         fn_3_E12F8();
     } else if ((u8)(g_GameLogic.gameStatus - 0x1C) <= 2 || g_GameLogic.gameStatus == 0x1F) {
         if (g_GameLogic.gameStatus == 0x1E) {
-            fn_3_E11E0();
+            MinigameCharSelectModelsUpdate();
         }
     } else if (g_GameLogic.gameStatus == 0x0E || g_GameLogic.gameStatus == 0x22 || g_GameLogic.gameStatus == 0x24 ||
                g_GameLogic.gameStatus == 0x26 || g_GameLogic.gameStatus == 0x27) {
-        lbl_8036E548._3087 = g_d_GameSettings.GameModeSelected != 6;
+        gModelSystem._3087 = g_d_GameSettings.GameModeSelected != 6;
         fn_3_E07DC();
-        fn_3_116B74();
+        MinigamePropModelsResultUpdate();
     } else if (g_GameLogic.gameStatus == 4) {
         return;
     } else if (g_GameLogic.gameStatus != 5) {
-        fn_3_697CC();
-        fn_3_685F0();
-        fn_3_E1478();
-        fn_3_6B674();
+        SceneUpdateLights();
+        ScreenWipeAutoUpdate();
+        MinigamePlayerModelsUpdate();
+        ModelsUpdateShadowModes();
         if (g_d_GameSettings.GameModeSelected == 6) {
-            fn_3_E0668();
+            ToyFieldPanelModelsUpdate();
         } else {
-            fn_3_11AC6C();
+            MinigamePropModelsUpdate();
         }
         fn_3_6AB58();
     }
     if (g_d_GameSettings.GameModeSelected == 6) {
-        fn_3_EDD10();
+        ToyFieldHudUpdate();
     } else {
-        fn_3_12D1F4();
+        MinigameHudUpdate();
     }
 }
 
 // .text:0x000E1964 size:0x84 mapped:0x807209F8
 void fn_3_E1964(void) {
-    fn_3_E0758();
+    ToyFieldPanelModelsInit();
 }
 
 // .text:0x000E1478 size:0x4EC mapped:0x8072050C
-void fn_3_E1478(void) {
+void MinigamePlayerModelsUpdate(void) {
     int i;
     int runner;
     s8 character;
@@ -187,8 +187,8 @@ void fn_3_E1478(void) {
     }
 
     for (i = 0; i < 4; i++) {
-        if (lbl_8036E548._2C50[i] != NULL) {
-            lbl_8036E548._2C50[i]->_25D = 0;
+        if (gModelSystem._2C50[i] != NULL) {
+            gModelSystem._2C50[i]->_25D = 0;
         }
     }
 
@@ -199,8 +199,8 @@ void fn_3_E1478(void) {
         }
         status = g_GameLogic.gameStatus;
         if (status == GAME_STATUS_INNING_TRANSITION) {
-            if (lbl_8036E548._2C50[character] != NULL) {
-                lbl_8036E548._2C50[character]->_25D = 0;
+            if (gModelSystem._2C50[character] != NULL) {
+                gModelSystem._2C50[character]->_25D = 0;
             }
             continue;
         }
@@ -210,7 +210,7 @@ void fn_3_E1478(void) {
                 return;
             }
             f = fielderIdx;
-            actor = lbl_8036E548._2C50[character];
+            actor = gModelSystem._2C50[character];
             if (actor == NULL) {
                 continue;
             }
@@ -263,10 +263,10 @@ void fn_3_E1478(void) {
                     continue;
                 }
             }
-            if (lbl_8036E548._2C50[character] == NULL) {
+            if (gModelSystem._2C50[character] == NULL) {
                 continue;
             }
-            player = fn_800111FC(lbl_8036E548._2C50[character], 0);
+            player = fn_800111FC(gModelSystem._2C50[character], 0);
             if (g_GameLogic.gameStatus == GAME_STATUS_TRANSITION_PREPARE_NEXT_PLAY &&
                 (g_d_GameSettings._33 == 0 || g_d_GameSettings._33 == 1 || g_d_GameSettings._33 == 2)) {
                 continue;
@@ -310,9 +310,9 @@ void fn_3_E1370(int arg0) {
 
     for (i = 0; i < 4; i++) {
         if (arg0 == 3) {
-            actor = lbl_8036E548._2C50[i];
+            actor = gModelSystem._2C50[i];
             if (g_d_GameSettings.GameModeSelected == GAME_TYPE_PRACTICE) {
-                actor = lbl_8036E548._2C50[9];
+                actor = gModelSystem._2C50[9];
                 if (i >= 1) {
                     return;
                 }
@@ -330,8 +330,8 @@ void fn_3_E12F8(void) {
     int i;
 
     for (i = 0; i < 4; i++) {
-        if (lbl_8036E548._2C50[i] != NULL) {
-            lbl_8036E548._2C50[i]->_25D = 0;
+        if (gModelSystem._2C50[i] != NULL) {
+            gModelSystem._2C50[i]->_25D = 0;
         }
     }
     fn_3_6A25C();
@@ -339,14 +339,14 @@ void fn_3_E12F8(void) {
 }
 
 // .text:0x000E11E0 size:0x118 mapped:0x80720274
-void fn_3_E11E0(void) {
+void MinigameCharSelectModelsUpdate(void) {
     int i;
     Unk2940Actor* actor;
     VecXYZ* pos;
 
-    lbl_8036E548._2D68 = -1;
+    gModelSystem._2D68 = -1;
     for (i = 0; i < 4; i++) {
-        actor = lbl_8036E548._2C50[i];
+        actor = gModelSystem._2C50[i];
         if (actor == NULL) {
             continue;
         }
@@ -411,8 +411,8 @@ void fn_3_E07DC(void) {
     }
     if (g_GameLogic.gameStatus == 0xF || start) {
         for (i = 0; i < 4; i++) {
-            if (lbl_8036E548._2C50[i] != NULL) {
-                lbl_8036E548._2C50[i]->_25D = 0;
+            if (gModelSystem._2C50[i] != NULL) {
+                gModelSystem._2C50[i]->_25D = 0;
             }
         }
         return;
@@ -532,14 +532,14 @@ void fn_3_E07DC(void) {
         }
     }
     if (!g_d_GameSettings.minigamesEnabled) {
-        actor = &lbl_8036E548._2260;
+        actor = &gModelSystem._2260;
         for (stadium = 0; stadium < 6; stadium++) {
             if (g_d_GameSettings.StadiumID == lbl_3_data_18910[stadium]) {
                 break;
             }
         }
         actor->_25D = 1;
-        fn_3_9F79C(lbl_3_data_2130C[stadium]._C, lbl_3_data_2130C[stadium]._0, lbl_3_data_2130C[stadium]._8, &pos.x, &pos.z);
+        Rotate2D(lbl_3_data_2130C[stadium]._C, lbl_3_data_2130C[stadium]._0, lbl_3_data_2130C[stadium]._8, &pos.x, &pos.z);
         pos.y = lbl_3_data_2130C[stadium]._4;
         actor->_034 = pos.x + lbl_3_data_18E04[0][0].x;
         actor->_038 = pos.y + lbl_3_data_18E04[0][0].y;
@@ -551,12 +551,12 @@ void fn_3_E07DC(void) {
     slot = 0;
     n = g_Minigame.miniGameNumberOfParticipants;
     for (i = 0; i < 4; i++) {
-        actor = lbl_8036E548._2C50[i];
+        actor = gModelSystem._2C50[i];
         if (actor == NULL) {
             continue;
         }
         actor->_25D = 0;
-        if (g_GameLogic.gameStatus == 0x22 && (lbl_3_common_bss_34C90._1D2 == 7 || g_GameLogic.framesOfExitingToMenu)) {
+        if (g_GameLogic.gameStatus == 0x22 && (g_PracticePauseMenu._1D2 == 7 || g_GameLogic.framesOfExitingToMenu)) {
             continue;
         }
         if (g_Minigame.minigameControlStruct.characterIndex[slot] != i) {
@@ -569,7 +569,7 @@ void fn_3_E07DC(void) {
             n = 1;
         }
         actor->_25D = 1;
-        fn_3_9F79C(lbl_3_data_2130C[g_Minigame.GameMode_MiniGame]._C, lbl_3_data_2130C[g_Minigame.GameMode_MiniGame]._0,
+        Rotate2D(lbl_3_data_2130C[g_Minigame.GameMode_MiniGame]._C, lbl_3_data_2130C[g_Minigame.GameMode_MiniGame]._0,
                    lbl_3_data_2130C[g_Minigame.GameMode_MiniGame]._8, &pos.x, &pos.z);
         pos.y = lbl_3_data_2130C[g_Minigame.GameMode_MiniGame]._4;
         actor->_034 = pos.x + lbl_3_data_18E04[n - 1][slot].x;
@@ -601,24 +601,24 @@ void fn_3_E07DC(void) {
 }
 
 // .text:0x000E0758 size:0x84 mapped:0x8071F7EC
-void fn_3_E0758(void) {
+void ToyFieldPanelModelsInit(void) {
     Unk2940Obj* obj;
     int i;
 
     for (i = 0; i < 30; i++) {
-        obj = &lbl_8036E548._2D94[i];
-        fn_8001D0D0(i, lbl_3_data_18D98[0]);
+        obj = &gModelSystem._2D94[i];
+        ModelSetScale(i, lbl_3_data_18D98[0]);
         obj->_14 = shortAngleToRad_Capped(rand() % 4096);
     }
 }
 
 // .text:0x000E0668 size:0xF0 mapped:0x8071F6FC
-void fn_3_E0668(void) {
+void ToyFieldPanelModelsUpdate(void) {
     Unk2940Obj* obj;
     int i;
 
     for (i = 0; i < 30; i++) {
-        obj = &lbl_8036E548._2D94[i];
+        obj = &gModelSystem._2D94[i];
         if (g_Minigame.wallBall_coinsVisibleInd[i] == 0) {
             obj->_26 = 0;
         } else if (g_Minigame.wallBall_coinsVisibleFrameCounter[0] > lbl_3_data_18BB0[g_Minigame._199E][1] &&
@@ -629,7 +629,7 @@ void fn_3_E0668(void) {
             obj->_04.x = g_Minigame.wallBall_coinCoordinates[i].x;
             obj->_04.y = -g_Minigame.wallBall_coinCoordinates[i].y;
             obj->_04.z = g_Minigame.wallBall_coinCoordinates[i].z;
-            obj->_14 = fn_3_9FEA8(obj->_14 + lbl_3_data_18DD0);
+            obj->_14 = NormalizeAngleRad(obj->_14 + lbl_3_data_18DD0);
         }
     }
 }

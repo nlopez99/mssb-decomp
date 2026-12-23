@@ -26,27 +26,27 @@
 extern struct {
     /* 0x00 */ u8 _00[0x10];
     /* 0x10 */ s16 _10;
-}* lbl_803CC1B8;
+}* gCurrentTask;
 
 extern struct {
     /* 0x00 */ u8 _00[0xDE];
     /* 0xDE */ u8 _DE[6];
 } lbl_80361B20;
 
-extern u8 lbl_800EFBA4[0x10];
+extern u8 gSfxVolumes[0x10];
 
-extern s32 fn_80022B68(void);
-extern void fn_8003F23C(void);
+extern s32 LoadQueuePump(void);
+extern void McardStartLoadFlow(void);
 extern void* fn_800B0A5C_insertQueue(void (*callback)(void), s32 priority);
-extern void fn_80035B50(int arg);
-extern void fn_80021410(void);
+extern void SpaniFree(int arg);
+extern void PopSoundGroupsToBase(void);
 extern void fn_80021AC8(void);
 
 typedef struct AramEntry0278 {
     /* 0x0 */ u32 _0[4];
 } AramEntry0278; // size: 0x10
 
-extern int fn_80035838(AramEntry0278* entry, int count);
+extern int SpaniLoad(AramEntry0278* entry, int count);
 
 static char lbl_2_data_180[2][0x20] = { "BAT FIRST", "BAT LAST" };
 static char lbl_2_data_1C0[2][0x20] = { "FL", "PC" };
@@ -97,11 +97,11 @@ static u8 lbl_2_bss_24[0x37C];
 static u8 lbl_2_bss_20;
 
 // .text:0x000027E0 size:0x3D8
-void fn_2_27E0(void) {
+void ModeSelectScreenStep(void) {
     switch (lbl_2_bss_20) {
     case 0:
-        fn_2_19F2C();
-        switch (lbl_803CBBCC->previousStep) {
+        MenuResetModelSystem();
+        switch (gMenuState->previousStep) {
         case 8:
             lbl_2_bss_20 = 3;
             return;
@@ -111,24 +111,24 @@ void fn_2_27E0(void) {
             lbl_2_bss_20 = 12;
             return;
         case 15:
-            if (lbl_8034E9A0._4756 == 0) {
+            if (gGameSetup._4756 == 0) {
                 lbl_2_bss_20 = 12;
                 return;
             }
         default:
             initializeUnknown();
             fn_2_1D28();
-            lbl_8034E9A0.setupFlags[0] = 0;
-            lbl_8034E9A0.setupFlags[1] = 0;
-            lbl_8034E9A0.setupFlags[2] = 0;
-            lbl_8034E9A0.setupFlags[3] = 0;
-            lbl_8034E9A0.setupFlags[4] = 0;
-            lbl_8034E9A0.setupFlags[5] = 0;
-            lbl_8034E9A0.setupFlags[6] = 0;
-            lbl_8034E9A0.setupFlags[7] = 0;
-            lbl_8034E9A0.setupFlags[0] = 1;
-            if (lbl_803CBBCC->previousStep != 1) {
-                fn_80062764(lbl_803CC1B8);
+            gGameSetup.setupFlags[0] = 0;
+            gGameSetup.setupFlags[1] = 0;
+            gGameSetup.setupFlags[2] = 0;
+            gGameSetup.setupFlags[3] = 0;
+            gGameSetup.setupFlags[4] = 0;
+            gGameSetup.setupFlags[5] = 0;
+            gGameSetup.setupFlags[6] = 0;
+            gGameSetup.setupFlags[7] = 0;
+            gGameSetup.setupFlags[0] = 1;
+            if (gMenuState->previousStep != 1) {
+                LoadMenuSoundFile(gCurrentTask);
             }
             lbl_2_bss_20++;
             break;
@@ -137,37 +137,37 @@ void fn_2_27E0(void) {
     case 1:
         lbl_2_bss_20++;
     case 2:
-        if (fn_80022B68() != 0) {
+        if (LoadQueuePump() != 0) {
             lbl_2_bss_20++;
         }
         break;
     case 3:
-        fn_2_12988();
+        ModeSelectSaveHeapBounds();
         lbl_2_bss_20++;
         break;
     case 4:
-        if (fn_800697B0() == 0) {
+        if (TextLoadMenuTableStep() == 0) {
             lbl_2_bss_20++;
         }
         break;
     case 5:
-        if (fn_80035838(lbl_2_data_444, 6) != 0) {
+        if (SpaniLoad(lbl_2_data_444, 6) != 0) {
             lbl_2_bss_20++;
         }
         break;
     case 6:
-        if (fn_80035838(lbl_2_data_454, 9) != 0) {
+        if (SpaniLoad(lbl_2_data_454, 9) != 0) {
             lbl_2_bss_20++;
         }
         break;
     case 7:
-        if (fn_80035838(lbl_2_data_464, 18) != 0) {
+        if (SpaniLoad(lbl_2_data_464, 18) != 0) {
             lbl_2_bss_20++;
         }
         break;
     case 8:
-        if (fn_80035838(lbl_2_data_474, 15) != 0) {
-            if (lbl_803CBBCC->previousStep == 1) {
+        if (SpaniLoad(lbl_2_data_474, 15) != 0) {
+            if (gMenuState->previousStep == 1) {
                 lbl_2_bss_20 = 11;
             } else {
                 lbl_2_bss_20++;
@@ -175,9 +175,9 @@ void fn_2_27E0(void) {
         }
         break;
     case 9:
-        if (lbl_8034E9A0._48B4 != 0) {
+        if (gGameSetup._48B4 != 0) {
             if (lbl_803CBCE0 == 0) {
-                fn_8003F23C();
+                McardStartLoadFlow();
             }
             lbl_2_bss_20++;
         } else {
@@ -186,7 +186,7 @@ void fn_2_27E0(void) {
         break;
     case 10:
         if (lbl_803CBCE0 == 0) {
-            if (lbl_803CC1B8->_10 == 1 || lbl_803CC1B8->_10 == 11) {
+            if (gCurrentTask->_10 == 1 || gCurrentTask->_10 == 11) {
                 lbl_803CBCE0 = 1;
                 lbl_80361B20._DE[0] = 1;
                 lbl_80361B20._DE[1] = 1;
@@ -201,204 +201,204 @@ void fn_2_27E0(void) {
         }
         break;
     case 11:
-        if (lbl_803CBBCC->previousStep != 6 && lbl_803C6714.playing == 0) {
-            fn_800B0A5C_insertQueue(fn_80062A94, 0x1000);
+        if (gMenuState->previousStep != 6 && gLoopSounds.playing == 0) {
+            fn_800B0A5C_insertQueue(LoopSound0Task, 0x1000);
         }
-        lbl_803CBBCC->substep = 0;
+        gMenuState->substep = 0;
         lbl_2_bss_20++;
         break;
     case 12:
-        fn_2_1F30();
+        ModeSelectMenuStep();
         break;
     }
 }
 
 // .text:0x00001F30 size:0x8B0
-void fn_2_1F30(void) {
-    switch (lbl_803CBBCC->substep) {
+void ModeSelectMenuStep(void) {
+    switch (gMenuState->substep) {
     case 0:
-        if (lbl_803CBBCC->previousStep < 5) {
-            fn_2_1A88();
+        if (gMenuState->previousStep < 5) {
+            GameSetupListConnectedPads();
         }
-        fn_2_1BAC();
-        memset(lbl_8034E9A0._4712, 0, sizeof(lbl_8034E9A0._4712));
-        lbl_2_bss_F410._00 = lbl_8034E9A0._4712[0];
-        lbl_2_bss_F410._04 = lbl_8034E9A0._4712[1];
+        MenuInputStateClear();
+        memset(gGameSetup._4712, 0, sizeof(gGameSetup._4712));
+        lbl_2_bss_F410._00 = gGameSetup._4712[0];
+        lbl_2_bss_F410._04 = gGameSetup._4712[1];
         g_d_GameSettings._10 = 0;
-        lbl_803C66B0.mode = 0;
-        memset(lbl_803C66B0.rows[0].port, 0, sizeof(lbl_803C66B0.rows[0].port));
-        lbl_8034E9A0._472A = 0xFF;
-        fn_2_74D8C();
-        fn_800625A4(0, 0x54);
-        lbl_803CBBCC->substep++;
+        gPadStep.mode = 0;
+        memset(gPadStep.rows[0].port, 0, sizeof(gPadStep.rows[0].port));
+        gGameSetup._472A = 0xFF;
+        ModeSelectPanelShow();
+        RequestMovie(0, 0x54);
+        gMenuState->substep++;
         break;
     case 1:
-        lbl_803CBBCC->substep++;
+        gMenuState->substep++;
         break;
     case 2:
-        fn_2_1578();
+        ModeSelectHandlePad();
         break;
     case 5:
-        if (lbl_803C66B0.active[0] == 0) {
-            lbl_8034E9A0._4712[0] = lbl_2_bss_F410._00;
-            lbl_8034E9A0._4712[1] = lbl_2_bss_F410._04;
-            switch (lbl_8034E9A0._4708) {
+        if (gPadStep.active[0] == 0) {
+            gGameSetup._4712[0] = lbl_2_bss_F410._00;
+            gGameSetup._4712[1] = lbl_2_bss_F410._04;
+            switch (gGameSetup._4708) {
             case 0:
                 fn_80021AC8();
-                fn_2_82E58();
+                PreGamePanelsShow();
                 changeScene(3, 6);
-                lbl_803CBBCC->substep = 3;
+                gMenuState->substep = 3;
                 break;
             case 2:
             case 3:
             case 4:
-                lbl_803CBBCC->substep = 4;
+                gMenuState->substep = 4;
                 break;
             case 6:
-                lbl_8034E9A0._48AF = 1;
-                lbl_8034E9A0._48B1 = 1;
+                gGameSetup._48AF = 1;
+                gGameSetup._48B1 = 1;
                 changeScene(3, 6);
-                lbl_803CBBCC->substep = 8;
+                gMenuState->substep = 8;
                 break;
             case 5:
-                lbl_8034E9A0._48AF = 1;
-                lbl_8034E9A0._48B1 = 1;
+                gGameSetup._48AF = 1;
+                gGameSetup._48B1 = 1;
                 changeScene(3, 6);
-                lbl_803CBBCC->substep = 10;
+                gMenuState->substep = 10;
                 break;
             case 1:
-                lbl_8034E9A0._4756 = 0;
-                lbl_8034E9A0._48AF = 1;
-                lbl_8034E9A0._48B1 = 1;
+                gGameSetup._4756 = 0;
+                gGameSetup._48AF = 1;
+                gGameSetup._48B1 = 1;
                 changeScene(3, 6);
-                lbl_803CBBCC->substep = 3;
+                gMenuState->substep = 3;
                 break;
             }
-            lbl_8034E9A0._472A = 0;
+            gGameSetup._472A = 0;
         }
         break;
     case 6:
-        lbl_8034E9A0._48B4 = 0;
+        gGameSetup._48B4 = 0;
         lbl_803CBCE0 = 0;
-        fn_80062A74();
-        fn_80035B50(15);
-        fn_80035B50(18);
-        fn_80035B50(9);
-        fn_80035B50(6);
-        fn_800AD054(lbl_8034E9A0._46F0, lbl_8034E9A0._46F4);
-        fn_2_11A0(1);
+        LoopSound0Stop();
+        SpaniFree(15);
+        SpaniFree(18);
+        SpaniFree(9);
+        SpaniFree(6);
+        HeapSetBounds(gGameSetup._46F0, gGameSetup._46F4);
+        MenuSetState_menus(1);
         lbl_2_bss_20 = 0;
         break;
     case 7:
-        lbl_8034E9A0._472A = 0;
-        fn_2_11A0(1);
-        lbl_8034E9A0._48B4 = 0;
+        gGameSetup._472A = 0;
+        MenuSetState_menus(1);
+        gGameSetup._48B4 = 0;
         lbl_803CBCE0 = 0;
         break;
     case 3:
-        lbl_8034E9A0._4728 = g_d_GameSettings.GameModeSelected;
-        lbl_8034E9A0._4729 = g_d_GameSettings._10;
+        gGameSetup._4728 = g_d_GameSettings.GameModeSelected;
+        gGameSetup._4729 = g_d_GameSettings._10;
         g_d_GameSettings.exhibitionMatchInd = 1;
         if (g_d_GameSettings.GameModeSelected == 0) {
-            fn_2_11A0(9);
+            MenuSetState_menus(9);
         } else if (g_d_GameSettings.GameModeSelected == 5) {
-            if (lbl_803C50E8._47) {
+            if (gSaveState._47) {
                 g_d_GameSettings._10 = 0;
-                fn_2_11A0(12);
+                MenuSetState_menus(12);
             } else {
-                fn_2_11A0(15);
+                MenuSetState_menus(15);
             }
         } else {
-            fn_80062A74();
-            fn_80035B50(15);
-            fn_80035B50(18);
-            fn_80035B50(9);
-            fn_80035B50(6);
-            fn_800AD054(lbl_8034E9A0._46F0, lbl_8034E9A0._46F4);
-            fn_80021410();
-            fn_800ACFB0(lbl_800EF808.groups[0x25]);
-            fn_2_11A0(4);
+            LoopSound0Stop();
+            SpaniFree(15);
+            SpaniFree(18);
+            SpaniFree(9);
+            SpaniFree(6);
+            HeapSetBounds(gGameSetup._46F0, gGameSetup._46F4);
+            PopSoundGroupsToBase();
+            HeapFreeLow(gSoundSystem.groups[0x25]);
+            MenuSetState_menus(4);
         }
         lbl_2_bss_20 = 0;
         break;
     case 4:
-        lbl_8034E9A0._48AF = 1;
-        lbl_8034E9A0._48B1 = 1;
-        lbl_803CBBCC->substep = 3;
+        gGameSetup._48AF = 1;
+        gGameSetup._48B1 = 1;
+        gMenuState->substep = 3;
         break;
     case 8:
-        fn_2_11A0(6);
+        MenuSetState_menus(6);
         lbl_2_bss_20 = 0;
         break;
     case 9:
-        fn_80062A74();
-        fn_80035B50(15);
-        fn_80035B50(18);
-        fn_80035B50(9);
-        fn_80035B50(6);
-        fn_800AD054(lbl_8034E9A0._46F0, lbl_8034E9A0._46F4);
-        fn_80021410();
-        fn_800ACFB0(lbl_800EF808.groups[0x25]);
-        fn_2_11A0(7);
+        LoopSound0Stop();
+        SpaniFree(15);
+        SpaniFree(18);
+        SpaniFree(9);
+        SpaniFree(6);
+        HeapSetBounds(gGameSetup._46F0, gGameSetup._46F4);
+        PopSoundGroupsToBase();
+        HeapFreeLow(gSoundSystem.groups[0x25]);
+        MenuSetState_menus(7);
         lbl_2_bss_20 = 0;
         break;
     case 10:
-        fn_80035B50(15);
-        fn_80035B50(18);
-        fn_80035B50(9);
-        fn_80035B50(6);
-        fn_800AD054(lbl_8034E9A0._46F0, lbl_8034E9A0._46F4);
-        fn_2_11A0(8);
+        SpaniFree(15);
+        SpaniFree(18);
+        SpaniFree(9);
+        SpaniFree(6);
+        HeapSetBounds(gGameSetup._46F0, gGameSetup._46F4);
+        MenuSetState_menus(8);
         lbl_2_bss_20 = 0;
         break;
     }
 }
 
 // .text:0x00001DC8 size:0x168
-void fn_2_1DC8(void) {
+void ModeSelectApplyChoice(void) {
     switch (lbl_2_bss_F410._00) {
     case 0:
-        lbl_8034E9A0._4708 = 0;
+        gGameSetup._4708 = 0;
         g_d_GameSettings.GameModeSelected = 0;
         break;
     case 1:
-        lbl_8034E9A0._4708 = 1;
+        gGameSetup._4708 = 1;
         g_d_GameSettings.GameModeSelected = 5;
         break;
     case 3:
-        lbl_8034E9A0._4708 = 3;
+        gGameSetup._4708 = 3;
         g_d_GameSettings.GameModeSelected = 7;
         changeScene(4, 6);
         break;
     case 2:
-        lbl_8034E9A0._4708 = 2;
+        gGameSetup._4708 = 2;
         g_d_GameSettings.GameModeSelected = 6;
         changeScene(4, 6);
         break;
     case 4:
-        lbl_8034E9A0._4708 = 4;
+        gGameSetup._4708 = 4;
         g_d_GameSettings.GameModeSelected = 2;
         g_d_GameSettings.StadiumID = 0;
         g_d_GameSettings.miniGameStadiumIndicator = 2;
         changeScene(4, 6);
         break;
     case 6:
-        lbl_8034E9A0._4708 = 6;
+        gGameSetup._4708 = 6;
         break;
     case 5:
-        lbl_8034E9A0._4708 = 5;
+        gGameSetup._4708 = 5;
         break;
     }
-    lbl_803CBBCC->substep = 5;
-    fn_800625A4(0, 0x58);
+    gMenuState->substep = 5;
+    RequestMovie(0, 0x58);
 }
 
 // .text:0x00001DC4 size:0x4
 void fn_2_1DC4(void) {}
 
 // .text:0x00001D54 size:0x70
-void fn_2_1D54(s32* cursor, u8 port, s32 count) {
-    u16 buttons = lbl_8034E9A0.pads[port].repeat;
+void MenuStepIndexByFlags(s32* cursor, u8 port, s32 count) {
+    u16 buttons = gGameSetup.pads[port].repeat;
 
     if (buttons & 8) {
         (*cursor)--;
@@ -415,27 +415,27 @@ void fn_2_1D54(s32* cursor, u8 port, s32 count) {
 
 // .text:0x00001D28 size:0x2C
 void fn_2_1D28(void) {
-    lbl_8034E9A0._472A = 0xFF;
-    lbl_8034E9A0._4756 = 0;
-    lbl_8034E9A0._4754 = 0;
-    lbl_8034E9A0._4755 = 3;
-    lbl_8034E9A0._48B3 = 0;
+    gGameSetup._472A = 0xFF;
+    gGameSetup._4756 = 0;
+    gGameSetup._4754 = 0;
+    gGameSetup._4755 = 3;
+    gGameSetup._48B3 = 0;
 }
 
 // .text:0x00001C34 size:0xF4
-void fn_2_1C34(u16 buttons) {
+void MenuPlayButtonSE(u16 buttons) {
     switch (buttons) {
     case 0x100:
-        sndFXStartEx(0x1B8, lbl_800EFBA4[1], 0x3F, 0);
+        sndFXStartEx(0x1B8, gSfxVolumes[1], 0x3F, 0);
         break;
     case 0x200:
-        sndFXStartEx(0x1B9, lbl_800EFBA4[2], 0x3F, 0);
+        sndFXStartEx(0x1B9, gSfxVolumes[2], 0x3F, 0);
         break;
     case 1:
     case 2:
     case 4:
     case 8:
-        sndFXStartEx(0x1B7, lbl_800EFBA4[0], 0x3F, 0);
+        sndFXStartEx(0x1B7, gSfxVolumes[0], 0x3F, 0);
         break;
     case 3:
     case 0x20:
@@ -447,29 +447,29 @@ void fn_2_1C34(u16 buttons) {
 }
 
 // .text:0x00001BAC size:0x88
-void fn_2_1BAC(void) {
-    memset(lbl_803C66B0.rows, 0, sizeof(lbl_803C66B0.rows));
-    lbl_803C66B0.active[1] = 0;
-    lbl_803C66B0.active[0] = 0;
+void MenuInputStateClear(void) {
+    memset(gPadStep.rows, 0, sizeof(gPadStep.rows));
+    gPadStep.active[1] = 0;
+    gPadStep.active[0] = 0;
     memset(&lbl_803C5EA4, 0, sizeof(lbl_803C5EA4));
-    memset(lbl_8034E9A0._489B, 0, sizeof(lbl_8034E9A0._489B));
-    memset(&lbl_8034E978, 0, sizeof(lbl_8034E978));
+    memset(gGameSetup._489B, 0, sizeof(gGameSetup._489B));
+    memset(&gScreenBanner, 0, sizeof(gScreenBanner));
 }
 
 // .text:0x00001A88 size:0x124
-void fn_2_1A88(void) {
+void GameSetupListConnectedPads(void) {
     s32 i;
     s32 n;
 
-    lbl_8034E9A0.ports[0] = 0;
+    gGameSetup.ports[0] = 0;
     n = 1;
     for (i = 1; i < 4; i++) {
-        if (lbl_803C77B8[i].err != -1) {
-            lbl_8034E9A0.ports[n++] = i;
+        if (gPadStates[i].err != -1) {
+            gGameSetup.ports[n++] = i;
         }
     }
     while (n < 4) {
-        lbl_8034E9A0.ports[n++] = -1;
+        gGameSetup.ports[n++] = -1;
     }
 }
 
@@ -478,64 +478,64 @@ void fn_2_1800(void) {
     PadButtons pad;
 
     memset(&pad, 0, sizeof(pad));
-    pad.held = lbl_8034E9A0.pads[0].held;
-    pad.pressed = lbl_8034E9A0.pads[0].pressed;
-    pad.repeat = lbl_8034E9A0.pads[0].repeat;
-    if (lbl_803C66B0.active[0] != 0) {
+    pad.held = gGameSetup.pads[0].held;
+    pad.pressed = gGameSetup.pads[0].pressed;
+    pad.repeat = gGameSetup.pads[0].repeat;
+    if (gPadStep.active[0] != 0) {
         return;
     }
     if (pad.pressed & PAD_BUTTON_A) {
-        fn_2_1DC8();
-        lbl_80366158._27 = 0;
-        sndFXStartEx(0x1B8, lbl_800EFBA4[1], 0x3F, 0);
+        ModeSelectApplyChoice();
+        gSystem._27 = 0;
+        sndFXStartEx(0x1B8, gSfxVolumes[1], 0x3F, 0);
     } else if (pad.pressed & PAD_BUTTON_B) {
-        lbl_80366158._29 = 2;
-        lbl_8034E9A0._472A = 0;
-        lbl_803CBBCC->substep = 6;
-        sndFXStartEx(0x1B9, lbl_800EFBA4[2], 0x3F, 0);
+        gSystem._29 = 2;
+        gGameSetup._472A = 0;
+        gMenuState->substep = 6;
+        sndFXStartEx(0x1B9, gSfxVolumes[2], 0x3F, 0);
     } else if ((pad.repeat & PAD_BUTTON_UP) || (pad.repeat & PAD_BUTTON_DOWN)) {
         lbl_2_bss_F410._04 = lbl_2_bss_F410._00;
-        fn_2_1D54(&lbl_2_bss_F410._00, 0, 7);
-        fn_800625A4(0, 0x56);
-        sndFXStartEx(0x1B7, lbl_800EFBA4[0], 0x3F, 0);
+        MenuStepIndexByFlags(&lbl_2_bss_F410._00, 0, 7);
+        RequestMovie(0, 0x56);
+        sndFXStartEx(0x1B7, gSfxVolumes[0], 0x3F, 0);
     }
 }
 
 // .text:0x00001578 size:0x288
-void fn_2_1578(void) {
+void ModeSelectHandlePad(void) {
     PadButtons pad;
 
     memset(&pad, 0, sizeof(pad));
-    pad.held = lbl_8034E9A0.pads[0].held;
-    pad.pressed = lbl_8034E9A0.pads[0].pressed;
-    pad.repeat = lbl_8034E9A0.pads[0].repeat;
-    if (lbl_803C66B0.active[0] != 0) {
+    pad.held = gGameSetup.pads[0].held;
+    pad.pressed = gGameSetup.pads[0].pressed;
+    pad.repeat = gGameSetup.pads[0].repeat;
+    if (gPadStep.active[0] != 0) {
         return;
     }
     if (pad.pressed & PAD_BUTTON_A) {
-        fn_2_1DC8();
-        lbl_80366158._27 = 0;
-        sndFXStartEx(0x1B8, lbl_800EFBA4[1], 0x3F, 0);
+        ModeSelectApplyChoice();
+        gSystem._27 = 0;
+        sndFXStartEx(0x1B8, gSfxVolumes[1], 0x3F, 0);
     } else if (pad.pressed & PAD_BUTTON_B) {
-        lbl_80366158._29 = 2;
-        lbl_8034E9A0._472A = 0;
-        lbl_803CBBCC->substep = 6;
-        sndFXStartEx(0x1B9, lbl_800EFBA4[2], 0x3F, 0);
+        gSystem._29 = 2;
+        gGameSetup._472A = 0;
+        gMenuState->substep = 6;
+        sndFXStartEx(0x1B9, gSfxVolumes[2], 0x3F, 0);
     } else if ((pad.repeat & PAD_BUTTON_UP) || (pad.repeat & PAD_BUTTON_DOWN)) {
         lbl_2_bss_F410._04 = lbl_2_bss_F410._00;
-        fn_2_1D54(&lbl_2_bss_F410._00, 0, 7);
-        fn_800625A4(0, 0x56);
-        sndFXStartEx(0x1B7, lbl_800EFBA4[0], 0x3F, 0);
+        MenuStepIndexByFlags(&lbl_2_bss_F410._00, 0, 7);
+        RequestMovie(0, 0x56);
+        sndFXStartEx(0x1B7, gSfxVolumes[0], 0x3F, 0);
     }
 }
 
 // .text:0x00001554 size:0x24
-u32 fn_2_1554(void) {
+u32 MenuRandNext(void) {
     return AdvanceMenuRandom();
 }
 
 // .text:0x000014F8 size:0x5C
-s32 fn_2_14F8(s32 min, s32 max) {
+s32 MenuRandRange(s32 min, s32 max) {
     s32 lo;
     s32 r;
 
@@ -548,14 +548,14 @@ s32 fn_2_14F8(s32 min, s32 max) {
         lo = max;
         max = min;
     }
-    r = (fn_2_1554() & 0xFFFF0000) >> 16;
+    r = (MenuRandNext() & 0xFFFF0000) >> 16;
     max = max - lo + 1;
     r %= max;
     return r + lo;
 }
 
 // .text:0x0000148C size:0x6C
-s32 fn_2_148C(const u16* text) {
+s32 MenuTextWidth(const u16* text) {
     s32 width = 0;
 
     for (;;) {
@@ -584,7 +584,7 @@ done:
 }
 
 // .text:0x0000145C size:0x30
-BOOL fn_2_145C(const u16* a, const u16* b) {
+BOOL MenuTextEqual(const u16* a, const u16* b) {
     u32 code;
     u32 other;
 
@@ -601,7 +601,7 @@ BOOL fn_2_145C(const u16* a, const u16* b) {
 }
 
 // .text:0x00001354 size:0x108
-void fn_2_1354(MenuSortEntry* entries, s32 count, s32 descending) {
+void MenuInsertionSortByKey(MenuSortEntry* entries, s32 count, s32 descending) {
     u32 i, j;
 
     if (count < 2) {
@@ -627,7 +627,7 @@ void fn_2_1354(MenuSortEntry* entries, s32 count, s32 descending) {
 }
 
 // .text:0x00001328 size:0x2C
-void fn_2_1328(u32* value, u16 amount) {
+void SaturatingAddS32(u32* value, u16 amount) {
     if (*value + amount > 0x7FFFFFFF) {
         *value = 0x7FFFFFFF;
     } else {
@@ -636,7 +636,7 @@ void fn_2_1328(u32* value, u16 amount) {
 }
 
 // .text:0x000012F8 size:0x30
-void fn_2_12F8(u16* value, u16 amount) {
+void SaturatingAddU16(u16* value, u16 amount) {
     if (*value + amount > 0xFFFF) {
         *value = 0xFFFF;
     } else {
@@ -645,7 +645,7 @@ void fn_2_12F8(u16* value, u16 amount) {
 }
 
 // .text:0x000012CC size:0x2C
-void fn_2_12CC(u8* value, u16 amount) {
+void SaturatingAddU8(u8* value, u16 amount) {
     if (*value + amount > 0xFF) {
         *value = 0xFF;
     } else {
@@ -654,7 +654,7 @@ void fn_2_12CC(u8* value, u16 amount) {
 }
 
 // .text:0x000012A0 size:0x2C
-void fn_2_12A0(s16* value, s16 amount) {
+void SaturatingAddS16(s16* value, s16 amount) {
     if (*value < 0x7FFF - amount) {
         *value += amount;
     } else {
@@ -663,7 +663,7 @@ void fn_2_12A0(s16* value, s16 amount) {
 }
 
 // .text:0x00001258 size:0x48
-u32 fn_2_1258(const void* data, u32 offset, s32 size) {
+u32 MenuReadSizedValue(const void* data, u32 offset, s32 size) {
     u32 value = 0;
 
     switch (size) {

@@ -6,7 +6,7 @@
 #include "static/sub.h"
 #include "static/static_8004C9FC.h"
 
-extern void fn_8004C9FC(void);
+extern void MessageWindowResetAutoAdvance(void);
 
 // Debug menu labels and tables that no code in the module reads
 char lbl_2_data_2E328[2][0x20] = { "BAT FIRST", "BAT LAST" };
@@ -27,42 +27,42 @@ u8 lbl_2_data_2E5D0[2][13] = {
 };
 
 // .text:0x000854B0 size:0x18C
-void fn_2_854B0(void) {
+void ProgressiveScanPromptStep(void) {
     s32 next;
 
-    switch (lbl_803CBBCC->substep) {
+    switch (gMenuState->substep) {
     case 0:
-        fn_8004CA08(600);
-        fn_8004A34C(&lbl_803C50E8, 0, 0x4A, 0, 0);
-        lbl_803CBBCC->substep = 2;
+        MessageWindowSetAutoAdvance(600);
+        OpenMessageBox(&gSaveState, 0, 0x4A, 0, 0);
+        gMenuState->substep = 2;
         break;
     case 2:
-        switch (lbl_803C50E8.result) {
+        switch (gSaveState.result) {
         case 2:
         case 4:
-            fn_8004C9FC();
-            fn_80023CF4(lbl_803C50E8.result == 2);
+            MessageWindowResetAutoAdvance();
+            SetProgressiveScan(gSaveState.result == 2);
             next = 4;
-            if (lbl_803C50E8.result == 2) {
+            if (gSaveState.result == 2) {
                 next = 3;
             }
-            lbl_803CBBCC->substep = next;
+            gMenuState->substep = next;
             break;
         }
         break;
     case 3:
-        fn_8004A34C(&lbl_803C50E8, 0, 0x4B, 0, 0);
-        lbl_803CBBCC->substep = 6;
+        OpenMessageBox(&gSaveState, 0, 0x4B, 0, 0);
+        gMenuState->substep = 6;
         break;
     case 4:
-        fn_8004A34C(&lbl_803C50E8, 0, 0x4C, 0, 0);
-        lbl_803CBBCC->substep = 6;
+        OpenMessageBox(&gSaveState, 0, 0x4C, 0, 0);
+        gMenuState->substep = 6;
         break;
     case 6:
-        switch (lbl_803C50E8.result) {
+        switch (gSaveState.result) {
         case 2:
-            fn_2_11A0(1);
-            fn_8004CA08(-1);
+            MenuSetState_menus(1);
+            MessageWindowSetAutoAdvance(-1);
             break;
         }
         break;

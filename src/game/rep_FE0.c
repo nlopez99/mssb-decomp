@@ -49,10 +49,10 @@ void fn_3_6B144(void) {
     }
 
     for (i = 0; i < 9; i++) {
-        if (lbl_8036E548.actors[i] == NULL) {
+        if (gModelSystem.actors[i] == NULL) {
             continue;
         }
-        actor = lbl_8036E548.actors[i];
+        actor = gModelSystem.actors[i];
         actor->_25D = 0;
         actor->_275 = g_Fielders[i]._1E6;
         if (g_GameLogic.gameStatus == GAME_STATUS_INNING_TRANSITION) {
@@ -120,7 +120,7 @@ void fn_3_6B144(void) {
 f32 fn_3_6AF9C(int idx) {
     UnkFE0Fielder* fielder = &g_Fielders[idx];
     FielderAnimationState* anim = &g_UnkAnimation_31EAC[idx];
-    f32 angle = fn_3_9FEA8(-fielder->_048 - HALF_PI);
+    f32 angle = NormalizeAngleRad(-fielder->_048 - HALF_PI);
     int target;
     int cur;
     int diff;
@@ -130,7 +130,7 @@ f32 fn_3_6AF9C(int idx) {
     }
     target = radToShortAngle(angle);
     cur = radToShortAngle(anim->angle);
-    diff = fn_3_9FCA4(cur, target);
+    diff = AngleDiffSigned(cur, target);
     if (diff > 0x800) {
         diff -= 0x1000;
     } else if (diff <= -0x800) {
@@ -175,8 +175,8 @@ void fn_3_6AEE0(void) {
     int i;
 
     for (i = 0; i < 9; i++) {
-        if (lbl_8036E548.actors[i] != NULL) {
-            lbl_8036E548.actors[i]->_25D = 0;
+        if (gModelSystem.actors[i] != NULL) {
+            gModelSystem.actors[i]->_25D = 0;
         }
     }
 }

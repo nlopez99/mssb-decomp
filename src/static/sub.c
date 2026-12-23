@@ -11,9 +11,9 @@
 #include "Dolphin/mtxext.h"
 
 extern OSThread* GXGetCurrentGXThread(void);
-extern void fn_800A7E00(void);
+extern void GraphicSetNtscOverscan(void);
 
-s32 lbl_803CBC60;
+s32 gProgressiveScan;
 
 // 4x4 white RGB5A3 texture, the default for SetDisplayStateTexture
 u16 lbl_800F76E0[16] ATTRIBUTE_ALIGN(32) = {
@@ -112,14 +112,14 @@ int challengeStarRelatedInd(int character, int mission)
     u8 def;
     s16 flags;
 
-    def = lbl_800E8558[character].set;
+    def = gCharInfoTable[character].set;
     status = starMissionCompletionTracker.characters[character].inGameMissionTracker[mission].starMissionStatus;
 
     if (status == -2) {
         return 1;
     }
     if (g_d_GameSettings.GameModeSelected == 5 && status == -1) {
-        flags = lbl_80109AE8[def][mission].flags;
+        flags = gStarMissionDefs[def][mission].flags;
         if (flags & 1) {
             return 0;
         }
@@ -136,7 +136,7 @@ int challengeStarRelatedInd(int character, int mission)
                 return 0;
             }
         }
-        if ((flags & 0x800) && starMissionCompletionTracker._44EF == 0 && starMissionCompletionTracker._44F0 == 0 && lbl_8034E9A0.captains[1] != 9) {
+        if ((flags & 0x800) && starMissionCompletionTracker._44EF == 0 && starMissionCompletionTracker._44F0 == 0 && gGameSetup.captains[1] != 9) {
             return 0;
         }
         return 1;
@@ -145,7 +145,7 @@ int challengeStarRelatedInd(int character, int mission)
 }
 
 // .text:0x800247E4 size:0x5C
-s32 fn_800247E4(s32 x, s32 y, s32 width, s32 bytes)
+s32 TexelOffset4x4(s32 x, s32 y, s32 width, s32 bytes)
 {
     return bytes * ((y / 4) * 4 * width + (x / 4) * 4 * 4 + (y % 4) * 4 + x % 4);
 }
@@ -177,7 +177,7 @@ static inline int findInsertionIndex(int (*compare)(const void*, const void*), v
 }
 
 // .text:0x800246D4 size:0x110
-void fn_800246D4(int (*compare)(const void*, const void*), void* src, void* dst, int size, int count)
+void InsertionSort(int (*compare)(const void*, const void*), void* src, void* dst, int size, int count)
 {
     int tail;
     int total;
@@ -188,7 +188,7 @@ void fn_800246D4(int (*compare)(const void*, const void*), void* src, void* dst,
     u8* buf;
 
     total = size * count;
-    buf = fn_800ACF34(0x20, total);
+    buf = HeapAllocHigh(0x20, total);
     n = 0;
     remaining = count;
     while (remaining-- != 0) {
@@ -203,11 +203,11 @@ void fn_800246D4(int (*compare)(const void*, const void*), void* src, void* dst,
         n++;
     }
     memcpy(dst, buf, total);
-    fn_800ACF14(buf);
+    HeapFreeHigh(buf);
 }
 
 // .text:0x800245EC size:0xE8
-void fn_800245EC(camera_803c639c_s* camera, Mtx view, Vec* points, f32* out, s32 count, s32 arg5)
+void ProjectToTexCoords(camera_803c639c_s* camera, Mtx view, Vec* points, f32* out, s32 count, s32 arg5)
 {
     Vec v;
     Mtx44 m;
@@ -275,7 +275,7 @@ void SetDisplayStateTexture(TextureDesc* tex, GXTexMapID map, u32 tlutName)
 }
 
 // .text:0x80024390 size:0x74
-void fn_80024390(camera_803c639c_s* camera, f32* p, s32 type)
+void MtxToProjectionv(camera_803c639c_s* camera, f32* p, s32 type)
 {
     s32 col = (type == GX_PERSPECTIVE) ? 2 : 3;
 
@@ -330,7 +330,7 @@ void gOz_GXSetTexture(GXTevMode mode, s32 frac, s32 useNormal)
 
 // .text:0x80023F0C size:0x278
 // Copies a rectangle of 4-bit, 8-bit or compressed texels between two textures, a tile at a time
-int fn_80023F0C(TextureDesc* src, TextureDesc* dst, int srcX, int srcY, int w, int h, int dstX, int dstY)
+int CopyTexelBlock(TextureDesc* src, TextureDesc* dst, int srcX, int srcY, int w, int h, int dstX, int dstY)
 {
     int srcStride;
     int dstStride;
@@ -393,7 +393,7 @@ int fn_80023F0C(TextureDesc* src, TextureDesc* dst, int srcX, int srcY, int w, i
 }
 
 // .text:0x80023EEC size:0x20
-void fn_80023EEC(VecRing* ring, Vec* buf, int capacity)
+void RingBufferInit(VecRing* ring, Vec* buf, int capacity)
 {
     ring->buf = buf;
     ring->capacity = capacity;
@@ -404,7 +404,7 @@ void fn_80023EEC(VecRing* ring, Vec* buf, int capacity)
 }
 
 // .text:0x80023E48 size:0xA4
-void fn_80023E48(VecRing* ring, Vec* v)
+void RingBufferPush(VecRing* ring, Vec* v)
 {
     ring->head = (ring->head + ring->step) % ring->capacity;
     if (ring->tail == ring->head) {
@@ -416,7 +416,7 @@ void fn_80023E48(VecRing* ring, Vec* v)
 }
 
 // .text:0x80023DFC size:0x4C
-BOOL fn_80023DFC(VecRing* ring, Vec* out)
+BOOL RingBufferPeekNewest(VecRing* ring, Vec* out)
 {
     if (ring->count != 0) {
         ring->cur = ring->head;
@@ -427,7 +427,7 @@ BOOL fn_80023DFC(VecRing* ring, Vec* out)
 }
 
 // .text:0x80023D98 size:0x64
-BOOL fn_80023D98(VecRing* ring, Vec* out)
+BOOL RingBufferStepBack(VecRing* ring, Vec* out)
 {
     if (ring->cur == ring->tail) {
         return FALSE;
@@ -438,7 +438,7 @@ BOOL fn_80023D98(VecRing* ring, Vec* out)
 }
 
 // .text:0x80023D4C size:0x4C
-BOOL fn_80023D4C(VecRing* ring, Vec* out)
+BOOL RingBufferPeekOldest(VecRing* ring, Vec* out)
 {
     if (ring->count != 0) {
         ring->cur = ring->tail;
@@ -449,25 +449,25 @@ BOOL fn_80023D4C(VecRing* ring, Vec* out)
 }
 
 // .text:0x80023D44 size:0x8
-void fn_80023D44(s32 progressive)
+void SetProgressiveScanFlag(s32 progressive)
 {
-    lbl_803CBC60 = progressive;
+    gProgressiveScan = progressive;
 }
 
 // .text:0x80023D3C size:0x8
-s32 fn_80023D3C(void)
+s32 GetProgressiveScan(void)
 {
-    return lbl_803CBC60;
+    return gProgressiveScan;
 }
 
 // .text:0x80023CF4 size:0x48
-void fn_80023CF4(s32 progressive)
+void SetProgressiveScan(s32 progressive)
 {
     if (progressive) {
         OSSetProgressiveMode(TRUE);
-        fn_800A7E00();
+        GraphicSetNtscOverscan();
     } else {
         OSSetProgressiveMode(FALSE);
     }
-    lbl_803CBC60 = progressive;
+    gProgressiveScan = progressive;
 }

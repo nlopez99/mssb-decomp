@@ -3,7 +3,7 @@
 #include "static/UnknownHomes_Static.h"
 
 // .text:0x80024C6C size:0xC0
-s32 fn_80024C6C(ModelActor* actor, s32 part) {
+s32 PickPoseAnimation(ModelActor* actor, s32 part) {
     if (actor->_274 == 0) {
         return -1;
     }
@@ -53,7 +53,7 @@ BOOL fn_80024C04(s32 id) {
     s32 i;
 
     for (i = 0; i < 6; i++) {
-        if (lbl_803CB748[i] == lbl_800E8558[id].set) {
+        if (lbl_803CB748[i] == gCharInfoTable[id].set) {
             if (g_d_GameSettings.characterSetUnlocked[i] == 0) {
                 return FALSE;
             }

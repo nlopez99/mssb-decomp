@@ -17,7 +17,7 @@ typedef struct {
 extern struct {
     /* 0x000 */ u8 _000[0xC04];
     /* 0xC04 */ UnkCC8Player _C04[4];
-} lbl_8036E548;
+} gModelSystem;
 
 extern struct {
     /* 0x00 */ u8 _00[0xC4];
@@ -30,16 +30,16 @@ typedef struct {
     /* 0x10 */ s16 _10;
 } UnkCC8Task;
 
-extern UnkCC8Task* lbl_803CC1B8;
+extern UnkCC8Task* gCurrentTask;
 
 extern u8 lbl_800F1D78[][16];
 
-extern BOOL fn_80022B68(void);
-extern void fn_80022CB4(void*, s32, s32, s32, void (*)(void*, void*, void*), void*);
+extern BOOL LoadQueuePump(void);
+extern void LoadQueuePush(void*, s32, s32, s32, void (*)(void*, void*, void*), void*);
 
 // .text:0x00059BCC size:0x60 mapped:0x80698C60
 BOOL fn_3_59BCC(s32 arg0) {
-    UnkCC8Task* task = lbl_803CC1B8;
+    UnkCC8Task* task = gCurrentTask;
 
     if (arg0 < 1) {
         return FALSE;
@@ -48,28 +48,28 @@ BOOL fn_3_59BCC(s32 arg0) {
         fn_8001AAA4();
     }
     if (task->_10 != 0) {
-        fn_3_6AEC0();
+        GameSceneClearPitchEffects();
         return TRUE;
     }
     return FALSE;
 }
 
 // .text:0x00059B20 size:0xAC mapped:0x80698BB4
-void fn_3_59B20(void) {
+void ToyFieldQueueCharLoads(void) {
     int i;
 
     if (g_d_GameSettings.GameModeSelected == GAME_TYPE_TOY_FIELD) {
         for (i = 0; i < 4; i++) {
-            UnkCC8Player* player = &lbl_8036E548._C04[i];
-            fn_80022CB4(lbl_800F1D78[player->_252 * 19 + 1], player->_00C, 0, 0, fn_3_59AC0, player);
+            UnkCC8Player* player = &gModelSystem._C04[i];
+            LoadQueuePush(lbl_800F1D78[player->_252 * 19 + 1], player->_00C, 0, 0, fn_3_59AC0, player);
         }
     }
 }
 
 // .text:0x00059AE4 size:0x3C mapped:0x80698B78
-BOOL fn_3_59AE4(void) {
+BOOL ToyFieldLoadQueuePump(void) {
     if (g_d_GameSettings.GameModeSelected == GAME_TYPE_TOY_FIELD) {
-        return fn_80022B68();
+        return LoadQueuePump();
     }
     return TRUE;
 }
@@ -80,7 +80,7 @@ void fn_3_59AC0(void* file, void* dst, void* user) {
 }
 
 // .text:0x00059A90 size:0x30 mapped:0x80698B24
-void fn_3_59A90(void) {
+void ResetPlayCallQueue(void) {
     g_UnkSound_32718.queue[0] = 0;
     g_UnkSound_32718.queue[1] = 0;
     g_UnkSound_32718.queue[2] = 0;
@@ -92,7 +92,7 @@ void fn_3_59A90(void) {
 }
 
 // .text:0x00059918 size:0x178 mapped:0x806989AC
-void fn_3_59918(int arg0, int arg1) {
+void QueuePlayCall(int arg0, int arg1) {
     int i;
 
     if (g_Stats.replayInd != 0) {
@@ -110,10 +110,10 @@ void fn_3_59918(int arg0, int arg1) {
         return;
     }
     if (g_d_GameSettings.GameModeSelected == GAME_TYPE_TOY_FIELD && arg0 == 5) {
-        if (lbl_3_common_bss_32724._D3 != 0) {
+        if (gGameScene._D3 != 0) {
             return;
         }
-        lbl_3_common_bss_32724._D3 = 1;
+        gGameScene._D3 = 1;
     }
     if (g_GameLogic.playOver != 0) {
         return;

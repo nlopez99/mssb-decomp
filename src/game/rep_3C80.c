@@ -24,16 +24,16 @@ typedef struct {
 extern struct {
     /* 0x000 */ u8 _000[0x4];
     /* 0x004 */ s32 _004;
-} lbl_3_common_bss_35154;
+} gStadiumFx;
 
 #define PACK_RGB(r, g, b) ((((r) & 0xFF) << 24) | (((g) & 0xFF) << 16) | (((b) & 0xFF) << 8))
 
 extern u8 lbl_800FC0FC[][3];
 
-extern void fn_8002955C(Vec* pos, s32 arg1, Unk3C80Burst* burst);
-extern void fn_80030D88(Vec* pos, Vec* dir, void* effect, s32 id);
-extern void fn_80031CA4(Vec* pos, Unk3C80Glow* glow);
-extern s32 fn_8004AD54(u8 stadium, s32 type);
+extern void ParticleSpawnSpin(Vec* pos, s32 arg1, Unk3C80Burst* burst);
+extern void ParticleSpawnIntoKind(Vec* pos, Vec* dir, void* effect, s32 id);
+extern void ParticleSpawnKind5(Vec* pos, Unk3C80Glow* glow);
+extern s32 StadiumImpactFxKind(u8 stadium, s32 type);
 
 static Unk3C80Glow lbl_3_data_27D58 = {
     0, { 4, 10, 70000, 30000, 78000, 30, 10, 109000, 101000, 0, 30, 12800000, 0, 0, 0 }, 0, { 0xFFFFFF00, 0, 75000 },
@@ -50,35 +50,35 @@ static Unk3C80Burst lbl_3_data_27E4C = {
 static s32 lbl_3_data_27EA0[8] = { 30000, 30000, 24000 };
 
 // .text:0x0015F648 size:0x22C mapped:0x8079E6DC
-void fn_3_15F648(s32 type, s32 mode, Vec* pos, Vec* vel) {
+void SpawnBallImpactFx(s32 type, s32 mode, Vec* pos, Vec* vel) {
     s32 kind;
 
     switch (type) {
     case 10:
-        fn_80064344(pos, vel);
+        SpawnBallImpactRing(pos, vel);
         break;
     default:
         if (mode == 1) {
             if (PSVECMag(vel) >= lbl_3_data_27EA0[1] / 100000.0f) {
-                lbl_3_data_27DA8._00 = lbl_3_common_bss_35154._004;
-                lbl_3_data_27DFC._00 = lbl_3_common_bss_35154._004;
-                fn_8002955C(pos, 0, &lbl_3_data_27DA8);
-                fn_80030D88(pos, vel, &lbl_3_data_27DFC, 5);
+                lbl_3_data_27DA8._00 = gStadiumFx._004;
+                lbl_3_data_27DFC._00 = gStadiumFx._004;
+                ParticleSpawnSpin(pos, 0, &lbl_3_data_27DA8);
+                ParticleSpawnIntoKind(pos, vel, &lbl_3_data_27DFC, 5);
             }
         } else {
-            kind = fn_8004AD54(g_d_GameSettings.StadiumID, type);
+            kind = StadiumImpactFxKind(g_d_GameSettings.StadiumID, type);
             if (PSVECMag(vel) >= lbl_3_data_27EA0[0] / 100000.0f) {
-                lbl_3_data_27D58._00 = lbl_3_common_bss_35154._004;
+                lbl_3_data_27D58._00 = gStadiumFx._004;
                 lbl_3_data_27D58._40 = PACK_RGB(lbl_800FC0FC[kind][0], lbl_800FC0FC[kind][1], lbl_800FC0FC[kind][2]);
-                fn_80031CA4(pos, &lbl_3_data_27D58);
+                ParticleSpawnKind5(pos, &lbl_3_data_27D58);
             }
             if (PSVECMag(vel) >= lbl_3_data_27EA0[2] / 100000.0f) {
                 switch (kind) {
                 case 1:
                 case 3:
                 case 7:
-                    lbl_3_data_27E4C._00 = lbl_3_common_bss_35154._004;
-                    fn_8002955C(pos, 0, &lbl_3_data_27E4C);
+                    lbl_3_data_27E4C._00 = gStadiumFx._004;
+                    ParticleSpawnSpin(pos, 0, &lbl_3_data_27E4C);
                     break;
                 }
             }

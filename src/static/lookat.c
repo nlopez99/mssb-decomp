@@ -43,12 +43,12 @@ extern struct {
     /* 0x0064 */ u8 _0064[0xC04 - 0x64];
     /* 0x0C04 */ LookActor players[13];
     /* 0x2C50 */ LookActor* fielders[13];
-} lbl_8036E548;
+} gModelSystem;
 
-extern void fn_800B2DD0(LookModel* model, LookBone* bone);
+extern void ACTBuildBoneMatrices(LookModel* model, LookBone* bone);
 
 // .text:0x80026134 size:0x2C8
-void fn_80026134(s32 index, Vec* target)
+void TurnBoneToPoint(s32 index, Vec* target)
 {
     Control ctrl;
     Mtx m;
@@ -57,7 +57,7 @@ void fn_80026134(s32 index, Vec* target)
     Vec axis;
     Quaternion q;
     Quaternion q2;
-    LookActor* fielder = lbl_8036E548.fielders[index];
+    LookActor* fielder = gModelSystem.fielders[index];
     LookActor* actor;
     LookModelRef* ref;
     LookModel* model;
@@ -70,10 +70,10 @@ void fn_80026134(s32 index, Vec* target)
 
     if (fielder != NULL) {
         actor = fielder;
-        ref = &lbl_8036E548.slots[fielder->slot].ref;
+        ref = &gModelSystem.slots[fielder->slot].ref;
     } else {
-        actor = &lbl_8036E548.players[index];
-        ref = &lbl_8036E548.slots[index].ref;
+        actor = &gModelSystem.players[index];
+        ref = &gModelSystem.slots[index].ref;
     }
     model = ref->model;
     boneIndex = actor->headBone;
@@ -118,12 +118,12 @@ void fn_80026134(s32 index, Vec* target)
         q2.z = axis.z * s;
         PSQUATMultiply(&q, &q2, &q);
         CTRLSetQuat(&bone->ctrl, q.x, q.y, q.z, q.w);
-        fn_800B2DD0(model, bone);
+        ACTBuildBoneMatrices(model, bone);
     }
 }
 
 // .text:0x80026130 size:0x4
-// The challenge scene calls this after fn_80026134. The retail body is empty.
+// The challenge scene calls this after TurnBoneToPoint. The retail body is empty.
 void fn_80026130(s32 index, void* data, f32 arg2)
 {
 }

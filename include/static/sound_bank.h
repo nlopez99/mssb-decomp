@@ -4,7 +4,7 @@
 #include "mssbTypes.h"
 #include "musyx/musyx.h"
 
-// A sound group file once loaded: offsets that fn_80021980 turns into pointers
+// A sound group file once loaded: offsets that FixupRelocHeader turns into pointers
 typedef struct SoundGroupData {
     /* 0x00 */ void* proj;
     /* 0x04 */ u32 _04;
@@ -51,13 +51,13 @@ typedef struct SoundBank {
     /* 0x39B */ u8 _39B;
 } SoundBank; // size: 0x39C
 
-extern SoundBank lbl_800EF808;
+extern SoundBank gSoundSystem;
 
 // Each frame the loader calls back with its state byte until the callback returns zero.
 typedef BOOL (*SoundGroupCallback)(u8* arg);
 
-BOOL fn_80021518(u16 group, SoundGroupData* data);
-BOOL fn_8002158C(u8* arg);
-void fn_800216F8(u8 group, SoundGroupCallback callback);
+BOOL PushSoundGroup(u16 group, SoundGroupData* data);
+BOOL PushDefaultSoundGroup(u8* arg);
+void QueueSoundFileLoad(u8 group, SoundGroupCallback callback);
 
 #endif // !__STATIC_SOUND_BANK_H_

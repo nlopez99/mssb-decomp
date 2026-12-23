@@ -39,10 +39,10 @@ u8 lbl_803CBD18;
 u8 lbl_80108DB8[33] = { 0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x18, 0x1B, 0x1C, 0x21, 0x25, 0x26, 0x27, 0x28, 0x29, 0x30, 0x11 };
 u8 lbl_80108DDC[22] = { 0x16, 0x17, 0x19, 0x1A, 0x1D, 0x1E, 0x1F, 0x20, 0x22, 0x23, 0x24, 0x2A, 0x2B, 0x2C, 0x2D, 0x2E, 0x2F, 0x31, 0x32, 0x33, 0x34, 0x35 };
 s16 lbl_80108DF4[33] = { 0x1C4, 0x1C5, 0x1CA, 0x1CB, 0x1C6, 0x1C7, 0x1CC, 0x1DE, 0x1DF, 0x1CE, 0x1C8, 0x1C9, 0x1DB, 0x1D4, 0x1D6, 0x1D5, 0x1DD, 0x1CD, 0x1D0, 0x1CF, 0x1DC, 0x1D1, 0x1D2, 0x1E1, 0x1D3, 0x1E3, 0x1D7, 0x1D8, 0x1E2, 0x1D9, 0x1DA, 0x1E0, 0x1E5 };
-s16 lbl_80108E38[69] = { 0x284, 0x285, 0x286, 0x287, 0x288, 0x289, 0x28A, 0x28B, 0x28C, 0x28D, 0x28E, 0x28F, 0x290, 0x291, 0x292, 0x293, 0x294, 0x295, 0x296, 0x297, 0x298, 0x299, 0x29A, 0x29B, 0x29C, 0x29D, 0x29E, 0x29F, 0x2A0, 0x2A1, 0x2A2, 0x2A3, 0x2A4, 0x2A5, 0x2A6, 0x2A7, 0x2A8, 0x2A9, 0x2AA, 0x2AB, 0x2AC, 0x2AD, 0x2AE, 0x2AF, 0x2B0, 0x2B1, 0x2B2, 0x2B3, 0x2B4, 0x2B5, 0x2B6, 0x2B7, 0x2B8, 0x2B9, 0x2BA, 0x2BB, 0x2BC, 0x2BD, 0x2BE, 0x2BF, 0x2C0, 0x2C1, 0x2C2, 0x2C3, 0x2C4, 0x2C5, 0x2C6, 0x2C7, 0x2C8 };
+s16 gSoundEffectIds[69] = { 0x284, 0x285, 0x286, 0x287, 0x288, 0x289, 0x28A, 0x28B, 0x28C, 0x28D, 0x28E, 0x28F, 0x290, 0x291, 0x292, 0x293, 0x294, 0x295, 0x296, 0x297, 0x298, 0x299, 0x29A, 0x29B, 0x29C, 0x29D, 0x29E, 0x29F, 0x2A0, 0x2A1, 0x2A2, 0x2A3, 0x2A4, 0x2A5, 0x2A6, 0x2A7, 0x2A8, 0x2A9, 0x2AA, 0x2AB, 0x2AC, 0x2AD, 0x2AE, 0x2AF, 0x2B0, 0x2B1, 0x2B2, 0x2B3, 0x2B4, 0x2B5, 0x2B6, 0x2B7, 0x2B8, 0x2B9, 0x2BA, 0x2BB, 0x2BC, 0x2BD, 0x2BE, 0x2BF, 0x2C0, 0x2C1, 0x2C2, 0x2C3, 0x2C4, 0x2C5, 0x2C6, 0x2C7, 0x2C8 };
 u8 lbl_80108EC4[12] = { 0x00, 0x04, 0x0A, 0x02, 0x06, 0x09, 0x01, 0x05, 0x0B, 0x03, 0x11, 0x13 };
 u8 lbl_80108ED0[12] = { 0x00, 0x01, 0x04, 0x05, 0x06, 0x11, 0x0A, 0x0B, 0x02, 0x03, 0x09, 0x13 };
-s16 lbl_80108EDC[9][5] = {
+s16 gCharVariantGroups[9][5] = {
     { 0xC, 0x2A, -1, -1, -1 },
     { 0xD, 0x1D, 0x1E, 0x1F, 0x20 },
     { 0x14, 0x2B, -1, -1, -1 },
@@ -102,15 +102,15 @@ u8 lbl_80109054[2][4][5] = {
 u8 lbl_803CB8D0[8] = { 3, 2, 1 };
 
 // .text:0x800698F8 size:0x170
-s32 fn_800698F8(s32 charId) {
+s32 CharSoundGroupIndex(s32 charId) {
     s32 i;
 
     for (i = 0; i < 32; i++) {
         if (lbl_80108DB8[i] == charId) {
-            if (i == 17 && lbl_8034E9A0._48AE != 0) {
+            if (i == 17 && gGameSetup._48AE != 0) {
                 i = 32;
             }
-            lbl_8034E9A0._48AE = 0;
+            gGameSetup._48AE = 0;
             return i;
         }
     }
@@ -159,7 +159,7 @@ s32 fn_800698F8(s32 charId) {
                     charId = 0x17;
                     break;
                 }
-                lbl_8034E9A0._48AE = 0;
+                gGameSetup._48AE = 0;
                 return charId;
             }
         }
@@ -172,29 +172,29 @@ s32 fn_800698F8(s32 charId) {
 }
 
 // .text:0x80069854 size:0xA4
-void fn_80069854(void) {
+void TeamLocateCaptains(void) {
     s32 team;
     s32 i;
 
     for (team = 0; team < 2; team++) {
         for (i = 0; i < 9; i++) {
-            if (lbl_8034E9A0.captains[team] == inMemRoster[team][i].stats.CharID) {
-                lbl_8034E9A0.captainSlots[team] = i;
+            if (gGameSetup.captains[team] == inMemRoster[team][i].stats.CharID) {
+                gGameSetup.captainSlots[team] = i;
             }
         }
     }
 }
 
 // .text:0x800697B0 size:0xA4
-s32 fn_800697B0(void) {
+s32 TextLoadMenuTableStep(void) {
     switch (lbl_803CBD24.fontLoadStep) {
     case 0:
-        lbl_80366B18.fonts[1] = ARAMTransfer((AssetLoadInstructions*)lbl_80109044, NULL, 1, 0);
+        gText.fonts[1] = ARAMTransfer((AssetLoadInstructions*)lbl_80109044, NULL, 1, 0);
         lbl_803CBD24.fontLoadStep++;
         break;
     case 1:
-        if (lbl_803C6CF8.transfer.idle == 1) {
-            fn_800111B4(lbl_80366B18.fonts[1]);
+        if (gDvdSys.transfer.idle == 1) {
+            FixupOffsetTable(gText.fonts[1]);
             lbl_803CBD24.fontLoadStep = 0;
             return 0;
         }
@@ -244,12 +244,12 @@ static inline void buildTeamChemistry(u8 team) {
         for (j = 0; j < 9; j++) {
             sortChemistrySlot(list, j);
         }
-        memcpy(lbl_8034E9A0._47F9[(s32)team][i], list, 9);
+        memcpy(gGameSetup._47F9[(s32)team][i], list, 9);
     }
 }
 
 // .text:0x80068838 size:0xF78
-void fn_80068838(void) {
+void ChallengeBuildRosters(void) {
     s8 pool[54];
     u8 n;
     s32 i;
@@ -265,9 +265,9 @@ void fn_80068838(void) {
     memset(pool, -1, sizeof(pool));
     for (i = 0; i < 54; i++) {
         if ((s32)starMissionCompletionTracker.characters[i].recruitmentStatus == 2) {
-            if (fn_80067B40(0, i, 1)) {
+            if (MarkCharVariantGroup(0, i, 1)) {
                 for (j = 0; j < 9; j++) {
-                    if (i == lbl_80108EDC[j][0]) {
+                    if (i == gCharVariantGroups[j][0]) {
                         break;
                     }
                 }
@@ -278,7 +278,7 @@ void fn_80068838(void) {
             pool[n++] = i;
         }
     }
-    lbl_8034E9A0.captains[1] = 0x13;
+    gGameSetup.captains[1] = 0x13;
     if (starMissionCompletionTracker._4445 != 0) {
         for (i = 0; i < 12; i++) {
             if (starMissionCompletionTracker._441D == lbl_80108EC4[i]) {
@@ -289,13 +289,13 @@ void fn_80068838(void) {
         for (i = 0; i < 2; i++) {
             for (slot = 0; slot < 9; slot++) {
                 if (i == 0) {
-                    id = lbl_8034E9A0.lineups[color][0][slot];
+                    id = gGameSetup.lineups[color][0][slot];
                 } else {
-                    id = lbl_8034E9A0.lineups[11][0][slot];
+                    id = gGameSetup.lineups[11][0][slot];
                 }
                 dst = &inMemRoster[i][slot];
-                copyRosterEntry(dst, &lbl_8034E9A0.chars[(u8)(id / 9)][(u8)(id % 9)]);
-                lbl_803C6724.character[i][slot] = id;
+                copyRosterEntry(dst, &gGameSetup.chars[(u8)(id / 9)][(u8)(id % 9)]);
+                gTeamPicks.character[i][slot] = id;
             }
         }
         fn_80067C48(0);
@@ -316,14 +316,14 @@ void fn_80068838(void) {
                 if (i == 0) {
                     id = starMissionCompletionTracker.slots[slot].charId;
                 } else {
-                    id = lbl_8034E9A0.lineups[11][0][slot];
+                    id = gGameSetup.lineups[11][0][slot];
                     if (id != 0x13 && n != 0) {
                         do {
                             r = randRange_FUN_80042bf0(0, n - 1);
                             id = pool[r];
                         } while (id == -1);
                         pool[r] = -1;
-                        lbl_8034E9A0._4757[id] = 1;
+                        gGameSetup._4757[id] = 1;
                         for (j = 0; j < n - 1; j++) {
                             for (k = j + 1; k < n; k++) {
                                 if (pool[j] == -1) {
@@ -337,7 +337,7 @@ void fn_80068838(void) {
                     }
                 }
                 dst = &inMemRoster[i][slot];
-                copyRosterEntry(dst, &lbl_8034E9A0.chars[(u8)(id / 9)][(u8)(id % 9)]);
+                copyRosterEntry(dst, &gGameSetup.chars[(u8)(id / 9)][(u8)(id % 9)]);
                 if (i == 0) {
                     lbl_80354720[i][slot].rosterIndex = slot;
                     lbl_80354720[i][slot].battingSlot = *(s8*)&starMissionCompletionTracker.slots[slot].battingSlot;
@@ -345,7 +345,7 @@ void fn_80068838(void) {
                     inMemRoster[i][slot].stats.FieldingArm = starMissionCompletionTracker.slots[slot]._4 / 2;
                     inMemRoster[i][slot].stats.BattingStance = starMissionCompletionTracker.slots[slot]._4 % 2;
                 }
-                lbl_803C6724.character[i][slot] = id;
+                gTeamPicks.character[i][slot] = id;
             }
             if (i != 0) {
                 unsure_FillRosterPositions(1);
@@ -356,39 +356,39 @@ void fn_80068838(void) {
         fn_80067C48(1);
     }
     buildTeamChemistry(0);
-    fn_80069854();
-    fn_8006496C();
-    fn_80069854();
-    fn_800678CC(0);
-    fn_800678CC(1);
+    TeamLocateCaptains();
+    GameSetPlayerPorts();
+    TeamLocateCaptains();
+    TeamComputeNameIndex(0);
+    TeamComputeNameIndex(1);
 }
 
 // .text:0x8006877C size:0xBC
-void fn_8006877C(u8 index) {
-    if (lbl_800EF808._398 != 0) {
-        fn_800A8878(lbl_800E88A4[index][0], lbl_800E88A4[index][0]);
+void PlayStreamTrack(u8 index) {
+    if (gSoundSystem._398 != 0) {
+        SetStreamVolume(lbl_800E88A4[index][0], lbl_800E88A4[index][0]);
         if (index == 12) {
-            fn_800A8AB0(0);
+            StreamSetLoop(0);
         } else {
-            fn_800A8AB0(2);
+            StreamSetLoop(2);
         }
-        fn_800A8E30(&lbl_800E87B4[index], &lbl_8034E478[index], 0, NULL);
-        fn_800A86B4(4);
-        fn_800A86B4(1);
+        StreamAdd(&lbl_800E87B4[index], &lbl_8034E478[index], 0, NULL);
+        StreamCommandSync(4);
+        StreamCommandSync(1);
     }
 }
 
 // .text:0x80068720 size:0x5C
-void fn_80068720(u8 index) {
-    if (lbl_800EF808._398 != 0) {
-        fn_800A86B4(3);
-        fn_800A8B78(&lbl_802E4CE8.entries[index]);
+void StreamSlotRemove(u8 index) {
+    if (gSoundSystem._398 != 0) {
+        StreamCommandSync(3);
+        StreamRemove(&lbl_802E4CE8.entries[index]);
     }
 }
 
 // .text:0x8006862C size:0xF4
-s32 fn_8006862C(u32 frames, u8 target) {
-    u8 vol = fn_800A8864() >> 8;
+s32 StreamFadeOutStep(u32 frames, u8 target) {
+    u8 vol = GetStreamVolume() >> 8;
 
     if (lbl_803CBD18 == 0) {
         lbl_803CBD20 = vol / (frames / 60);
@@ -408,14 +408,14 @@ s32 fn_8006862C(u32 frames, u8 target) {
         lbl_803CBD18 = 0;
         return 0;
     }
-    fn_800A8878(vol, vol);
+    SetStreamVolume(vol, vol);
     lbl_803CBD19++;
     return 1;
 }
 
 // .text:0x80068514 size:0x118
-s32 fn_80068514(u32 frames, u8 target) {
-    lbl_803CBD1F = fn_800A8864() >> 8;
+s32 StreamFadeInStep(u32 frames, u8 target) {
+    lbl_803CBD1F = GetStreamVolume() >> 8;
     if (lbl_803CBD1F >= target) {
         lbl_803CBD1F = target;
         return 0;
@@ -435,17 +435,17 @@ s32 fn_80068514(u32 frames, u8 target) {
         lbl_803CBD1D = 0;
         lbl_803CBD1E = 0;
         lbl_803CBD1C = 0;
-        fn_800A8878(target, target);
+        SetStreamVolume(target, target);
         return 0;
     }
-    fn_800A8878(lbl_803CBD1F, lbl_803CBD1F);
+    SetStreamVolume(lbl_803CBD1F, lbl_803CBD1F);
     lbl_803CBD1D++;
     return 1;
 }
 
 // .text:0x800684A4 size:0x70
-void fn_800684A4(void) {
-    s32* ids = lbl_8034E9A0.captains;
+void PickRandomCaptains(void) {
+    s32* ids = gGameSetup.captains;
 
     ids[0] = lbl_80108EC4[randRange_FUN_80042bf0(0, 12)];
     do {
@@ -454,7 +454,7 @@ void fn_800684A4(void) {
 }
 
 // .text:0x80067F70 size:0x534
-void fn_80067F70(u8 team) {
+void TeamFillCpuRoster(u8 team) {
     s32 n;
     s8 pool[54];
     s32 cap;
@@ -465,13 +465,13 @@ void fn_80067F70(u8 team) {
     s8 idx;
     s16 v;
 
-    cap = lbl_8034E9A0.captains[team];
-    lbl_803C6724.character[team][0] = cap;
+    cap = gGameSetup.captains[team];
+    gTeamPicks.character[team][0] = cap;
     fn_80067C48(team);
     memset(pool, -1, sizeof(pool));
     for (i = 0; i < 54; i++) {
-        if (lbl_8034E9A0._4757[lbl_8034E9A0._478D[team][i]] == 0) {
-            pool[i] = lbl_8034E9A0._478D[team][i];
+        if (gGameSetup._4757[gGameSetup._478D[team][i]] == 0) {
+            pool[i] = gGameSetup._478D[team][i];
         }
     }
     for (n = 1; n < 9; n++) {
@@ -490,14 +490,14 @@ void fn_80067F70(u8 team) {
             pick = pool[idx];
         } while (pick == -1);
         pool[idx] = -1;
-        lbl_8034E9A0._4757[pick] = 1;
-        fn_80067B40(0, pick, 1);
+        gGameSetup._4757[pick] = 1;
+        MarkCharVariantGroup(0, pick, 1);
         for (i = 0; i < 9; i++) {
             for (j = 0; j < 5; j++) {
-                if (pick == lbl_80108EDC[i][j]) {
-                    pick = lbl_80108EDC[i][0];
+                if (pick == gCharVariantGroups[i][j]) {
+                    pick = gCharVariantGroups[i][0];
                     for (k = 0; k < 5; k++) {
-                        v = lbl_80108EDC[i][k];
+                        v = gCharVariantGroups[i][k];
                         if (v != -1) {
                             for (j = 0; j < 54; j++) {
                                 if (pool[j] == v) {
@@ -511,15 +511,15 @@ void fn_80067F70(u8 team) {
             }
         }
     found:
-        lbl_803C6724.character[team][n] = pick;
-        lbl_803C6724.chemistry[team][n] = lbl_8034E9A0.chars[pick / 9][pick % 9].stats.chemistryById[cap];
+        gTeamPicks.character[team][n] = pick;
+        gTeamPicks.chemistry[team][n] = gGameSetup.chars[pick / 9][pick % 9].stats.chemistryById[cap];
     }
     for (i = 0; i < 9; i++) {
         lbl_80354720[team][i].position = i;
         lbl_80354720[team][i].battingSlot = i;
         lbl_80354720[team][i].rosterIndex = i;
     }
-    fn_800670A0(team);
+    RateTeamChemistry(team);
 }
 
 // .text:0x80067C48 size:0x328
@@ -531,12 +531,12 @@ void fn_80067C48(u8 team) {
     u8 best;
     u8 t2;
     u8 t;
-    s32 cap = lbl_8034E9A0.captains[team];
+    s32 cap = gGameSetup.captains[team];
     s32 col = cap % 9;
     s32 row = cap / 9;
 
     for (i = 0; i < 54; i++) {
-        chem[i] = lbl_8034E9A0.chars[row][col].stats.chemistryById[i];
+        chem[i] = gGameSetup.chars[row][col].stats.chemistryById[i];
         ids[i] = i;
     }
     for (i = 0; i < 54; i++) {
@@ -554,12 +554,12 @@ void fn_80067C48(u8 team) {
         }
     }
     for (i = 0; i < 54; i++) {
-        lbl_8034E9A0._478D[team][i] = ids[i];
+        gGameSetup._478D[team][i] = ids[i];
     }
 }
 
 // .text:0x80067B40 size:0x108
-u8 fn_80067B40(s32 arg0, u8 id, u8 value) {
+u8 MarkCharVariantGroup(s32 arg0, u8 id, u8 value) {
     s32 i;
     s32 j;
     s32 k;
@@ -569,10 +569,10 @@ u8 fn_80067B40(s32 arg0, u8 id, u8 value) {
     }
     for (i = 0; i < 9; i++) {
         for (j = 0; j < 5; j++) {
-            if (id == lbl_80108EDC[i][j]) {
+            if (id == gCharVariantGroups[i][j]) {
                 for (k = 0; k < 5; k++) {
-                    if (lbl_80108EDC[i][k] != -1 && value != 2) {
-                        lbl_8034E9A0._4757[lbl_80108EDC[i][k]] = value;
+                    if (gCharVariantGroups[i][k] != -1 && value != 2) {
+                        gGameSetup._4757[gCharVariantGroups[i][k]] = value;
                     }
                 }
                 return 1;
@@ -583,19 +583,19 @@ u8 fn_80067B40(s32 arg0, u8 id, u8 value) {
 }
 
 // .text:0x80067AC8 size:0x78
-s16 fn_80067AC8(s16 id, s8 slot) {
+s16 GetCharVariant(s16 id, s8 slot) {
     s32 i;
     s32 j;
 
     for (i = 0; i < 9; i++) {
         for (j = 0; j < 5; j++) {
-            if (id == lbl_80108EDC[i][j]) {
+            if (id == gCharVariantGroups[i][j]) {
                 if (slot == -1) {
                     return id;
                 }
-                return lbl_80108EDC[i][slot];
+                return gCharVariantGroups[i][slot];
             }
-            if (lbl_80108EDC[i][j] == -1) {
+            if (gCharVariantGroups[i][j] == -1) {
                 break;
             }
         }
@@ -604,7 +604,7 @@ s16 fn_80067AC8(s16 id, s8 slot) {
 }
 
 // .text:0x800678CC size:0x1FC
-void fn_800678CC(s32 team) {
+void TeamComputeNameIndex(s32 team) {
     s32 captain;
     s8 color = -1;
     int i;
@@ -612,12 +612,12 @@ void fn_800678CC(s32 team) {
 
     if (g_d_GameSettings.GameModeSelected == 5) {
         if (team == 0) {
-            captain = lbl_8034E9A0.captains[team] = starMissionCompletionTracker._441D;
+            captain = gGameSetup.captains[team] = starMissionCompletionTracker._441D;
         } else {
-            captain = lbl_8034E9A0.captains[team] = starMissionCompletionTracker.signedOpponentCaptain;
+            captain = gGameSetup.captains[team] = starMissionCompletionTracker.signedOpponentCaptain;
         }
     } else {
-        captain = lbl_8034E9A0.captains[team];
+        captain = gGameSetup.captains[team];
     }
     for (i = 0; i < 12; i++) {
         if (captain == lbl_80108ED0[i]) {
@@ -627,14 +627,14 @@ void fn_800678CC(s32 team) {
     }
     rank = fn_800675C4(team, captain);
     if (rank == 0) {
-        rank = fn_80067264(team, captain);
+        rank = TeamClassMajority(team, captain);
         if (rank != 0) {
-            lbl_8034E9A0.logos[team] = rank - 1 + color * 4;
+            gGameSetup.logos[team] = rank - 1 + color * 4;
         } else {
-            lbl_8034E9A0.logos[team] = (color + 1) * 4 - 1;
+            gGameSetup.logos[team] = (color + 1) * 4 - 1;
         }
     } else {
-        lbl_8034E9A0.logos[team] = rank - 1 + color * 4;
+        gGameSetup.logos[team] = rank - 1 + color * 4;
     }
 }
 
@@ -644,7 +644,7 @@ static inline s32 findFamily(s32 id) {
 
     for (row = 0; row < 9; row++) {
         for (c = 0; c < 5; c++) {
-            if (id == lbl_80108EDC[row][c]) {
+            if (id == gCharVariantGroups[row][c]) {
                 return row;
             }
         }
@@ -677,7 +677,7 @@ u8 fn_800675C4(s32 team, s32 captain) {
     for (n = 0; n < 2; n++) {
         for (k = 0; k < 4; k++) {
             for (i = 0; i < 9; i++) {
-                if (lbl_803C6724.character[team][i] == lbl_80108F38[captainIndex * 2 + n][k]) {
+                if (gTeamPicks.character[team][i] == lbl_80108F38[captainIndex * 2 + n][k]) {
                     found[k] = 1;
                     count++;
                 }
@@ -692,7 +692,7 @@ u8 fn_800675C4(s32 team, s32 captain) {
                 if (row != -1) {
                     for (c = 1; c < 5; c++) {
                         for (i = 0; i < 9; i++) {
-                            if (lbl_803C6724.character[team][i] == lbl_80108EDC[row][c]) {
+                            if (gTeamPicks.character[team][i] == gCharVariantGroups[row][c]) {
                                 count++;
                                 found[k] = 1;
                                 if (count == 4) {
@@ -715,7 +715,7 @@ u8 fn_800675C4(s32 team, s32 captain) {
 }
 
 // .text:0x80067264 size:0x360
-u8 fn_80067264(s32 team, s32 captain) {
+u8 TeamClassMajority(s32 team, s32 captain) {
     s32 counts[4];
     s32 attr[2][9];
     s32 i;
@@ -729,9 +729,9 @@ u8 fn_80067264(s32 team, s32 captain) {
     }
     for (j = 0; j < 9; j++) {
         attr[team][j] = 0;
-        row = lbl_803C6724.character[team][j] / 9;
-        col = lbl_803C6724.character[team][j] % 9;
-        attr[team][j] = lbl_8034E9A0.chars[row][col].stats.CharacterClass;
+        row = gTeamPicks.character[team][j] / 9;
+        col = gTeamPicks.character[team][j] % 9;
+        attr[team][j] = gGameSetup.chars[row][col].stats.CharacterClass;
     }
     for (j = 0; j < 12; j++) {
         if (captain == lbl_80108ED0[j]) {
@@ -756,7 +756,7 @@ u8 fn_80067264(s32 team, s32 captain) {
 }
 
 // .text:0x800671FC size:0x68
-void fn_800671FC(void) {
+void PickRandomStadium(void) {
     u8 stadium;
 
     if (lbl_80361B20[0xF5] != 0) {
@@ -770,7 +770,7 @@ void fn_800671FC(void) {
 }
 
 // .text:0x800670A0 size:0x15C
-void fn_800670A0(u8 team) {
+void RateTeamChemistry(u8 team) {
     s32 i;
     s32 sum = 0;
     s32 avg = 0;
@@ -778,8 +778,8 @@ void fn_800670A0(u8 team) {
     s8 rank = 0;
 
     for (i = 0; i < 9; i++) {
-        if (lbl_803C6724.chemistry[team][i] != 0 && lbl_803C6724.character[team][i] != lbl_8034E9A0.captains[team]) {
-            sum += lbl_803C6724.chemistry[team][i];
+        if (gTeamPicks.chemistry[team][i] != 0 && gTeamPicks.character[team][i] != gGameSetup.captains[team]) {
+            sum += gTeamPicks.chemistry[team][i];
             count++;
         }
     }
@@ -797,7 +797,7 @@ void fn_800670A0(u8 team) {
     } else if (avg <= 14 && avg > 0) {
         rank = 1;
     }
-    lbl_8034E9A0.stars[team] = rank;
+    gGameSetup.stars[team] = rank;
 }
 
 // Keep the chemistry byte in the caller so the compiler retains both roster addresses.
@@ -832,7 +832,7 @@ void fn_80066EAC(u8 team) {
         for (j = 0; j < 9; j++) {
             sortChemistrySlot(list, j);
         }
-        memcpy(lbl_8034E9A0._47F9[(s32)team][i], list, 9);
+        memcpy(gGameSetup._47F9[(s32)team][i], list, 9);
     }
 }
 
@@ -879,7 +879,7 @@ void characterSelectScreen(u8 team) {
         captains[i] = -1;
         fielders[i] = -1;
         ids[i] = inMemRoster[team][i].stats.CharID;
-        oldPos[i] = lbl_803C6724.position[team][i];
+        oldPos[i] = gTeamPicks.position[team][i];
     }
     fielders[lbl_80109054[0][inMemRoster[team][0].stats.CharacterClass][0]] = inMemRoster[team][0].stats.CharID;
     n = 0;
@@ -892,7 +892,7 @@ void characterSelectScreen(u8 team) {
     }
     if (captains[0] != -1) {
         if (captains[1] == -1) {
-            CharacterStats* player = &lbl_8034E9A0.chars[(u8)(captains[0] / 9)][(u8)(captains[0] % 9)];
+            CharacterStats* player = &gGameSetup.chars[(u8)(captains[0] / 9)][(u8)(captains[0] % 9)];
 
             pos = lbl_80109054[0][player->stats.CharacterClass];
             PLACE_FIELDER(captains[0]);
@@ -903,7 +903,7 @@ void characterSelectScreen(u8 team) {
                 }
                 id = inMemRoster[team][captains[i]].stats.CharID;
                 for (k = 0; k < 54; k++) {
-                    if (lbl_8034E9A0._478D[team][k] == id) {
+                    if (gGameSetup._478D[team][k] == id) {
                         ri = k;
                         break;
                     }
@@ -914,7 +914,7 @@ void characterSelectScreen(u8 team) {
                     }
                     id = captains[j];
                     for (rankIndex = 0; rankIndex < 54; rankIndex++) {
-                        if (lbl_8034E9A0._478D[team][rankIndex] == id) {
+                        if (gGameSetup._478D[team][rankIndex] == id) {
                             rj = rankIndex;
                             break;
                         }
@@ -929,7 +929,7 @@ void characterSelectScreen(u8 team) {
                 if (captains[i] == -1) {
                     break;
                 }
-                pos = lbl_80109054[0][lbl_8034E9A0.chars[(u8)(captains[i] / 9)][(u8)(captains[i] % 9)].stats.CharacterClass];
+                pos = lbl_80109054[0][gGameSetup.chars[(u8)(captains[i] / 9)][(u8)(captains[i] % 9)].stats.CharacterClass];
                 PLACE_FIELDER(captains[i]);
             }
         }
@@ -952,7 +952,7 @@ void characterSelectScreen(u8 team) {
         }
         id = others[i];
         for (k = 0; k < 54; k++) {
-            if (lbl_8034E9A0._478D[team][k] == id) {
+            if (gGameSetup._478D[team][k] == id) {
                 ri = k;
                 break;
             }
@@ -963,7 +963,7 @@ void characterSelectScreen(u8 team) {
             }
             id = others[j];
             for (rankIndex = 0; rankIndex < 54; rankIndex++) {
-                if (lbl_8034E9A0._478D[team][rankIndex] == id) {
+                if (gGameSetup._478D[team][rankIndex] == id) {
                     rj = rankIndex;
                     break;
                 }
@@ -978,11 +978,11 @@ void characterSelectScreen(u8 team) {
         if (others[i] == -1) {
             break;
         }
-        pos = lbl_80109054[0][lbl_8034E9A0.chars[others[i] / 9][others[i] % 9].stats.CharacterClass];
+        pos = lbl_80109054[0][gGameSetup.chars[others[i] / 9][others[i] % 9].stats.CharacterClass];
         PLACE_FIELDER(others[i]);
     }
     for (i = 0; i < 9; i++) {
-        copyRosterEntry(&inMemRoster[team][i], &lbl_8034E9A0.chars[fielders[i] / 9][fielders[i] % 9]);
+        copyRosterEntry(&inMemRoster[team][i], &gGameSetup.chars[fielders[i] / 9][fielders[i] % 9]);
         buildTeamChemistry(team);
         lbl_80354720[team][i].rosterIndex = i;
         lbl_80354720[team][i].battingSlot = i;
@@ -1026,17 +1026,17 @@ void unsure_FillRosterPositions(u8 team) {
         captains[i] = -1;
         order[i] = -1;
     }
-    cap = lbl_8034E9A0.captains[team];
+    cap = gGameSetup.captains[team];
     for (i = 0; i < 9; i++) {
-        if (lbl_803C6724.character[team][i] == cap) {
+        if (gTeamPicks.character[team][i] == cap) {
             order[i] = 0;
         }
     }
     n = 0;
     for (i = 0; i < 9; i++) {
         for (k = 0; k < 12; k++) {
-            if (lbl_803C6724.character[team][i] == lbl_80108EC4[k] && cap != lbl_803C6724.character[team][i]) {
-                captains[n++] = lbl_803C6724.character[team][i];
+            if (gTeamPicks.character[team][i] == lbl_80108EC4[k] && cap != gTeamPicks.character[team][i]) {
+                captains[n++] = gTeamPicks.character[team][i];
             }
         }
     }
@@ -1044,7 +1044,7 @@ void unsure_FillRosterPositions(u8 team) {
         if (captains[1] == -1) {
             row = captains[0] / 9;
             col = captains[0] % 9;
-            attr = lbl_8034E9A0.chars[row][col].stats.CharacterClass;
+            attr = gGameSetup.chars[row][col].stats.CharacterClass;
             for (i = 0; i < 5; i++) {
                 bat = lbl_80109054[1][attr][i];
                 for (m = 0; m < 9; m++) {
@@ -1054,7 +1054,7 @@ void unsure_FillRosterPositions(u8 team) {
                 }
                 if (m == 9) {
                     for (m = 0; m < 9; m++) {
-                        if (captains[0] == lbl_803C6724.character[team][m] && order[m] == -1) {
+                        if (captains[0] == gTeamPicks.character[team][m] && order[m] == -1) {
                             order[m] = bat;
                             goto next_captain;
                         }
@@ -1075,7 +1075,7 @@ void unsure_FillRosterPositions(u8 team) {
                     }
                 } while (ok == 0);
                 for (m = 0; m < 9; m++) {
-                    if (captains[0] == lbl_803C6724.character[team][m]) {
+                    if (captains[0] == gTeamPicks.character[team][m]) {
                         order[m] = r;
                         goto next_captain;
                     }
@@ -1086,9 +1086,9 @@ void unsure_FillRosterPositions(u8 team) {
                 if (captains[i] == -1) {
                     break;
                 }
-                id = lbl_803C6724.character[team][i];
+                id = gTeamPicks.character[team][i];
                 for (k = 0; k < 54; k++) {
-                    if (lbl_8034E9A0._478D[team][k] == id) {
+                    if (gGameSetup._478D[team][k] == id) {
                         ri = k;
                         break;
                     }
@@ -1099,7 +1099,7 @@ void unsure_FillRosterPositions(u8 team) {
                     }
                     id = captains[j];
                     for (k = 0; k < 54; k++) {
-                        if (lbl_8034E9A0._478D[team][k] == id) {
+                        if (gGameSetup._478D[team][k] == id) {
                             rj = k;
                             break;
                         }
@@ -1116,7 +1116,7 @@ void unsure_FillRosterPositions(u8 team) {
                 }
                 row = captains[i] / 9;
                 col = captains[i] % 9;
-                attr = lbl_8034E9A0.chars[row][col].stats.CharacterClass;
+                attr = gGameSetup.chars[row][col].stats.CharacterClass;
                 for (k = 0; k < 5; k++) {
                     u8 position = lbl_80109054[1][attr][k];
 
@@ -1127,7 +1127,7 @@ void unsure_FillRosterPositions(u8 team) {
                     }
                     if (m == 9) {
                         for (m = 0; m < 9; m++) {
-                            if (captains[i] == lbl_803C6724.character[team][m] && order[m] == -1) {
+                            if (captains[i] == gTeamPicks.character[team][m] && order[m] == -1) {
                                 order[m] = position;
                                 goto next_captain;
                             }
@@ -1148,7 +1148,7 @@ void unsure_FillRosterPositions(u8 team) {
                         }
                     } while (ok == 0);
                     for (m = 0; m < 9; m++) {
-                        if (captains[i] == lbl_803C6724.character[team][m]) {
+                        if (captains[i] == gTeamPicks.character[team][m]) {
                             order[m] = r;
                             break;
                         }
@@ -1162,12 +1162,12 @@ void unsure_FillRosterPositions(u8 team) {
     for (i = 0; i < 9; i++) {
         isCaptain = 0;
         for (k = 0; k < 12; k++) {
-            if (lbl_803C6724.character[team][i] == lbl_80108EC4[k]) {
+            if (gTeamPicks.character[team][i] == lbl_80108EC4[k]) {
                 isCaptain = 1;
             }
         }
         if (isCaptain == 0) {
-            others[n2++] = lbl_803C6724.character[team][i];
+            others[n2++] = gTeamPicks.character[team][i];
         }
     }
     for (i = 0; i < 8; i++) {
@@ -1176,7 +1176,7 @@ void unsure_FillRosterPositions(u8 team) {
         }
         id = others[i];
         for (k = 0; k < 54; k++) {
-            if (lbl_8034E9A0._478D[team][k] == id) {
+            if (gGameSetup._478D[team][k] == id) {
                 ri = k;
                 break;
             }
@@ -1187,7 +1187,7 @@ void unsure_FillRosterPositions(u8 team) {
             }
             id = others[j];
             for (k = 0; k < 54; k++) {
-                if (lbl_8034E9A0._478D[team][k] == id) {
+                if (gGameSetup._478D[team][k] == id) {
                     rj = k;
                     break;
                 }
@@ -1202,7 +1202,7 @@ void unsure_FillRosterPositions(u8 team) {
         if (others[i] == -1) {
             break;
         }
-        attr = lbl_8034E9A0.chars[others[i] / 9][others[i] % 9].stats.CharacterClass;
+        attr = gGameSetup.chars[others[i] / 9][others[i] % 9].stats.CharacterClass;
         for (k = 0; k < 5; k++) {
             bat = lbl_80109054[1][attr][k];
             for (j = 0; j < 9; j++) {
@@ -1212,7 +1212,7 @@ void unsure_FillRosterPositions(u8 team) {
             }
             if (j == 9) {
                 for (j = 0; j < 9; j++) {
-                    if (others[i] == lbl_803C6724.character[team][j] && order[j] == -1) {
+                    if (others[i] == gTeamPicks.character[team][j] && order[j] == -1) {
                         order[j] = bat;
                         goto next;
                     }
@@ -1233,7 +1233,7 @@ void unsure_FillRosterPositions(u8 team) {
             }
         } while (ok == 0);
         for (j = 0; j < 9; j++) {
-            if (others[i] == lbl_803C6724.character[team][j] && order[j] == -1) {
+            if (others[i] == gTeamPicks.character[team][j] && order[j] == -1) {
                 order[j] = r;
                 break;
             }
@@ -1241,20 +1241,20 @@ void unsure_FillRosterPositions(u8 team) {
     next:;
     }
     for (i = 0; i < 9; i++) {
-        lbl_803C6724.position[team][i] = order[i];
+        gTeamPicks.position[team][i] = order[i];
     }
 }
 
 // .text:0x800649BC size:0x48
-void fn_800649BC(void) {
+void GamePickHomeAway(void) {
     g_d_GameSettings.home_AwaySetting = randRange_FUN_80042bf0(0, 1);
     gameInitOptions.inningSetting = 3;
     gameInitOptions._3 = lbl_803CB8D0[0];
 }
 
 // .text:0x8006496C size:0x50
-void fn_8006496C(void) {
-    u8* ports = (u8*)lbl_8034E9A0.ports;
+void GameSetPlayerPorts(void) {
+    u8* ports = (u8*)gGameSetup.ports;
 
     g_d_GameSettings.PlayerPorts[0] = ports[0];
     if (g_d_GameSettings._10 == 0) {
@@ -1424,7 +1424,7 @@ s8 translateStarPitchHitIndex(u8 index) {
 }
 
 // .text:0x80064534 size:0x220
-void fn_80064534(void) {
+void ResetRankingTables(void) {
     s32 i;
     s32 j;
 
@@ -1446,7 +1446,7 @@ void fn_80064534(void) {
         lbl_803616CC.overall[j].charId = lbl_800E8A68[j].charId;
     }
     for (i = 0; i < 32; i++) {
-        fn_8006C398(&lbl_803616CC.slots[i]);
+        RankingRowReset(&lbl_803616CC.slots[i]);
         lbl_803616CC.slots[i].charId = lbl_800E869C[i];
     }
 }

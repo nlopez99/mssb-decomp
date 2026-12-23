@@ -14,14 +14,14 @@ typedef struct QueueTask {
     /* 0x18 */ u32 _18[10];
 } QueueTask; // size: 0x40
 
-extern QueueTask lbl_803C7A24[64];
-extern QueueTask* lbl_803CC1B8;
+extern QueueTask gTaskPool[64];
+extern QueueTask* gCurrentTask;
 
 void fn_800B0A14_removeQueue(void);
 struct QueueTask* fn_800B0A5C_insertQueue(void (*func)(void*), u16 priority);
 void resetAllDrawingStructs_tonop(void);
 void resetAllDrawingStructs(void);
-void fn_800B0C80(void (*func)(void*));
+void TaskPoolSetFunc(void (*func)(void*));
 void nop_function(void* arg);
 void RunDrawScripts_with_stack_variables(void);
 

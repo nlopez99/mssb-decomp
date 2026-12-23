@@ -26,8 +26,8 @@ from typing import Dict, List, Set, Tuple
 script_dir = os.path.dirname(os.path.realpath(__file__))
 root_dir = os.path.abspath(os.path.join(script_dir, ".."))
 
-# dtk's generated names: lbl_3_data_5B34, lbl_3_common_bss_34C58,
-# lbl_800E8754, fn_3_16943C, fn_800247E4
+# dtk's generated names: lbl_3_data_5B34, gMusicState,
+# lbl_800E8754, KinokoTexAnimate, TexelOffset4x4
 PLACEHOLDER = re.compile(r"\b(?:lbl|fn)_(?:\d+_(?:[a-z0-9]+_)*[0-9A-F]+|8[0-9A-F]{7})\b")
 COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
 SYMBOL_LINE = re.compile(r"^(\S+) = ")
