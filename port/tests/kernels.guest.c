@@ -243,6 +243,38 @@ void test_skinning_shorts(void) {
     }
 }
 
+// Four vertices at once must give the same bits as one after the other.
+void test_skinning_fours(void) {
+    static s16 in[40][6], out[41][6], expected[41][6];
+    static u8 weights[80];
+    Mtx a, b;
+    u32 round, count, i;
+    check_seed = 6;
+    for (round = 0; round < 200; round++) {
+        random_matrix(a);
+        random_matrix(b);
+        a[round % 3][3] = round % 7 == 0 ? 300.0f : a[round % 3][3]; // does not fit into the result
+        for (i = 0; i < 240; i++) {
+            in[0][i] = next_random();
+            weights[i % 80] = next_random();
+        }
+        for (i = 0; i < 246; i++) {
+            expected[0][i] = out[0][i] = i;
+        }
+        count = round % 41;
+        port_skin_one_shorts(a, in, out, count, 256.0f);
+        for (i = 0; i < count; i++) {
+            port_skin_one_shorts(a, in[i], expected[i], 1, 256.0f);
+        }
+        CHECK(memcmp(out, expected, sizeof(out)) == 0);
+        port_skin_two_shorts(a, b, weights, in, out, count, 256.0f);
+        for (i = 0; i < count; i++) {
+            port_skin_two_shorts(a, b, weights + i * 2, in[i], expected[i], 1, 256.0f);
+        }
+        CHECK(memcmp(out, expected, sizeof(out)) == 0);
+    }
+}
+
 // ---- Compressed files ----
 
 static struct {
