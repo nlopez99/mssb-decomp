@@ -49,7 +49,7 @@ typedef struct {
 extern struct {
     /* 0x000 */ u8 _000[0x479];
     /* 0x479 */ u8 _479;
-} lbl_3_common_bss_35154;
+} gStadiumFx;
 
 typedef struct {
     /* 0x00 */ u8 _00[4];
@@ -60,10 +60,10 @@ typedef struct {
 extern struct {
     /* 0x0000 */ u8 _0000[0x2D90];
     /* 0x2D90 */ UnkMarker3E58* _2D90;
-} lbl_8036E548;
+} gModelSystem;
 
 extern u32 lbl_803CBD0C;
-extern void* lbl_803CC1B8;
+extern void* gCurrentTask;
 
 UnkParticle3E58 lbl_3_data_28508 = {
     0, 0x20, 1, 0x24,
@@ -81,13 +81,13 @@ u8 lbl_3_data_28558[0x18] = {
 
 static s8 lbl_3_bss_B9E0;
 
-extern BOOL fn_8001B728(s32, s32, Vec*);
-extern void fn_80026998(UnkParticle3E58*);
+extern BOOL ModelPartTransformPoint(s32, s32, Vec*);
+extern void SpawnFlowParticles(UnkParticle3E58*);
 extern void fn_800B0A14_removeQueue(void);
 extern void* fn_800B0A5C_insertQueue(void (*)(void), s32);
 
 // .text:0x001682AC size:0x168 mapped:0x807A7340
-void fn_3_1682AC(UnkPlayer3E58* player, s8 type) {
+void SpawnObjEffectTask(UnkPlayer3E58* player, s8 type) {
     UnkTask3E58* task = NULL;
 
     if (player != NULL) {
@@ -111,7 +111,7 @@ void fn_3_1682AC(UnkPlayer3E58* player, s8 type) {
             task = fn_800B0A5C_insertQueue(fn_3_1674D0, 0xFFFA);
             break;
         case 6:
-            task = fn_800B0A5C_insertQueue(fn_3_166FCC, 0xFFFA);
+            task = fn_800B0A5C_insertQueue(ObjEffectTask, 0xFFFA);
             break;
         case 12:
             task = fn_800B0A5C_insertQueue(fn_3_167178, 0xFFFA);
@@ -134,11 +134,11 @@ void fn_3_1682AC(UnkPlayer3E58* player, s8 type) {
 
 // .text:0x001680D4 size:0x1D8 mapped:0x807A7168
 void fn_3_1680D4(void) {
-    UnkTask3E58* task = lbl_803CC1B8;
+    UnkTask3E58* task = gCurrentTask;
     UnkPlayer3E58* player;
     s8 id;
 
-    if (g_d_GameSettings._55 != 0 || lbl_3_common_bss_35154._479 != 0) {
+    if (g_d_GameSettings._55 != 0 || gStadiumFx._479 != 0) {
         fn_800B0A14_removeQueue();
     } else if (g_GameLogic.gameStatus != 2) {
         fn_800B0A14_removeQueue();
@@ -146,7 +146,7 @@ void fn_3_1680D4(void) {
                task->_14->_062 == 0x2B || task->_14->_062 == 0x2C) {
         id = lbl_3_data_28558[rand() % (sizeof(lbl_3_data_28558) - 1)];
         player = task->_14;
-        fn_3_166C30(player, id);
+        ObjEffectSpawnAtJoint(player, id);
         task->_1B = 1;
     } else if (task->_1B != 0) {
         fn_800B0A14_removeQueue();
@@ -155,18 +155,18 @@ void fn_3_1680D4(void) {
 
 // .text:0x00167F14 size:0x1C0 mapped:0x807A6FA8
 void fn_3_167F14(void) {
-    UnkTask3E58* task = lbl_803CC1B8;
+    UnkTask3E58* task = gCurrentTask;
     UnkPlayer3E58* player;
     s8 id;
 
-    if (g_d_GameSettings._55 != 0 || lbl_3_common_bss_35154._479 != 0) {
+    if (g_d_GameSettings._55 != 0 || gStadiumFx._479 != 0) {
         fn_800B0A14_removeQueue();
     } else if (g_GameLogic.gameStatus != 2) {
         fn_800B0A14_removeQueue();
     } else if (task->_14->_062 == 0x26) {
         id = lbl_3_data_28558[rand() % (sizeof(lbl_3_data_28558) - 1)];
         player = task->_14;
-        fn_3_166C30(player, id);
+        ObjEffectSpawnAtJoint(player, id);
         task->_1B = 1;
     } else if (task->_1B != 0) {
         fn_800B0A14_removeQueue();
@@ -175,18 +175,18 @@ void fn_3_167F14(void) {
 
 // .text:0x00167D4C size:0x1C8 mapped:0x807A6DE0
 void fn_3_167D4C(void) {
-    UnkTask3E58* task = lbl_803CC1B8;
+    UnkTask3E58* task = gCurrentTask;
     UnkPlayer3E58* player;
     s8 id;
 
-    if (g_d_GameSettings._55 != 0 || lbl_3_common_bss_35154._479 != 0) {
+    if (g_d_GameSettings._55 != 0 || gStadiumFx._479 != 0) {
         fn_800B0A14_removeQueue();
     } else if (g_GameLogic.gameStatus != 2) {
         fn_800B0A14_removeQueue();
     } else if (task->_14->_062 == 0x1B || task->_14->_062 == 0x1A) {
         id = lbl_3_data_28558[rand() % (sizeof(lbl_3_data_28558) - 1)];
         player = task->_14;
-        fn_3_166C30(player, id);
+        ObjEffectSpawnAtJoint(player, id);
         task->_1B = 1;
     } else if (task->_1B != 0) {
         fn_800B0A14_removeQueue();
@@ -195,12 +195,12 @@ void fn_3_167D4C(void) {
 
 // .text:0x00167CC4 size:0x88 mapped:0x807A6D58
 void fn_3_167CC4(void) {
-    if (g_d_GameSettings._55 != 0 || lbl_3_common_bss_35154._479 != 0) {
+    if (g_d_GameSettings._55 != 0 || gStadiumFx._479 != 0) {
         fn_800B0A14_removeQueue();
     } else if (g_GameLogic.gameStatus != 2) {
         fn_800B0A14_removeQueue();
     } else if (g_Ball.ballState == 2) {
-        fn_3_16699C();
+        CatchEffectSpawnFlow();
     } else {
         fn_800B0A14_removeQueue();
     }
@@ -208,13 +208,13 @@ void fn_3_167CC4(void) {
 
 // .text:0x001678A8 size:0x41C mapped:0x807A693C
 void fn_3_1678A8(void) {
-    UnkTask3E58* task = lbl_803CC1B8;
+    UnkTask3E58* task = gCurrentTask;
     UnkParticle3E58 particle;
     u32 i;
     f32 angle;
     f32 speed;
 
-    if (g_d_GameSettings._55 != 0 || lbl_3_common_bss_35154._479 != 0) {
+    if (g_d_GameSettings._55 != 0 || gStadiumFx._479 != 0) {
         fn_800B0A14_removeQueue();
     } else if (g_GameLogic.gameStatus != 2) {
         fn_800B0A14_removeQueue();
@@ -246,13 +246,13 @@ void fn_3_1678A8(void) {
             particle._20 = 0.0f;
             particle._24 = 1.0f;
             particle._2C = -0.0044f;
-            fn_8001B728(task->_14->_254, (s8)lbl_3_data_28558[rand() % (sizeof(lbl_3_data_28558) - 1)], &pos);
+            ModelPartTransformPoint(task->_14->_254, (s8)lbl_3_data_28558[rand() % (sizeof(lbl_3_data_28558) - 1)], &pos);
             memcpy(&particle._40, &pos, sizeof(Vec));
             memset(&pos, 0, sizeof(Vec));
             particle._4C = rand() % 256;
             particle._4D = rand() % 256;
             particle._4E = rand() % 256;
-            fn_80026998(&particle);
+            SpawnFlowParticles(&particle);
         }
         task->_1B = 1;
     } else if (task->_1B != 0) {
@@ -262,12 +262,12 @@ void fn_3_1678A8(void) {
 
 // .text:0x001674D0 size:0x3D8 mapped:0x807A6564
 void fn_3_1674D0(void) {
-    UnkTask3E58* task = lbl_803CC1B8;
+    UnkTask3E58* task = gCurrentTask;
     UnkParticle3E58 particle;
     Mtx inv;
     u32 i;
 
-    if (g_d_GameSettings._55 != 0 || lbl_3_common_bss_35154._479 != 0) {
+    if (g_d_GameSettings._55 != 0 || gStadiumFx._479 != 0) {
         fn_800B0A14_removeQueue();
     } else if (g_GameLogic.gameStatus != 2) {
         fn_800B0A14_removeQueue();
@@ -277,7 +277,7 @@ void fn_3_1674D0(void) {
             Vec pos;
             Vec dir;
 
-            fn_8001B728(task->_14->_254, 0x2F, &offset);
+            ModelPartTransformPoint(task->_14->_254, 0x2F, &offset);
             pos.x = -1.0f * -sinf_kludge(-task->_14->_044);
             pos.z = -1.0f * cosf_kludge(-task->_14->_044);
             pos.y = -g_Ball.AtBat_Contact_BallPos.y - offset.y;
@@ -298,7 +298,7 @@ void fn_3_1674D0(void) {
                 particle._4C = rand() % 256;
                 particle._4D = rand() % 256;
                 particle._4E = rand() % 256;
-                fn_80026998(&particle);
+                SpawnFlowParticles(&particle);
             }
         } else {
             fn_800B0A14_removeQueue();
@@ -312,7 +312,7 @@ void fn_3_1674D0(void) {
 
 // .text:0x00167178 size:0x358 mapped:0x807A620C
 void fn_3_167178(void) {
-    UnkTask3E58* task = lbl_803CC1B8;
+    UnkTask3E58* task = gCurrentTask;
     UnkParticle3E58 particle;
     Mtx inv;
     Vec pos = { 0.0f, 0.0f, 0.0f };
@@ -321,12 +321,12 @@ void fn_3_167178(void) {
     f32 angle;
     f32 speed;
 
-    if (g_d_GameSettings._55 != 0 || lbl_3_common_bss_35154._479 != 0) {
+    if (g_d_GameSettings._55 != 0 || gStadiumFx._479 != 0) {
         fn_800B0A14_removeQueue();
     } else if (g_GameLogic.gameStatus != 2) {
         fn_800B0A14_removeQueue();
     } else {
-        fn_8001B728(task->_14->_254, 4, &pos);
+        ModelPartTransformPoint(task->_14->_254, 4, &pos);
         PSMTXInverse(fn_80052768_getCamera(0)->view, inv);
         memcpy(&particle, &lbl_3_data_28508, sizeof(UnkParticle3E58));
         memcpy(&particle._40, &pos, sizeof(Vec));
@@ -346,27 +346,27 @@ void fn_3_167178(void) {
             particle._4C = rand() % 256;
             particle._4D = rand() % 256;
             particle._4E = rand() % 256;
-            fn_80026998(&particle);
+            SpawnFlowParticles(&particle);
         }
         fn_800B0A14_removeQueue();
     }
 }
 
 // .text:0x00166FCC size:0x1AC mapped:0x807A6060
-void fn_3_166FCC(void) {
-    UnkTask3E58* task = lbl_803CC1B8;
+void ObjEffectTask(void) {
+    UnkTask3E58* task = gCurrentTask;
     UnkPlayer3E58* player;
     s8 id;
 
-    if (g_d_GameSettings._55 != 0 || lbl_3_common_bss_35154._479 != 0) {
+    if (g_d_GameSettings._55 != 0 || gStadiumFx._479 != 0) {
         fn_800B0A14_removeQueue();
     } else if (g_GameLogic.gameStatus != 2) {
         fn_800B0A14_removeQueue();
     } else if (task->_14->_062 == 0x26 || task->_14->_062 == 0x27) {
-        // Arguments of the inlined fn_3_166C30 in locals, for the target's register allocation
+        // Arguments of the inlined ObjEffectSpawnAtJoint in locals, for the target's register allocation
         id = lbl_3_data_28558[rand() % (sizeof(lbl_3_data_28558) - 1)];
         player = task->_14;
-        fn_3_166C30(player, id);
+        ObjEffectSpawnAtJoint(player, id);
     } else {
         fn_800B0A14_removeQueue();
     }
@@ -374,18 +374,18 @@ void fn_3_166FCC(void) {
 
 // .text:0x00166E04 size:0x1C8 mapped:0x807A5E98
 void fn_3_166E04(void) {
-    UnkTask3E58* task = lbl_803CC1B8;
+    UnkTask3E58* task = gCurrentTask;
     UnkPlayer3E58* player;
     s8 id;
 
-    if (g_d_GameSettings._55 != 0 || lbl_3_common_bss_35154._479 != 0) {
+    if (g_d_GameSettings._55 != 0 || gStadiumFx._479 != 0) {
         fn_800B0A14_removeQueue();
     } else if (g_GameLogic.gameStatus != 2) {
         fn_800B0A14_removeQueue();
     } else if (task->_14->_062 == 0x22 || (g_Ball.ballState == 1 && (task->_14->_062 == 5 || task->_14->_062 == 7))) {
         id = lbl_3_data_28558[rand() % (sizeof(lbl_3_data_28558) - 1)];
         player = task->_14;
-        fn_3_166C30(player, id);
+        ObjEffectSpawnAtJoint(player, id);
     } else {
         fn_800B0A14_removeQueue();
     }
@@ -393,14 +393,14 @@ void fn_3_166E04(void) {
 
 // .text:0x00166D40 size:0xC4 mapped:0x807A5DD4
 void fn_3_166D40(void) {
-    UnkTask3E58* task = lbl_803CC1B8;
+    UnkTask3E58* task = gCurrentTask;
 
-    if (g_d_GameSettings._55 != 0 || lbl_3_common_bss_35154._479 != 0) {
+    if (g_d_GameSettings._55 != 0 || gStadiumFx._479 != 0) {
         fn_800B0A14_removeQueue();
     } else if (g_GameLogic.gameStatus != 2) {
         fn_800B0A14_removeQueue();
     } else if ((task->_14->_062 == 0x1B || task->_14->_062 == 0x1A) && g_Ball.ballState == 0) {
-        fn_3_16699C();
+        CatchEffectSpawnFlow();
         task->_1B = 1;
     } else if (task->_1B != 0) {
         fn_800B0A14_removeQueue();
@@ -408,26 +408,26 @@ void fn_3_166D40(void) {
 }
 
 // .text:0x00166C30 size:0x110 mapped:0x807A5CC4
-void fn_3_166C30(UnkPlayer3E58* player, s8 id) {
+void ObjEffectSpawnAtJoint(UnkPlayer3E58* player, s8 id) {
     UnkParticle3E58 particle;
     Vec pos;
 
     memset(&pos, 0, sizeof(Vec));
     memcpy(&particle, &lbl_3_data_28508, sizeof(UnkParticle3E58));
     particle._00 = lbl_803CBD0C;
-    if (!fn_8001B728(player->_254, id, &pos)) {
+    if (!ModelPartTransformPoint(player->_254, id, &pos)) {
         memset(&pos, 0, sizeof(Vec));
-        fn_8001B728(player->_254, 4, &pos);
+        ModelPartTransformPoint(player->_254, 4, &pos);
     }
     memcpy(&particle._40, &pos, sizeof(Vec));
     particle._4C = rand() % 256;
     particle._4D = rand() % 256;
     particle._4E = rand() % 256;
-    fn_80026998(&particle);
+    SpawnFlowParticles(&particle);
 }
 
 // .text:0x0016699C size:0x294 mapped:0x807A5A30
-void fn_3_16699C(void) {
+void CatchEffectSpawnFlow(void) {
     UnkParticle3E58 particle;
     Mtx inv;
     Vec offset;
@@ -444,25 +444,25 @@ void fn_3_16699C(void) {
 
     switch (g_Ball.currentStarSwing) {
     case 5:
-        marker = &lbl_8036E548._2D90[7];
+        marker = &gModelSystem._2D90[7];
         break;
     case 6:
-        marker = &lbl_8036E548._2D90[7];
+        marker = &gModelSystem._2D90[7];
         break;
     case 7:
-        marker = &lbl_8036E548._2D90[10];
+        marker = &gModelSystem._2D90[10];
         break;
     case 8:
-        marker = &lbl_8036E548._2D90[11];
+        marker = &gModelSystem._2D90[11];
         break;
     case 9:
-        marker = &lbl_8036E548._2D90[8];
+        marker = &gModelSystem._2D90[8];
         break;
     case 10:
-        marker = &lbl_8036E548._2D90[9];
+        marker = &gModelSystem._2D90[9];
         break;
     default:
-        marker = &lbl_8036E548._2D90[0];
+        marker = &gModelSystem._2D90[0];
         break;
     }
 
@@ -474,17 +474,17 @@ void fn_3_16699C(void) {
     particle._4C = rand() % 256;
     particle._4D = rand() % 256;
     particle._4E = rand() % 256;
-    fn_80026998(&particle);
+    SpawnFlowParticles(&particle);
 }
 
 // .text:0x0016696C size:0x30 mapped:0x807A5A00
-void fn_3_16696C(void) {
-    fn_800B0A5C_insertQueue(fn_3_16689C, 0xFFFA);
+void SpawnCatchEffect(void) {
+    fn_800B0A5C_insertQueue(CatchEffectTask, 0xFFFA);
 }
 
 // .text:0x0016689C size:0xD0 mapped:0x807A5930
-void fn_3_16689C(void) {
-    if (g_d_GameSettings._55 != 0 || lbl_3_common_bss_35154._479 != 0) {
+void CatchEffectTask(void) {
+    if (g_d_GameSettings._55 != 0 || gStadiumFx._479 != 0) {
         fn_800B0A14_removeQueue();
     } else if (g_GameLogic.gameStatus != 2 || g_GameLogic.framesOfExitingToMenu != 0 || g_Ball.fielderWBallIndex < 0) {
         fn_800B0A14_removeQueue();
@@ -493,12 +493,12 @@ void fn_3_16689C(void) {
     } else if (g_Ball.ballState != 1) {
         fn_800B0A14_removeQueue();
     } else {
-        fn_3_16699C();
+        CatchEffectSpawnFlow();
     }
 }
 
 // .text:0x001666B0 size:0x1EC mapped:0x807A5744
-void fn_3_1666B0(Vec* src) {
+void WallBallSpawnFlowFx(Vec* src) {
     UnkParticle3E58 particle;
     Vec pos;
 
@@ -519,6 +519,6 @@ void fn_3_1666B0(Vec* src) {
         particle._4C = rand() % 256;
         particle._4D = rand() % 256;
         particle._4E = rand() % 256;
-        fn_80026998(&particle);
+        SpawnFlowParticles(&particle);
     }
 }

@@ -3,7 +3,7 @@
 
 #include "mssbTypes.h"
 
-// The message window at lbl_803C50E8
+// The message window at gSaveState
 typedef struct MsgWindow {
     /* 0x00 */ u8 _00;
     /* 0x01 */ u8 _01[2];
@@ -35,14 +35,14 @@ typedef struct MsgWindow {
     /* 0x58 */ u8 _58[4];
 } MsgWindow; // size: 0x5C
 
-extern MsgWindow lbl_803C50E8;
+extern MsgWindow gSaveState;
 
 void fn_8004A1BC(void);
 void fn_8004A2BC(void);
-s32 fn_8004A328(MsgWindow* window);
-s32 fn_8004A34C(MsgWindow* window, u8 arg1, u8 msg, u8 arg3, u8 arg4);
-void fn_8004A5B8(void);
-void fn_8004A7D0(void);
-void fn_8004A9E0(void);
+s32 MessageBoxClaim(MsgWindow* window);
+s32 OpenMessageBox(MsgWindow* window, u8 arg1, u8 msg, u8 arg3, u8 arg4);
+void MessageBoxTask(void);
+void MessageBoxYesNoTask(void);
+void MessageBoxOkCancelTask(void);
 
 #endif // !__STATIC_STATIC_8004A1BC_H_

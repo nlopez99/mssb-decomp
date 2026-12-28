@@ -23,7 +23,7 @@ typedef struct {
 extern struct {
     /* 0x0000 */ u8 _0000[0x2C50];
     /* 0x2C50 */ Unk2390Actor* _2C50[13];
-} lbl_8036E548;
+} gModelSystem;
 
 extern struct {
     /* 0x000 */ u8 _000[0x4];
@@ -31,7 +31,7 @@ extern struct {
     /* 0x008 */ u8 _008[0x440 - 0x8];
     /* 0x440 */ Vec _440;
     /* 0x44C */ Vec _44C;
-} lbl_3_common_bss_35154;
+} gStadiumFx;
 
 extern u16 lbl_3_data_6660[][2];
 
@@ -73,30 +73,30 @@ static void* lbl_3_bss_9FDC[15];
 static s32 lbl_3_bss_9FD8;
 
 extern void convertTextureHeader(void* tex);
-extern void fn_8002955C(Vec* pos, s32 arg1, Unk2390Burst* burst);
-extern void fn_80030470(Vec* pos, Vec* dir, Vec* back, Unk2390Trail* trail, s32 n);
-extern void fn_80030D88(Vec* pos, Vec* dir, void* effect, s32 id);
+extern void ParticleSpawnSpin(Vec* pos, s32 arg1, Unk2390Burst* burst);
+extern void ParticleSpawnSwirl(Vec* pos, Vec* dir, Vec* back, Unk2390Trail* trail, s32 n);
+extern void ParticleSpawnIntoKind(Vec* pos, Vec* dir, void* effect, s32 id);
 
 // .text:0x000CB6EC size:0x4C mapped:0x8070A780
-void fn_3_CB6EC(f32 x, f32 y, f32 z) {
+void StadiumFxSpawnSpinAt(f32 x, f32 y, f32 z) {
     Vec pos;
 
     pos.x = x;
     pos.y = y;
     pos.z = z;
-    lbl_3_data_18268._00 = lbl_3_common_bss_35154._004;
-    fn_8002955C(&pos, 0, &lbl_3_data_18268);
+    lbl_3_data_18268._00 = gStadiumFx._004;
+    ParticleSpawnSpin(&pos, 0, &lbl_3_data_18268);
 }
 
 // .text:0x000CB6B4 size:0x38 mapped:0x8070A748
-void fn_3_CB6B4(u32* file) {
+void RebaseBlockPointer(u32* file) {
     file[0] += (u32)file;
     lbl_3_bss_9FDC[0] = (void*)file[0];
     convertTextureHeader(lbl_3_bss_9FDC[0]);
 }
 
 // .text:0x000CB538 size:0x17C mapped:0x8070A5CC
-void fn_3_CB538(s32 type) {
+void PitchFxSpawnLine(s32 type) {
     Vec dir;
     Vec back;
     s32 state;
@@ -107,10 +107,10 @@ void fn_3_CB538(s32 type) {
     } else {
         state = g_Ball.framesSinceHit > 0;
     }
-    PSVECSubtract(&lbl_3_common_bss_35154._44C, &lbl_3_common_bss_35154._440, &dir);
+    PSVECSubtract(&gStadiumFx._44C, &gStadiumFx._440, &dir);
     if (PSVECMag(&dir)) {
         lbl_3_data_17DC0[state][0]._00 = lbl_3_data_17DC0[state][1]._00 = lbl_3_data_17DC0[state][2]._00 =
-            lbl_3_data_18180[state].file = lbl_3_common_bss_35154._004;
+            lbl_3_data_18180[state].file = gStadiumFx._004;
         if (type == 2) {
             lbl_3_data_17DC0[state][0]._04 = 0x1B;
             lbl_3_data_17DC0[state][1]._04 = 0x1C;
@@ -118,14 +118,14 @@ void fn_3_CB538(s32 type) {
             lbl_3_data_17DC0[state][0]._04 = 0x15;
             lbl_3_data_17DC0[state][1]._04 = 7;
         }
-        fn_8002F5F4(&lbl_3_common_bss_35154._440, &dir, &lbl_3_data_18180[state]);
-        if (lbl_80366158._28 == 0) {
+        SpawnParticleLine(&gStadiumFx._440, &dir, &lbl_3_data_18180[state]);
+        if (gSystem._28 == 0) {
             for (i = 1; i < 3; i++) {
-                fn_80030D88(&lbl_3_common_bss_35154._440, &dir, &lbl_3_data_17DC0[state][i], 5);
+                ParticleSpawnIntoKind(&gStadiumFx._440, &dir, &lbl_3_data_17DC0[state][i], 5);
             }
             PSVECNormalize(&dir, &dir);
-            PSVECSubtract(&lbl_3_common_bss_35154._440, &lbl_3_common_bss_35154._44C, &back);
-            fn_80030470(&lbl_3_common_bss_35154._440, &dir, &back, &lbl_3_data_17DC0[state][0], 5);
+            PSVECSubtract(&gStadiumFx._440, &gStadiumFx._44C, &back);
+            ParticleSpawnSwirl(&gStadiumFx._440, &dir, &back, &lbl_3_data_17DC0[state][0], 5);
         }
     }
 }
@@ -133,12 +133,12 @@ void fn_3_CB538(s32 type) {
 // .text:0x000CB3AC size:0x18C mapped:0x8070A440
 void fn_3_CB3AC(void) {
     Vec pos;
-    Unk2390Actor* actor = lbl_8036E548._2C50[0];
+    Unk2390Actor* actor = gModelSystem._2C50[0];
     s32 i;
     u16 anim;
 
     if (PSVECMag(&lbl_3_data_1824C) && actor != NULL) {
-        lbl_3_data_17DC0[3][0]._00 = lbl_3_data_17DC0[3][1]._00 = lbl_3_data_17DC0[3][2]._00 = lbl_3_common_bss_35154._004;
+        lbl_3_data_17DC0[3][0]._00 = lbl_3_data_17DC0[3][1]._00 = lbl_3_data_17DC0[3][2]._00 = gStadiumFx._004;
         lbl_3_data_17DC0[3][0]._04 = 0x15;
         lbl_3_data_17DC0[3][1]._04 = 7;
         anim = 0x1A;
@@ -157,10 +157,10 @@ void fn_3_CB3AC(void) {
         }
         getAnimRelatedCoordinates(0, anim, (VecXYZ*)&pos);
         PSVECAdd(&pos, &lbl_3_data_18258, &pos);
-        if (lbl_80366158._28 == 0) {
-            fn_80030D88(&pos, &lbl_3_data_1824C, &lbl_3_data_17DC0[3][1], 5);
-            fn_80030D88(&pos, &lbl_3_data_1824C, &lbl_3_data_17DC0[3][2], 5);
-            fn_80030470(&pos, &lbl_3_data_1824C, &lbl_3_data_1824C, &lbl_3_data_17DC0[3][0], 5);
+        if (gSystem._28 == 0) {
+            ParticleSpawnIntoKind(&pos, &lbl_3_data_1824C, &lbl_3_data_17DC0[3][1], 5);
+            ParticleSpawnIntoKind(&pos, &lbl_3_data_1824C, &lbl_3_data_17DC0[3][2], 5);
+            ParticleSpawnSwirl(&pos, &lbl_3_data_1824C, &lbl_3_data_1824C, &lbl_3_data_17DC0[3][0], 5);
         }
     }
 }

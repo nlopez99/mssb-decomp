@@ -55,7 +55,7 @@ typedef struct FontHeader {
 typedef struct RelocTable {
     /* 0x0 */ u16 count;
     /* 0x2 */ u16 _02;
-    // fn_800111B4 converts the offsets to pointers in place.
+    // FixupOffsetTable converts the offsets to pointers in place.
     union {
         /* 0x4 */ u32 offsets[1];
         /* 0x4 */ u16* strings[1];
@@ -82,9 +82,9 @@ typedef struct TextState {
     /* 0x7FF */ u8 _7FF;
 } TextState; // size: 0x800
 
-extern TextState lbl_80366B18;
+extern TextState gText;
 extern u16 lbl_80366218[0x480];
 
-void fn_800111B4(RelocTable* table);
+void FixupOffsetTable(RelocTable* table);
 
 #endif // !__STATIC_TEXT_STATE_H_

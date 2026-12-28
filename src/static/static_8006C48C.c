@@ -12,46 +12,46 @@ u8 lbl_803CB8F0[8] = { CHAR_ID_MARIO, CHAR_ID_PEACH, CHAR_ID_WARIO, CHAR_ID_DK, 
 
 // .text:0x8006CF6C size:0xB8
 void fn_8006CF6C(void) {
-    void* task = lbl_803CC1B8;
+    void* task = gCurrentTask;
     s32 i;
 
-    lbl_803297E0.pause._33 = 0;
-    fn_80034E20(task, lbl_801075A8);
+    gPauseMenu.pause._33 = 0;
+    SlotTaskCreate(task, lbl_801075A8);
     for (i = 0; i < 4; i++) {
-        lbl_803297E0.pause.overlayTexts[i] = fn_8000F988(task, i + 2, 0, 0, i + 0x1C1, 0);
-        lbl_80366B18.boxes[lbl_803297E0.pause.overlayTexts[i]].alignX = 1;
+        gPauseMenu.pause.overlayTexts[i] = TextCreateForObject(task, i + 2, 0, 0, i + 0x1C1, 0);
+        gText.boxes[gPauseMenu.pause.overlayTexts[i]].alignX = 1;
     }
-    lbl_803CC1B8->func = fn_8006CEBC;
+    gCurrentTask->func = fn_8006CEBC;
 }
 
 // .text:0x8006CEBC size:0xB0
 void fn_8006CEBC(void* frameArgs) {
-    void* task = lbl_803CC1B8;
+    void* task = gCurrentTask;
     s32 i;
 
-    if (lbl_803297E0.pause._33 != 0) {
-        lbl_803297E0.pause._33 = 0;
+    if (gPauseMenu.pause._33 != 0) {
+        gPauseMenu.pause._33 = 0;
         for (i = 0; i < 4; i++) {
-            fn_8000FEE8(lbl_803297E0.pause.overlayTexts[i]);
+            TextClearSlot(gPauseMenu.pause.overlayTexts[i]);
         }
-        fn_8000F8F4(task);
-        fn_80034CEC(task);
+        TextReleaseTaskRefs(task);
+        SlotTaskRelease(task);
         fn_800B0A14_removeQueue();
     }
-    if (lbl_803297E0.pause._31 == 0) {
-        lbl_803297E0.pause._31 = 1;
-        lbl_803297E0.pause._32 = 1;
+    if (gPauseMenu.pause._31 == 0) {
+        gPauseMenu.pause._31 = 1;
+        gPauseMenu.pause._32 = 1;
     }
 }
 
 // .text:0x8006CDC0 size:0xFC
-s32 fn_8006CDC0(s32 index) {
+s32 StarMissionCountDone(s32 index) {
     StarMissionCompletionTracker* tr = &starMissionCompletionTracker;
     ChallengeTrackingStruct* ch;
     s32 count;
     s32 i;
 
-    if (lbl_800E8558[index].isBase == 0) {
+    if (gCharInfoTable[index].isBase == 0) {
         return 0;
     }
     count = 0;
@@ -70,7 +70,7 @@ s32 determineIfMissionDescriptionIsShown(s32 index) {
     s32 count;
     s32 i;
 
-    if (lbl_800E8558[index].isBase == 0) {
+    if (gCharInfoTable[index].isBase == 0) {
         count = 0;
     } else {
         count = 0;
@@ -87,7 +87,7 @@ static inline int countEarnedStars(int index) {
     int i;
     int count;
 
-    if (lbl_800E8558[index].isBase == 0) {
+    if (gCharInfoTable[index].isBase == 0) {
         count = 0;
     } else {
         count = 0;
@@ -113,7 +113,7 @@ f32 starMissionMenu(s32 index) {
     s32 count;
     s32 i;
 
-    if (lbl_800E8558[index].isBase == 0) {
+    if (gCharInfoTable[index].isBase == 0) {
         count = 0;
     } else {
         count = 0;
@@ -136,7 +136,7 @@ static inline s8 requiredScoutFlags(const ChallengeTrackingStruct* ch, u32 index
 }
 
 // .text:0x8006C9D8 size:0xC4
-void fn_8006C9D8(void) {
+void ChallengeAwardRecruits(void) {
     StarMissionCompletionTracker* tr = &starMissionCompletionTracker;
     s32 i;
     s32 row = tr->_4415 * 6;
@@ -196,14 +196,14 @@ void starMissionRelated2(void) {
 }
 
 // .text:0x8006C79C size:0x28
-BOOL fn_8006C79C(s32 index) {
+BOOL ChallengeCharOwned(s32 index) {
     ChallengeTrackingStruct* ch = &starMissionCompletionTracker.characters[index];
 
     return ch->recruitmentStatus == 1;
 }
 
 // .text:0x8006C6C4 size:0xD8
-s32 fn_8006C6C4(void) {
+s32 ChallengeCountOwned(void) {
     s32 count = 0;
     s32 i;
 
@@ -216,7 +216,7 @@ s32 fn_8006C6C4(void) {
 }
 
 // .text:0x8006C5CC size:0xF8
-BOOL fn_8006C5CC(void) {
+BOOL ChallengeCountActive(void) {
     s32 count = 0;
     s32 i;
 
@@ -242,11 +242,11 @@ void challengeDrawStarsOnMissionMenu(void) {
     int level = starMissionCompletionTracker._4415;
 
     for (i = 0; i < 54; i++) {
-        if (lbl_800E8558[i].isBase == 1 && starMissionCompletionTracker.characters[i].recruitmentStatus == 1) {
+        if (gCharInfoTable[i].isBase == 1 && starMissionCompletionTracker.characters[i].recruitmentStatus == 1) {
             for (k = 0; k < 10; k++) {
-                type = lbl_8010A768[lbl_800E8558[i].set][k].type;
-                need = lbl_8010A768[lbl_800E8558[i].set][k].count;
-                minLevel = lbl_8010A768[lbl_800E8558[i].set][k].level;
+                type = lbl_8010A768[gCharInfoTable[i].set][k].type;
+                need = lbl_8010A768[gCharInfoTable[i].set][k].count;
+                minLevel = lbl_8010A768[gCharInfoTable[i].set][k].level;
                 if (type == 0) {
                     starMissionCompletionTracker.characters[i].inGameMissionTracker[k].shownOnPauseMenu = 1;
                 }

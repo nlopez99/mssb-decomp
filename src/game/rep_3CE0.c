@@ -63,22 +63,22 @@ extern struct {
     /* 0x473 */ u8 _473[4];
     /* 0x477 */ u8 _477[0x479 - 0x477];
     /* 0x479 */ u8 _479;
-} lbl_3_common_bss_35154;
+} gStadiumFx;
 
 extern struct {
     /* 0x0000 */ u8 _0000[0x2C50];
     /* 0x2C50 */ UnkPlayer3CE0* _2C50[4];
-} lbl_8036E548;
+} gModelSystem;
 
-extern u8 lbl_803CBBC0;
-extern UnkTask3CE0* lbl_803CC1B8;
+extern u8 gFrameBufferIndex;
+extern UnkTask3CE0* gCurrentTask;
 
 extern void gOz_GXSetTexture(s32, s32, s32);
 extern void SetDisplayStateTexture(void*, s32, s32);
-extern s32 fn_8005268C(void);
-extern void fn_80052694(s32);
-extern camera_803c639c_s* fn_80052734(s32);
-extern void fn_800A7D4C(s32, void*);
+extern s32 GetCurrentCamera(void);
+extern void SetCurrentCamera(s32);
+extern camera_803c639c_s* GetCameraSnapshot(s32);
+extern void GraphicAddToDrawList(s32, void*);
 extern void fn_800B0A14_removeQueue(void);
 extern UnkTask3CE0* fn_800B0A5C_insertQueue(void (*)(void), s32);
 
@@ -111,8 +111,8 @@ static struct {
     900000,
 };
 static UnkDraw3CE0 lbl_3_data_27F7C[2] = {
-    { 0, fn_3_15FF28 },
-    { 0, fn_3_15FF28 },
+    { 0, HitSparkFrameDraw },
+    { 0, HitSparkFrameDraw },
 };
 static Mtx44 lbl_3_data_28104 = {
     { 2.0f / 640.0f, 0.0f, 0.0f, -1.0f },
@@ -137,7 +137,7 @@ static f32 lbl_3_data_281C0[4][3] ATTRIBUTE_ALIGN(32) = {
 };
 
 // .text:0x0015FF28 size:0x650 mapped:0x8079EFBC
-void fn_3_15FF28(void* arg) {
+void HitSparkFrameDraw(void* arg) {
     UnkDraw3CE0* draw = arg;
     Mtx identity;
     Vec v;
@@ -151,11 +151,11 @@ void fn_3_15FF28(void* arg) {
     PSMTXIdentity(identity);
     GXSetZCompLoc(GX_FALSE);
     fn_3_15F874(FALSE);
-    cameraIdx = fn_8005268C();
-    camera = fn_80052734(cameraIdx);
-    fn_80052694(cameraIdx);
+    cameraIdx = GetCurrentCamera();
+    camera = GetCameraSnapshot(cameraIdx);
+    SetCurrentCamera(cameraIdx);
     gOz_GXSetTexture(0, 0, 0);
-    if (lbl_3_common_bss_35154._472 != 0 && lbl_3_common_bss_35154._471 != 0) {
+    if (gStadiumFx._472 != 0 && gStadiumFx._471 != 0) {
         GXSetZMode(GX_TRUE, GX_ALWAYS, GX_TRUE);
         GXLoadPosMtxImm(identity, GX_PNMTX0);
         SetDisplayStateTexture(NULL, 0, 0);
@@ -233,7 +233,7 @@ void fn_3_15FF28(void* arg) {
 }
 
 // .text:0x0015FB84 size:0x3A4 mapped:0x8079EC18
-void fn_3_15FB84(s32 count, ...) {
+void HitSparkQueueFrame(s32 count, ...) {
     va_list args;
     s32 counts[4];
     f32 height;
@@ -243,10 +243,10 @@ void fn_3_15FB84(s32 count, ...) {
     UnkOffset3CE0* offset;
     UnkPlayer3CE0* player;
 
-    lbl_3_data_27F7C[lbl_803CBBC0]._C0 = count;
+    lbl_3_data_27F7C[gFrameBufferIndex]._C0 = count;
     height = -((f32)lbl_3_data_27F10._68 / 100000.0f);
-    lbl_3_data_27F7C[lbl_803CBBC0]._B8 = &lbl_3_common_bss_35154._004->_344;
-    lbl_3_data_27F7C[lbl_803CBBC0]._BC = lbl_3_common_bss_35154._468;
+    lbl_3_data_27F7C[gFrameBufferIndex]._B8 = &gStadiumFx._004->_344;
+    lbl_3_data_27F7C[gFrameBufferIndex]._BC = gStadiumFx._468;
     memset(counts, 0, sizeof(counts));
     va_start(args, count);
     for (i = 0; i < count; i++) {
@@ -254,9 +254,9 @@ void fn_3_15FB84(s32 count, ...) {
     }
     va_end(args);
     n = 0;
-    marker = lbl_3_data_27F7C[lbl_803CBBC0]._08;
+    marker = lbl_3_data_27F7C[gFrameBufferIndex]._08;
     for (i = 0; i < 4; i++) {
-        player = lbl_8036E548._2C50[i];
+        player = gModelSystem._2C50[i];
         if (player != NULL) {
             switch (counts[i]) {
             case 0:
@@ -294,46 +294,46 @@ void fn_3_15FB84(s32 count, ...) {
         marker->active = FALSE;
         marker++;
     }
-    fn_800A7D4C(11, &lbl_3_data_27F7C[lbl_803CBBC0]);
+    GraphicAddToDrawList(11, &lbl_3_data_27F7C[gFrameBufferIndex]);
 }
 
 // .text:0x0015FA58 size:0x12C mapped:0x8079EAEC
 void fn_3_15FA58(s32 count, s32* ids) {
     UnkTask3CE0* task;
 
-    task = fn_800B0A5C_insertQueue(fn_3_15F9C0, lbl_803CC1B8->_12);
-    lbl_3_common_bss_35154._470 = 1;
-    lbl_3_common_bss_35154._471 = 0;
-    lbl_3_common_bss_35154._468 = 0;
-    lbl_3_common_bss_35154._472 = 0;
+    task = fn_800B0A5C_insertQueue(fn_3_15F9C0, gCurrentTask->_12);
+    gStadiumFx._470 = 1;
+    gStadiumFx._471 = 0;
+    gStadiumFx._468 = 0;
+    gStadiumFx._472 = 0;
     while (count--) {
-        lbl_3_common_bss_35154._473[lbl_3_common_bss_35154._472++] = *ids++;
+        gStadiumFx._473[gStadiumFx._472++] = *ids++;
     }
     task->_10 = lbl_3_data_27F10._04;
 }
 
 // .text:0x0015F9C0 size:0x98 mapped:0x8079EA54
 void fn_3_15F9C0(void) {
-    if (g_d_GameSettings._55 != 0 || lbl_3_common_bss_35154._479 != 0) {
+    if (g_d_GameSettings._55 != 0 || gStadiumFx._479 != 0) {
         fn_800B0A14_removeQueue();
         return;
     }
-    lbl_803CC1B8->_10--;
-    lbl_3_common_bss_35154._468 =
-        lbl_3_data_27F10._00 * (lbl_3_data_27F10._04 - lbl_803CC1B8->_10) / lbl_3_data_27F10._04;
-    if (lbl_803CC1B8->_10 == 0) {
+    gCurrentTask->_10--;
+    gStadiumFx._468 =
+        lbl_3_data_27F10._00 * (lbl_3_data_27F10._04 - gCurrentTask->_10) / lbl_3_data_27F10._04;
+    if (gCurrentTask->_10 == 0) {
         fn_800B0A14_removeQueue();
     }
 }
 
 // .text:0x0015F9AC size:0x14 mapped:0x8079EA40
 void fn_3_15F9AC(void) {
-    lbl_3_common_bss_35154._471 = 1;
+    gStadiumFx._471 = 1;
 }
 
 // .text:0x0015F998 size:0x14 mapped:0x8079EA2C
 void fn_3_15F998(void) {
-    lbl_3_common_bss_35154._470 = 0;
+    gStadiumFx._470 = 0;
 }
 
 // .text:0x0015F874 size:0x124 mapped:0x8079E908

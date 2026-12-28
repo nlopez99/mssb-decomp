@@ -20,7 +20,7 @@ void fn_8006C488(void) {
 
 // .text:0x8006C444 size:0x44
 void fn_8006C444(void* arg0, void* arg1, void* arg2) {
-    if (lbl_80366158._28 != 1 && lbl_803CBD3C != NULL) {
+    if (gSystem._28 != 1 && lbl_803CBD3C != NULL) {
         lbl_803CBD3C(arg0, arg1, arg2);
     }
 }
@@ -32,7 +32,7 @@ void fn_8006C43C(StatCallback callback) {
 
 // .text:0x8006C3F8 size:0x44
 void fn_8006C3F8(void* arg0, void* arg1, void* arg2) {
-    if (lbl_80366158._28 != 1 && lbl_803CBD38 != NULL) {
+    if (gSystem._28 != 1 && lbl_803CBD38 != NULL) {
         lbl_803CBD38(arg0, arg1, arg2);
     }
 }
@@ -43,7 +43,7 @@ void fn_8006C3F0(StatCallback callback) {
 }
 
 // .text:0x8006C398 size:0x58
-void fn_8006C398(StatBlock* block) {
+void RankingRowReset(StatBlock* block) {
     u32 i;
 
     memset(block, 0, sizeof(StatBlock));
@@ -55,7 +55,7 @@ void fn_8006C398(StatBlock* block) {
 }
 
 // .text:0x8006C2B4 size:0xE4
-void fn_8006C2B4(StatTotals* out, StatBlock* block) {
+void ComputeRecordScores(StatTotals* out, StatBlock* block) {
     u32 i;
     s16 v;
     s16 bonus;
@@ -87,7 +87,7 @@ void fn_8006C2B4(StatTotals* out, StatBlock* block) {
 }
 
 // .text:0x8006C268 size:0x4C
-s16 fn_8006C268(StatTotals* totals) {
+s16 StatsTotal(StatTotals* totals) {
     s16 total = 0;
     u32 i;
 
@@ -104,15 +104,15 @@ s16 fn_8006C268(StatTotals* totals) {
 }
 
 // .text:0x8006C13C size:0x12C
-s16 fn_8006C13C(StatBlock* block) {
+s16 ComputeRecordTotal(StatBlock* block) {
     StatTotals totals;
 
-    fn_8006C2B4(&totals, block);
-    return fn_8006C268(&totals);
+    ComputeRecordScores(&totals, block);
+    return StatsTotal(&totals);
 }
 
 // .text:0x8006C100 size:0x3C
-u8 fn_8006C100(s16 value) {
+u8 FindThresholdIndex(s16 value) {
     u32 i;
 
     i = 0;

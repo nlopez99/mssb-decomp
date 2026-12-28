@@ -9,7 +9,7 @@
 #include "static/static_800A94C4.h"
 
 // .text:0x0006D4A0 size:0xC4 mapped:0x806AC534
-void fn_3_6D4A0(void) {
+void ControlsResetPads(void) {
     int i;
 
     for (i = 0; i < PAD_MAX_CONTROLLERS; i++) {
@@ -23,24 +23,24 @@ void fn_3_6D4A0(void) {
         g_Controls[i].rightTriggerDistance = 0;
         g_Controls[i].leftTriggerDistance = 0;
     }
-    fn_800A97D0(16, 30);
+    PadSetStickThreshold(16, 30);
 }
 
 // .text:0x0006D304 size:0x19C mapped:0x806AC398
-void fn_3_6D304(void) {
+void ControlsReadPads(void) {
     int i;
     u16 buttons;
 
     for (i = 0; i < PAD_MAX_CONTROLLERS; i++) {
         g_Controls[i]._0E = 0;
         buttons = g_Controls[i].buttonInput;
-        g_Controls[i].buttonInput = lbl_803C77B8[i].held;
-        g_Controls[i].newButtonInput = lbl_803C77B8[i].pressed;
-        g_Controls[i].repeatButtonInput = lbl_803C77B8[i].repeat;
-        g_Controls[i].right_left = lbl_803C77B8[i].sticks.stickX;
-        g_Controls[i].up_down = lbl_803C77B8[i].sticks.stickY;
-        g_Controls[i].leftTriggerDistance = lbl_803C77B8[i].analog.triggerLeft;
-        g_Controls[i].rightTriggerDistance = lbl_803C77B8[i].analog.triggerRight;
+        g_Controls[i].buttonInput = gPadStates[i].held;
+        g_Controls[i].newButtonInput = gPadStates[i].pressed;
+        g_Controls[i].repeatButtonInput = gPadStates[i].repeat;
+        g_Controls[i].right_left = gPadStates[i].sticks.stickX;
+        g_Controls[i].up_down = gPadStates[i].sticks.stickY;
+        g_Controls[i].leftTriggerDistance = gPadStates[i].analog.triggerLeft;
+        g_Controls[i].rightTriggerDistance = gPadStates[i].analog.triggerRight;
         if ((g_Controls[i].newButtonInput & INPUT_TRIGGER_L) && (buttons & INPUT_TRIGGER_L)) {
             g_Controls[i].newButtonInput &= 0xFFBF;
         }
@@ -59,12 +59,12 @@ void fn_3_6D304(void) {
             }
             g_Controls[i].buttonInput |= INPUT_TRIGGER_R;
         }
-        fn_3_6CD88(i);
+        PadStickToAngle(i);
     }
 }
 
 // .text:0x0006CD88 size:0x57C mapped:0x806ABE1C
-void fn_3_6CD88(int i) {
+void PadStickToAngle(int i) {
     s16 angle = -1;
     int magnitude;
     int a;
@@ -134,7 +134,7 @@ void fn_3_6CD88(int i) {
 
 // Input mode 0 tests held buttons, 1 tests new presses, and the others include repeat.
 // .text:0x0006CC30 size:0x158 mapped:0x806ABCC4
-BOOL fn_3_6CC30(int port, int mode, int buttons) {
+BOOL PadTestButton(int port, int mode, int buttons) {
     int i;
 
     if (g_d_GameSettings.minigamesEnabled) {
@@ -171,7 +171,7 @@ checkButtons:
 
 // Return the first matching team or minigame port, one-based.
 // .text:0x0006C938 size:0x2F8 mapped:0x806AB9CC
-int fn_3_6C938(int mode, int buttons) {
+int FindPadPressed(int mode, int buttons) {
     int i;
 
     if (g_d_GameSettings.GameModeSelected == GAME_TYPE_DEMO) {
@@ -179,13 +179,13 @@ int fn_3_6C938(int mode, int buttons) {
     }
     if (g_d_GameSettings.minigamesEnabled) {
         for (i = 0; i < PAD_MAX_CONTROLLERS; i++) {
-            if (fn_3_6CC30(i, mode, buttons)) {
+            if (PadTestButton(i, mode, buttons)) {
                 return i + 1;
             }
         }
     } else {
         for (i = 0; i < 2; i++) {
-            if (fn_3_6CC30(g_GameLogic.teams[i], mode, buttons)) {
+            if (PadTestButton(g_GameLogic.teams[i], mode, buttons)) {
                 return i + 1;
             }
         }
@@ -194,10 +194,10 @@ int fn_3_6C938(int mode, int buttons) {
 }
 
 // .text:0x0006C854 size:0xE4 mapped:0x806AB8E8
-void fn_3_6C854(int player, int effect) {
+void RumblePlayer(int player, int effect) {
     int i;
 
-    if (!lbl_80366158.rumble) {
+    if (!gSystem.rumble) {
         return;
     }
     if (g_Stats.replayInd) {
@@ -215,5 +215,5 @@ void fn_3_6C854(int player, int effect) {
     } else {
         player = g_GameLogic.teams[player];
     }
-    fn_800A97EC(player, lbl_3_data_60E4[effect][0], lbl_3_data_60E4[effect][1]);
+    PadStartRumble(player, lbl_3_data_60E4[effect][0], lbl_3_data_60E4[effect][1]);
 }

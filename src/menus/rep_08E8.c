@@ -138,7 +138,7 @@ typedef struct MenuTracker08E8 {
     /* 0x44FD */ s8 _44FD;
 } MenuTracker08E8;
 
-extern MenuTracker08E8* lbl_2_bss_1A8248;
+extern MenuTracker08E8* gMissionTracker;
 
 extern struct {
     /* 0x00 */ u8 _00[0x36];
@@ -209,7 +209,7 @@ extern struct {
     /* 0x1978F4 */ u8 _1978F4;
     /* 0x1978F5 */ u8 _1978F5[0x1978F7 - 0x1978F5];
     /* 0x1978F7 */ u8 _1978F7;
-} *lbl_2_bss_1A824C;
+} *gMenuScene;
 
 typedef struct DrawCallback08E8 {
     /* 0x0 */ s32 _0;
@@ -220,40 +220,40 @@ extern struct {
     /* 0x0000 */ u8 _0000[0x307A];
     /* 0x307A */ u8 _307A;
 } *lbl_2_bss_340140;
-extern u8 lbl_800EFBA4[0x10];
-extern u8 lbl_803CBBC0;
+extern u8 gSfxVolumes[0x10];
+extern u8 gFrameBufferIndex;
 extern u32 lbl_803CBD0C;
 extern u8 lbl_800F5D98[];
 extern u8 lbl_800F71D8[];
 
-extern void fn_80034CEC(void* task);
-extern void fn_80034E20(void* task, u32* layout);
-extern void fn_80035B50(s32);
-extern s32 fn_80035838(AramEntry08E8* entry, s32 count);
-extern void fn_800BD670(void* model, MtxPtr mtx);
-extern void fn_80031CA4(Vec* pos, u32* glow);
+extern void SlotTaskRelease(void* task);
+extern void SlotTaskCreate(void* task, u32* layout);
+extern void SpaniFree(s32);
+extern s32 SpaniLoad(AramEntry08E8* entry, s32 count);
+extern void ActorObjectDrawAll(void* model, MtxPtr mtx);
+extern void ParticleSpawnKind5(Vec* pos, u32* glow);
 extern void LITXForm(LITObj* light, Mtx view);
 extern void LITAlloc(LITObj** light);
 extern void LITInitAttn(LITObj* light, f32 a0, f32 a1, f32 a2, f32 k0, f32 k1, f32 k2);
 extern void LITInitPos(LITObj* light, f32 x, f32 y, f32 z);
 extern void LITInitColor(LITObj* light, GXColor color);
 extern void LITInitDir(LITObj* light, f32 nx, f32 ny, f32 nz);
-extern void fn_8003BF54(s32, s32, s32, s32, s32, s32, s32, s32, s32);
+extern void McardTaskStart(s32, s32, s32, s32, s32, s32, s32, s32, s32);
 
 // rep_09B8 (an empty function there)
 
-extern void fn_80052968(void);
-extern void* lbl_803CC1B8;
+extern void SetupCameras(void);
+extern void* gCurrentTask;
 extern void fn_800B0A14_removeQueue(void);
-extern void fn_800B4CA0(ModelNode* actor, f32 frame);
-extern void fn_800B4C04(ModelNode* actor, f32 speed);
-extern void fn_800B4AFC(ModelNode* actor, u8 flag);
+extern void ACTSetAnimTime(ModelNode* actor, f32 frame);
+extern void ACTSetAnimSpeed(ModelNode* actor, f32 speed);
+extern void ACTSetAnimFlag(ModelNode* actor, u8 flag);
 extern void Set_FUN_800b2b6c(ModelNode* actor, void* arg1);
-extern void fn_800BDA24(ModelSlot* ref);
-extern u8 fn_800B3C04(s32 arg0, ModelNode* actor, Mtx mtx);
+extern void ActorObjectUpdateBones(ModelSlot* ref);
+extern u8 ACTCullTest(s32 arg0, ModelNode* actor, Mtx mtx);
 
 // rep_10C0
-extern void fn_2_93C64(void);
+extern void MenuCamUpdate(void);
 
 Vec lbl_2_data_12EA8 = { 0.8f, 0.8f, 0.8f };
 Vec lbl_2_data_12EB4 = { 0.8f, 0.8f, 0.8f };
@@ -314,7 +314,7 @@ AramEntry08E8 lbl_2_data_12EC0[54] = {
     { { 0x0000040B, 0x4003C4B8, 0x0EAF7000, 0x000265A8 } },
 };
 void* lbl_2_data_13220[2] = { lbl_800F5D98, lbl_800F71D8 };
-DrawCallback08E8 lbl_2_data_13228[2] = { { 2, fn_2_487A0 }, { 2, fn_2_487A0 } };
+DrawCallback08E8 lbl_2_data_13228[2] = { { 2, MenuDebugGridDraw }, { 2, MenuDebugGridDraw } };
 u16 lbl_2_data_13238[2] = { 0x16, 0xB };
 AramEntry08E8 lbl_2_data_1323C = { { 0x0000040B, 0x400B2CB8, 0x18E3F000, 0x00053454 } };
 AramEntry08E8 lbl_2_data_1324C = { { 0x0000040B, 0x40076AE0, 0x18ED7000, 0x00036BC8 } };
@@ -331,7 +331,7 @@ Vec lbl_2_data_132EC = { 0.0f, 0.0f, 0.0f };
 u32 lbl_2_data_132F8[3] = { 0 };
 Vec lbl_2_data_13304 = { 0.0f, 0.0f, 0.0f };
 Vec lbl_2_data_13310 = { 0.0f, 0.0f, 0.0f };
-DrawCallback08E8 lbl_2_data_1331C = { 2, fn_2_481B8 };
+DrawCallback08E8 lbl_2_data_1331C = { 2, MenuDrawActors };
 u32 lbl_2_data_13324[20] = {
     0x00000000, 0x00000004, 0x00000014, 0x00013880, 0x00007530, 0x000130B0, 0x0000003C, 0x0000000A, 0x0001A9C8, 0x00018A88,
     0x00000000, 0x0000003C, 0x00C35000, 0x00000000, 0x00000000, 0x00000000, 0xFFFFFF00, 0x00000000, 0x000124F8, 0x00000000,
@@ -348,55 +348,55 @@ static f32 lbl_2_bss_55BC;
 static f32 lbl_2_bss_55B8;
 
 // .text:0x0004EB64 size:0x38
-s32 fn_2_4EB64(void) {
-    return fn_80035838(&lbl_2_data_1323C, 8) != 0;
+s32 MenuLoadSpani8(void) {
+    return SpaniLoad(&lbl_2_data_1323C, 8) != 0;
 }
 
 // .text:0x0004EB2C size:0x38
-s32 fn_2_4EB2C(void) {
-    return fn_80035838(&lbl_2_data_1324C, 0x15) != 0;
+s32 MenuLoadSpani15(void) {
+    return SpaniLoad(&lbl_2_data_1324C, 0x15) != 0;
 }
 
 // .text:0x0004EAF4 size:0x38
-s32 fn_2_4EAF4(void) {
-    return fn_80035838(&lbl_2_data_1325C, 0xC) != 0;
+s32 MenuLoadSpaniC(void) {
+    return SpaniLoad(&lbl_2_data_1325C, 0xC) != 0;
 }
 
 // .text:0x0004EABC size:0x38
-s32 fn_2_4EABC(void) {
-    return fn_80035838(&lbl_2_data_1326C, 0x17) != 0;
+s32 MovieLoadPanels(void) {
+    return SpaniLoad(&lbl_2_data_1326C, 0x17) != 0;
 }
 
 // .text:0x0004E9A8 size:0x114
-s32 fn_2_4E9A8(void) {
-    switch (lbl_2_bss_1A8248->_441C) {
+s32 ChallengeMapLoadStagePanels(void) {
+    switch (gMissionTracker->_441C) {
     case 0:
-        if (fn_80035838(&lbl_2_data_1327C, 0x18) == 0) {
+        if (SpaniLoad(&lbl_2_data_1327C, 0x18) == 0) {
             return 0;
         }
         break;
     case 1:
-        if (fn_80035838(&lbl_2_data_1328C, 0x18) == 0) {
+        if (SpaniLoad(&lbl_2_data_1328C, 0x18) == 0) {
             return 0;
         }
         break;
     case 2:
-        if (fn_80035838(&lbl_2_data_1329C, 0x18) == 0) {
+        if (SpaniLoad(&lbl_2_data_1329C, 0x18) == 0) {
             return 0;
         }
         break;
     case 3:
-        if (fn_80035838(&lbl_2_data_132AC, 0x18) == 0) {
+        if (SpaniLoad(&lbl_2_data_132AC, 0x18) == 0) {
             return 0;
         }
         break;
     case 4:
-        if (fn_80035838(&lbl_2_data_132BC, 0x18) == 0) {
+        if (SpaniLoad(&lbl_2_data_132BC, 0x18) == 0) {
             return 0;
         }
         break;
     case 5:
-        if (fn_80035838(&lbl_2_data_132CC, 0x18) == 0) {
+        if (SpaniLoad(&lbl_2_data_132CC, 0x18) == 0) {
             return 0;
         }
         break;
@@ -405,140 +405,140 @@ s32 fn_2_4E9A8(void) {
 }
 
 // .text:0x0004E970 size:0x38
-s32 fn_2_4E970(void) {
-    return fn_80035838(&lbl_2_data_132DC, 0x17) != 0;
+s32 ChallengeMapLoadPanels(void) {
+    return SpaniLoad(&lbl_2_data_132DC, 0x17) != 0;
 }
 
 // .text:0x0004E94C size:0x24
-void fn_2_4E94C(void) {
-    fn_80035B50(8);
+void MenuFreeSpani8(void) {
+    SpaniFree(8);
 }
 
 // .text:0x0004E928 size:0x24
-void fn_2_4E928(void) {
-    fn_80035B50(0x15);
+void MenuFreeSpani15(void) {
+    SpaniFree(0x15);
 }
 
 // .text:0x0004E904 size:0x24
-void fn_2_4E904(void) {
-    fn_80035B50(0xC);
+void MenuFreeSpaniC(void) {
+    SpaniFree(0xC);
 }
 
 // .text:0x0004E8E0 size:0x24
 void fn_2_4E8E0(void) {
-    fn_80035B50(0x17);
+    SpaniFree(0x17);
 }
 
 // .text:0x0004E8BC size:0x24
-void fn_2_4E8BC(void) {
-    fn_80035B50(0x18);
+void MenuFreeSpani18(void) {
+    SpaniFree(0x18);
 }
 
 // .text:0x0004E898 size:0x24
-void fn_2_4E898(void) {
-    fn_80035B50(0x17);
+void MenuFreeSpani17(void) {
+    SpaniFree(0x17);
 }
 
 // .text:0x0004E878 size:0x20
-void fn_2_4E878(void* task, u32* layout) {
-    fn_80034E20(task, layout);
+void MenuSlotTaskCreate(void* task, u32* layout) {
+    SlotTaskCreate(task, layout);
 }
 
 // .text:0x0004E858 size:0x20
-void fn_2_4E858(void* task) {
-    fn_80034CEC(task);
+void MenuSlotTaskRelease(void* task) {
+    SlotTaskRelease(task);
 }
 
 // .text:0x0004E824 size:0x34
-void fn_2_4E824(void) {
-    lbl_2_bss_1A824C->_195424 = lbl_803C7898.lo;
-    lbl_2_bss_1A824C->_195428 = lbl_803C7898.hi;
+void MenuSaveHeapBounds(void) {
+    gMenuScene->_195424 = gHeap.lo;
+    gMenuScene->_195428 = gHeap.hi;
 }
 
 // .text:0x0004E7EC size:0x38
-void fn_2_4E7EC(void) {
-    fn_800AD054(lbl_2_bss_1A824C->_195424, lbl_2_bss_1A824C->_195428);
+void MenuRestoreHeapBounds(void) {
+    HeapSetBounds(gMenuScene->_195424, gMenuScene->_195428);
 }
 
 // .text:0x0004E7A4 size:0x48
 void fn_2_4E7A4(void) {
-    fn_8003BF54(0, 0, 0, 1, 1, 4, 1, 3, 0);
+    McardTaskStart(0, 0, 0, 1, 1, 4, 1, 3, 0);
 }
 
 // .text:0x0004E1C0 size:0x5E4
-void fn_2_4E1C0(void) {
-    if (lbl_2_bss_1A8248->_44EF == 0) {
-        lbl_2_bss_1A824C->_197843 = -1;
-        lbl_2_bss_1A8248->_441E = lbl_2_bss_1A8248->_40EE[lbl_2_bss_1A8248->_16C2]._5;
-        lbl_2_bss_1A8248->_441F = lbl_803CB8F0[lbl_2_bss_1A8248->_441E];
-        fn_2_4C3EC();
-        lbl_2_bss_1A8248->_444A = 0;
+void ChallengeSetupNodeOpponent(void) {
+    if (gMissionTracker->_44EF == 0) {
+        gMenuScene->_197843 = -1;
+        gMissionTracker->_441E = gMissionTracker->_40EE[gMissionTracker->_16C2]._5;
+        gMissionTracker->_441F = lbl_803CB8F0[gMissionTracker->_441E];
+        ChallengePickStadium();
+        gMissionTracker->_444A = 0;
         fn_2_45FDC();
-        fn_2_45E48();
+        StarMissionSaveGoalStates();
         return;
     }
-    lbl_2_bss_1A824C->_197843 = -1;
-    lbl_2_bss_1A8248->_441E = 0;
-    lbl_2_bss_1A8248->_441F = 0;
-    fn_2_4C3EC();
-    lbl_2_bss_1A8248->_444A = 0;
+    gMenuScene->_197843 = -1;
+    gMissionTracker->_441E = 0;
+    gMissionTracker->_441F = 0;
+    ChallengePickStadium();
+    gMissionTracker->_444A = 0;
     fn_2_45FDC();
-    fn_2_45E48();
+    StarMissionSaveGoalStates();
 }
 
 // .text:0x0004DEE8 size:0x2D8
 void fn_2_4DEE8(void) {
-    lbl_2_bss_1A824C->_197843 = -1;
-    lbl_2_bss_1A8248->_441E = 1;
-    lbl_2_bss_1A8248->_441F = 0x13;
-    lbl_2_bss_1A8248->_444A = 0;
+    gMenuScene->_197843 = -1;
+    gMissionTracker->_441E = 1;
+    gMissionTracker->_441F = 0x13;
+    gMissionTracker->_444A = 0;
     fn_2_45FDC();
-    fn_2_45E48();
+    StarMissionSaveGoalStates();
 }
 
 // .text:0x0004DC24 size:0x2C4
 void fn_2_4DC24(void) {
-    lbl_2_bss_1A824C->_197843 = -1;
-    lbl_2_bss_1A8248->_441E = 1;
+    gMenuScene->_197843 = -1;
+    gMissionTracker->_441E = 1;
     fn_2_45FDC();
-    fn_2_45E48();
+    StarMissionSaveGoalStates();
 }
 
 // .text:0x0004D960 size:0x2C4
 void fn_2_4D960(void) {
-    lbl_2_bss_1A824C->_197843 = -1;
-    lbl_2_bss_1A8248->_441E = 1;
+    gMenuScene->_197843 = -1;
+    gMissionTracker->_441E = 1;
     fn_2_45FDC();
-    fn_2_45E48();
+    StarMissionSaveGoalStates();
 }
 
 // .text:0x0004D67C size:0x2E4
-void fn_2_4D67C(void) {
+void ChallengeSetupRivalMatch(void) {
     s32 team;
 
-    lbl_2_bss_1A824C->_197843 = -1;
-    team = fn_2_68690(0);
-    lbl_2_bss_1A8248->_441E = team;
-    lbl_2_bss_1A8248->_4420 = team - 2;
+    gMenuScene->_197843 = -1;
+    team = MapWalkerGetHolder(0);
+    gMissionTracker->_441E = team;
+    gMissionTracker->_4420 = team - 2;
     fn_2_45FDC();
-    fn_2_45E48();
+    StarMissionSaveGoalStates();
 }
 
 // .text:0x0004D378 size:0x304
-void fn_2_4D378(void) {
-    lbl_2_bss_1A824C->_197843 = -1;
-    lbl_2_bss_1A8248->_441E = lbl_2_bss_1A8248->_40EE[lbl_2_bss_1A8248->_16C2]._5;
-    lbl_2_bss_1A8248->_441F = lbl_803CB8F0[lbl_2_bss_1A8248->_441E];
-    fn_2_4C3EC();
+void ChallengeSetupNodeMatch(void) {
+    gMenuScene->_197843 = -1;
+    gMissionTracker->_441E = gMissionTracker->_40EE[gMissionTracker->_16C2]._5;
+    gMissionTracker->_441F = lbl_803CB8F0[gMissionTracker->_441E];
+    ChallengePickStadium();
     fn_2_45FDC();
-    fn_2_45E48();
+    StarMissionSaveGoalStates();
 }
 
 // .text:0x0004D194 size:0x1E4
 void fn_2_4D194(void) {
     GameInitVariables* settings = &g_d_GameSettings;
     s32 flag;
-    MenuTracker08E8* tracker = lbl_2_bss_1A8248;
+    MenuTracker08E8* tracker = gMissionTracker;
 
     settings->exhibitionMatchInd = 0;
     settings->bJMatchInd = 0;
@@ -552,8 +552,8 @@ void fn_2_4D194(void) {
         settings->StadiumID = lbl_2_data_3CC0[tracker->_441E];
         settings->home_AwaySetting = 0;
     }
-    settings->bJMatchRelated = *(const volatile u8*)&lbl_2_bss_1A8248->_4418;
-    fn_2_4C6A8();
+    settings->bJMatchRelated = *(const volatile u8*)&gMissionTracker->_4418;
+    RebuildSettingsFlags();
 }
 
 // .text:0x0004CEE0 size:0x2B4
@@ -564,12 +564,12 @@ void fn_2_4CEE0(void) {
     settings->exhibitionMatchInd = 0;
     settings->bJMatchInd = 1;
     g_d_GameSettings.home_AwaySetting = rand() % 2;
-    g_d_GameSettings.bJMatchRelated = lbl_2_bss_1A8248->_4418;
-    g_d_GameSettings.challengeDifficulty = lbl_2_bss_1A8248->_4415;
-    fn_2_4C6A8();
-    stadium = lbl_2_bss_1A8248->_40EE[lbl_2_bss_1A8248->_16C2]._2;
+    g_d_GameSettings.bJMatchRelated = gMissionTracker->_4418;
+    g_d_GameSettings.challengeDifficulty = gMissionTracker->_4415;
+    RebuildSettingsFlags();
+    stadium = gMissionTracker->_40EE[gMissionTracker->_16C2]._2;
     if (stadium >= 6) {
-        if (lbl_2_bss_1A8248->_16C0 == 3) {
+        if (gMissionTracker->_16C0 == 3) {
             if (stadium == 0) {
                 settings->StadiumID = 0;
                 settings->miniGameStadiumIndicator = 0;
@@ -597,55 +597,55 @@ void fn_2_4CEE0(void) {
 }
 
 // .text:0x0004CD30 size:0x1B0
-void fn_2_4CD30(void) {
+void SetupMenuFromSave(void) {
     g_d_GameSettings.GameModeSelected = 7;
     g_d_GameSettings.exhibitionMatchInd = 0;
     g_d_GameSettings._33 = 6;
     g_d_GameSettings._35 = 0;
-    g_d_GameSettings._36 = lbl_2_bss_1A8248->_441D;
-    g_d_GameSettings.challengeDifficulty = lbl_2_bss_1A8248->_4415;
+    g_d_GameSettings._36 = gMissionTracker->_441D;
+    g_d_GameSettings.challengeDifficulty = gMissionTracker->_4415;
     g_d_GameSettings.bJMatchInd = 1;
-    g_d_GameSettings.bJMatchRelated = lbl_2_bss_1A8248->_4418;
-    fn_2_4C6A8();
+    g_d_GameSettings.bJMatchRelated = gMissionTracker->_4418;
+    RebuildSettingsFlags();
 }
 
 // .text:0x0004CB94 size:0x19C
-void fn_2_4CB94(void) {
+void SetupMenuFromSaveMode6B(void) {
     g_d_GameSettings.GameModeSelected = 6;
     g_d_GameSettings.exhibitionMatchInd = 0;
-    g_d_GameSettings._36 = lbl_2_bss_1A8248->_441D;
+    g_d_GameSettings._36 = gMissionTracker->_441D;
     g_d_GameSettings.bJMatchInd = 1;
-    g_d_GameSettings.bJMatchRelated = lbl_2_bss_1A8248->_4418;
-    fn_2_4C6A8();
+    g_d_GameSettings.bJMatchRelated = gMissionTracker->_4418;
+    RebuildSettingsFlags();
 }
 
 // .text:0x0004C9C4 size:0x1D0
-void fn_2_4C9C4(void) {
+void SetupMenuFromSaveMapped(void) {
     g_d_GameSettings.GameModeSelected = 7;
     g_d_GameSettings.exhibitionMatchInd = 0;
-    g_d_GameSettings._33 = lbl_2_data_2E64[lbl_2_bss_1A8248->_4420];
+    g_d_GameSettings._33 = lbl_2_data_2E64[gMissionTracker->_4420];
     g_d_GameSettings._35 = 0;
-    g_d_GameSettings._36 = lbl_2_bss_1A8248->_441D;
-    g_d_GameSettings.challengeDifficulty = lbl_2_bss_1A8248->_4415;
-    g_d_GameSettings.bJMatchRelated = *(const volatile u8*)&lbl_2_bss_1A8248->_4418;
-    g_d_GameSettings._3A = lbl_2_bss_1A824C->_1978F1;
-    fn_2_4C6A8();
+    g_d_GameSettings._36 = gMissionTracker->_441D;
+    g_d_GameSettings.challengeDifficulty = gMissionTracker->_4415;
+    g_d_GameSettings.bJMatchRelated = *(const volatile u8*)&gMissionTracker->_4418;
+    g_d_GameSettings._3A = gMenuScene->_1978F1;
+    RebuildSettingsFlags();
 }
 
 // .text:0x0004C81C size:0x1A8
-void fn_2_4C81C(void) {
+void SetupMenuFromSaveMode6(void) {
     g_d_GameSettings.GameModeSelected = 6;
     g_d_GameSettings.exhibitionMatchInd = 0;
-    g_d_GameSettings._36 = lbl_2_bss_1A8248->_441D;
+    g_d_GameSettings._36 = gMissionTracker->_441D;
     g_d_GameSettings.bJMatchInd = 0;
     g_d_GameSettings.home_AwaySetting = 0;
-    g_d_GameSettings.challengeDifficulty = lbl_2_bss_1A8248->_4415;
-    g_d_GameSettings.bJMatchRelated = lbl_2_bss_1A8248->_4418;
-    fn_2_4C6A8();
+    g_d_GameSettings.challengeDifficulty = gMissionTracker->_4415;
+    g_d_GameSettings.bJMatchRelated = gMissionTracker->_4418;
+    RebuildSettingsFlags();
 }
 
 // .text:0x0004C6A8 size:0x174
-void fn_2_4C6A8(void) {
+void RebuildSettingsFlags(void) {
     s32 i;
     GameInitVariables* settings = &g_d_GameSettings;
 
@@ -653,17 +653,17 @@ void fn_2_4C6A8(void) {
         settings->challengeCaptainStarBought[i] = 0;
     }
     for (i = 0; i < 20; i++) {
-        if (lbl_2_data_373C[i] == 0 && lbl_2_bss_1A8248->_43C2[i] != 0) {
+        if (lbl_2_data_373C[i] == 0 && gMissionTracker->_43C2[i] != 0) {
             settings->challengeCaptainStarBought[i] = 1;
         }
     }
-    if (lbl_2_bss_1A8248->_444B != -1) {
-        settings->challengeCaptainStarBought[lbl_2_bss_1A8248->_444B] = 1;
+    if (gMissionTracker->_444B != -1) {
+        settings->challengeCaptainStarBought[gMissionTracker->_444B] = 1;
     }
 }
 
 // .text:0x0004C3EC size:0x2BC
-void fn_2_4C3EC(void) {
+void ChallengePickStadium(void) {
     s32 i;
     s32 j;
     s32 teams[6];
@@ -680,13 +680,13 @@ void fn_2_4C3EC(void) {
     for (i = 0; i < 6; i++) {
         if (teams[i] != 0) {
             for (j = 0; j < 9; j++) {
-                id = lbl_8034E9A0.lineups[i][0][j];
+                id = gGameSetup.lineups[i][0][j];
                 seen[id] = 1;
             }
         }
     }
     for (i = 0; i < 0x36; i++) {
-        c = &((MenuCharacter08E8*)lbl_2_bss_1A8248)[i];
+        c = &((MenuCharacter08E8*)gMissionTracker)[i];
         if (c->_05 <= 3 && c->_31 == 1) {
             seen[i] = 1;
         }
@@ -694,7 +694,7 @@ void fn_2_4C3EC(void) {
 }
 
 // .text:0x0004C3D8 size:0x14
-s32 fn_2_4C3D8(s32 index) {
+s32 ChallengeMapStartNode(s32 index) {
     return lbl_2_data_3EC8[index];
 }
 
@@ -704,16 +704,16 @@ s32 fn_2_4C3C4(s32 index) {
 }
 
 // .text:0x0004C36C size:0x58
-void fn_2_4C36C(void) {
-    lbl_2_bss_1A8248->_4424 = 1;
-    lbl_2_bss_1A8248->_4425 = 1;
-    lbl_2_bss_1A8248->_441B = 0;
-    lbl_2_bss_1A8244->_C6[lbl_2_bss_1A8248->_441C][lbl_2_bss_1A8248->_4415] = 1;
-    lbl_2_bss_1A8248->_1606 = 1;
+void ChallengeMarkLevelCleared(void) {
+    gMissionTracker->_4424 = 1;
+    gMissionTracker->_4425 = 1;
+    gMissionTracker->_441B = 0;
+    lbl_2_bss_1A8244->_C6[gMissionTracker->_441C][gMissionTracker->_4415] = 1;
+    gMissionTracker->_1606 = 1;
 }
 
 // .text:0x0004C314 size:0x58
-void fn_2_4C314(void) {
+void ChallengeUpdateAllClearedFlag(void) {
     s32 i;
     s32 j;
     u8 done = 1;
@@ -729,16 +729,16 @@ void fn_2_4C314(void) {
 }
 
 // .text:0x0004B2D0 size:0x1044
-void fn_2_4B2D0(void) {
+void ChallengeEvalGameResult(void) {
     GameInitVariables* settings = &g_d_GameSettings;
     u8 result;
     u8 home;
     u8 side;
 
-    lbl_2_bss_1A824C->_197843 = 1;
+    gMenuScene->_197843 = 1;
     home = settings->home_AwaySetting;
     side = lbl_80353A90.winner;
-    lbl_2_bss_1A8248->_4418 = settings->bJMatchRelated;
+    gMissionTracker->_4418 = settings->bJMatchRelated;
     if (home == 0 && side == 0) {
         result = 0;
     } else if (home == 1 && side == 0) {
@@ -753,185 +753,185 @@ void fn_2_4B2D0(void) {
 
     if (lbl_2_bss_1A823C->_30 == 3) {
         if (settings->_13) {
-            lbl_2_bss_1A824C->_197843 = 1;
-            lbl_2_bss_1A824C->_19785B = 1;
-            lbl_2_bss_1A824C->_1978F7 = 2;
+            gMenuScene->_197843 = 1;
+            gMenuScene->_19785B = 1;
+            gMenuScene->_1978F7 = 2;
             fn_2_45D38();
-            fn_2_45BA4();
+            StarMissionRestoreGoalStates();
         } else {
             if (result == 0) {
-                lbl_2_bss_1A824C->_197843 = 0;
-                lbl_2_bss_1A824C->_19785B = 0;
-                lbl_2_bss_1A824C->_1978F7 = 0;
+                gMenuScene->_197843 = 0;
+                gMenuScene->_19785B = 0;
+                gMenuScene->_1978F7 = 0;
             } else if (result == 1) {
-                lbl_2_bss_1A824C->_197843 = 1;
-                lbl_2_bss_1A824C->_19785B = 1;
-                lbl_2_bss_1A824C->_1978F7 = 0;
+                gMenuScene->_197843 = 1;
+                gMenuScene->_19785B = 1;
+                gMenuScene->_1978F7 = 0;
             } else {
-                lbl_2_bss_1A824C->_197843 = 2;
-                lbl_2_bss_1A824C->_19785B = 2;
-                lbl_2_bss_1A824C->_1978F7 = 0;
+                gMenuScene->_197843 = 2;
+                gMenuScene->_19785B = 2;
+                gMenuScene->_1978F7 = 0;
             }
-            lbl_2_bss_1A8248->_42EC++;
+            gMissionTracker->_42EC++;
         }
     } else if (lbl_2_bss_1A823C->_30 == 5) {
         if (settings->_13) {
-            lbl_2_bss_1A824C->_197843 = 1;
-            lbl_2_bss_1A824C->_19785B = 4;
+            gMenuScene->_197843 = 1;
+            gMenuScene->_19785B = 4;
             fn_2_45D38();
-            fn_2_45BA4();
-            lbl_2_bss_1A824C->_1978F7 = 2;
-        } else if (lbl_2_bss_1A8248->_4420 == 0 || lbl_2_bss_1A8248->_4420 == 3) {
+            StarMissionRestoreGoalStates();
+            gMenuScene->_1978F7 = 2;
+        } else if (gMissionTracker->_4420 == 0 || gMissionTracker->_4420 == 3) {
             if (settings->_38 == 1) {
-                lbl_2_bss_1A824C->_197843 = 0;
-                lbl_2_bss_1A824C->_19785B = 3;
-                lbl_2_bss_1A824C->_1978F7 = 1;
+                gMenuScene->_197843 = 0;
+                gMenuScene->_19785B = 3;
+                gMenuScene->_1978F7 = 1;
             } else {
-                lbl_2_bss_1A824C->_197843 = 1;
-                lbl_2_bss_1A824C->_19785B = 4;
-                lbl_2_bss_1A824C->_1978F7 = 1;
+                gMenuScene->_197843 = 1;
+                gMenuScene->_19785B = 4;
+                gMenuScene->_1978F7 = 1;
             }
         } else {
             if (settings->_38 == 1) {
-                lbl_2_bss_1A824C->_197843 = 0;
-                lbl_2_bss_1A824C->_19785B = 3;
-                lbl_2_bss_1A824C->_1978F7 = 1;
+                gMenuScene->_197843 = 0;
+                gMenuScene->_19785B = 3;
+                gMenuScene->_1978F7 = 1;
             } else if (settings->_38 == 0) {
-                lbl_2_bss_1A824C->_197843 = 2;
-                lbl_2_bss_1A824C->_19785B = 5;
-                lbl_2_bss_1A824C->_1978F7 = 1;
+                gMenuScene->_197843 = 2;
+                gMenuScene->_19785B = 5;
+                gMenuScene->_1978F7 = 1;
             } else {
-                lbl_2_bss_1A824C->_197843 = 1;
-                lbl_2_bss_1A824C->_19785B = 4;
-                lbl_2_bss_1A824C->_1978F7 = 1;
+                gMenuScene->_197843 = 1;
+                gMenuScene->_19785B = 4;
+                gMenuScene->_1978F7 = 1;
             }
         }
     } else if (lbl_2_bss_1A823C->_30 == 4) {
         if (settings->_13) {
-            lbl_2_bss_1A824C->_197843 = 1;
-            lbl_2_bss_1A824C->_19785B = 7;
+            gMenuScene->_197843 = 1;
+            gMenuScene->_19785B = 7;
             fn_2_45D38();
-            fn_2_45BA4();
-            lbl_2_bss_1A824C->_1978F7 = 2;
+            StarMissionRestoreGoalStates();
+            gMenuScene->_1978F7 = 2;
         } else {
             if (result == 0) {
-                lbl_2_bss_1A824C->_197843 = 0;
-                lbl_2_bss_1A824C->_19785B = 6;
-                lbl_2_bss_1A824C->_1978F7 = 0;
+                gMenuScene->_197843 = 0;
+                gMenuScene->_19785B = 6;
+                gMenuScene->_1978F7 = 0;
             } else if (result == 1) {
-                lbl_2_bss_1A824C->_197843 = 1;
-                lbl_2_bss_1A824C->_19785B = 7;
-                lbl_2_bss_1A824C->_1978F7 = 1;
+                gMenuScene->_197843 = 1;
+                gMenuScene->_19785B = 7;
+                gMenuScene->_1978F7 = 1;
             } else if (result == 2) {
-                lbl_2_bss_1A824C->_197843 = 2;
-                lbl_2_bss_1A824C->_19785B = 8;
-                lbl_2_bss_1A824C->_1978F7 = 1;
+                gMenuScene->_197843 = 2;
+                gMenuScene->_19785B = 8;
+                gMenuScene->_1978F7 = 1;
             }
-            lbl_2_bss_1A8248->_42EC++;
+            gMissionTracker->_42EC++;
         }
     } else {
         if (settings->_13) {
-            lbl_2_bss_1A824C->_197843 = 1;
-            lbl_2_bss_1A824C->_19785B = 10;
+            gMenuScene->_197843 = 1;
+            gMenuScene->_19785B = 10;
             fn_2_45D38();
-            fn_2_45BA4();
-            lbl_2_bss_1A824C->_1978F7 = 2;
+            StarMissionRestoreGoalStates();
+            gMenuScene->_1978F7 = 2;
         } else if (settings->_38 == 1) {
-            lbl_2_bss_1A824C->_197843 = 0;
-            lbl_2_bss_1A824C->_1978F7 = 1;
-            lbl_2_bss_1A824C->_19785B = 9;
+            gMenuScene->_197843 = 0;
+            gMenuScene->_1978F7 = 1;
+            gMenuScene->_19785B = 9;
         } else if (settings->_38 == 0) {
-            lbl_2_bss_1A824C->_197843 = 2;
-            lbl_2_bss_1A824C->_1978F7 = 1;
-            lbl_2_bss_1A824C->_19785B = 11;
+            gMenuScene->_197843 = 2;
+            gMenuScene->_1978F7 = 1;
+            gMenuScene->_19785B = 11;
         } else {
-            lbl_2_bss_1A824C->_197843 = 1;
-            lbl_2_bss_1A824C->_1978F7 = 1;
-            lbl_2_bss_1A824C->_19785B = 10;
+            gMenuScene->_197843 = 1;
+            gMenuScene->_1978F7 = 1;
+            gMenuScene->_19785B = 10;
         }
     }
-    if (lbl_2_bss_1A824C->_197843 == 1 || lbl_2_bss_1A824C->_197843 == 2) {
-        lbl_2_bss_1A8248->_44F6 = 1;
+    if (gMenuScene->_197843 == 1 || gMenuScene->_197843 == 2) {
+        gMissionTracker->_44F6 = 1;
     }
 }
 
 // .text:0x0004B1AC size:0x124
-void fn_2_4B1AC(void) {
+void ChallengeApplyLossPenalty(void) {
     s32 delta;
 
-    fn_2_4B2D0();
-    if (lbl_2_bss_1A824C->_197843 == 0) {
-        lbl_2_bss_1A824C->_197778 = 0;
-        lbl_2_bss_1A824C->_197798 = 0;
-    } else if (lbl_2_bss_1A824C->_197843 == 1) {
-        if (lbl_2_bss_1A8248->_43BC == 1) {
+    ChallengeEvalGameResult();
+    if (gMenuScene->_197843 == 0) {
+        gMenuScene->_197778 = 0;
+        gMenuScene->_197798 = 0;
+    } else if (gMenuScene->_197843 == 1) {
+        if (gMissionTracker->_43BC == 1) {
             delta = -1;
         } else {
-            delta = -lbl_2_bss_1A8248->_43BC / 2;
+            delta = -gMissionTracker->_43BC / 2;
         }
-        fn_2_46D34(delta);
-        lbl_2_bss_1A824C->_19777A = delta;
-        lbl_2_bss_1A824C->_197798 = delta;
-    } else if (lbl_2_bss_1A824C->_197843 == 2) {
-        lbl_2_bss_1A824C->_197796 = 0;
-        lbl_2_bss_1A824C->_197798 = 0;
+        ChallengeAddCoins(delta);
+        gMenuScene->_19777A = delta;
+        gMenuScene->_197798 = delta;
+    } else if (gMenuScene->_197843 == 2) {
+        gMenuScene->_197796 = 0;
+        gMenuScene->_197798 = 0;
     }
     starMissionRelated2();
 }
 
 // .text:0x0004AEE4 size:0x2C8
-void fn_2_4AEE4(void) {
+void ChallengeApplyGameRewards(void) {
     GameInitVariables* settings = &g_d_GameSettings;
     s32 total;
 
-    fn_2_4B2D0();
-    if (lbl_2_bss_1A824C->_197843 == 0) {
-        lbl_2_bss_1A824C->_19777C = lbl_2_data_3840[lbl_2_bss_1A8248->_4420][settings->_3A];
-        lbl_2_bss_1A824C->_19777E = settings->_20[settings->_35][0] * lbl_2_data_3804[lbl_2_bss_1A8248->_4420][settings->_3A];
-        total = lbl_2_bss_1A824C->_19777C + lbl_2_bss_1A824C->_19777E;
-        fn_2_46D34(total);
-        lbl_2_bss_1A824C->_197780 = total;
-        lbl_2_bss_1A824C->_197798 = total;
-    } else if (lbl_2_bss_1A824C->_197843 == 1) {
-        total = lbl_2_data_387C[lbl_2_bss_1A8248->_4420][settings->_3A];
-        fn_2_46D34(total);
-        lbl_2_bss_1A824C->_197782 = total;
-        lbl_2_bss_1A824C->_197798 = total;
-    } else if (lbl_2_bss_1A824C->_197843 == 2) {
-        lbl_2_bss_1A824C->_197796 = 0;
-        lbl_2_bss_1A824C->_197798 = 0;
+    ChallengeEvalGameResult();
+    if (gMenuScene->_197843 == 0) {
+        gMenuScene->_19777C = lbl_2_data_3840[gMissionTracker->_4420][settings->_3A];
+        gMenuScene->_19777E = settings->_20[settings->_35][0] * lbl_2_data_3804[gMissionTracker->_4420][settings->_3A];
+        total = gMenuScene->_19777C + gMenuScene->_19777E;
+        ChallengeAddCoins(total);
+        gMenuScene->_197780 = total;
+        gMenuScene->_197798 = total;
+    } else if (gMenuScene->_197843 == 1) {
+        total = lbl_2_data_387C[gMissionTracker->_4420][settings->_3A];
+        ChallengeAddCoins(total);
+        gMenuScene->_197782 = total;
+        gMenuScene->_197798 = total;
+    } else if (gMenuScene->_197843 == 2) {
+        gMenuScene->_197796 = 0;
+        gMenuScene->_197798 = 0;
     }
-    if (lbl_2_bss_1A8248->_44F8[lbl_2_bss_1A8248->_4420] > 0) {
-        lbl_2_bss_1A8248->_44F8[lbl_2_bss_1A8248->_4420]--;
+    if (gMissionTracker->_44F8[gMissionTracker->_4420] > 0) {
+        gMissionTracker->_44F8[gMissionTracker->_4420]--;
     }
-    if (lbl_2_bss_1A824C->_197843 == 0 && !(lbl_2_bss_1A8248->_4428 & (1 << lbl_2_bss_1A8248->_4420))) {
-        lbl_2_bss_1A8248->_4423++;
-        lbl_2_bss_1A8248->_4428 |= 1 << lbl_2_bss_1A8248->_4420;
+    if (gMenuScene->_197843 == 0 && !(gMissionTracker->_4428 & (1 << gMissionTracker->_4420))) {
+        gMissionTracker->_4423++;
+        gMissionTracker->_4428 |= 1 << gMissionTracker->_4420;
     }
 }
 
 // .text:0x0004ACF8 size:0x1EC
-void fn_2_4ACF8(void) {
+void ChallengeApplyEarnedCoins(void) {
     GameInitVariables* settings = &g_d_GameSettings;
 
-    fn_2_4B2D0();
-    if (lbl_2_bss_1A824C->_197843 == 0) {
-        fn_2_46D34(settings->challengeMinigame_baseCoinsEarned);
-        lbl_2_bss_1A824C->_197792 = settings->challengeMinigame_baseCoinsEarned;
-        lbl_2_bss_1A824C->_197798 = settings->challengeMinigame_baseCoinsEarned;
-    } else if (lbl_2_bss_1A824C->_197843 == 1) {
-        fn_2_46D34(lbl_2_data_38B8);
-        lbl_2_bss_1A824C->_197794 = lbl_2_data_38B8;
-        lbl_2_bss_1A824C->_197798 = lbl_2_data_38B8;
-    } else if (lbl_2_bss_1A824C->_197843 == 2) {
-        lbl_2_bss_1A824C->_197796 = 0;
-        lbl_2_bss_1A824C->_197798 = 0;
+    ChallengeEvalGameResult();
+    if (gMenuScene->_197843 == 0) {
+        ChallengeAddCoins(settings->challengeMinigame_baseCoinsEarned);
+        gMenuScene->_197792 = settings->challengeMinigame_baseCoinsEarned;
+        gMenuScene->_197798 = settings->challengeMinigame_baseCoinsEarned;
+    } else if (gMenuScene->_197843 == 1) {
+        ChallengeAddCoins(lbl_2_data_38B8);
+        gMenuScene->_197794 = lbl_2_data_38B8;
+        gMenuScene->_197798 = lbl_2_data_38B8;
+    } else if (gMenuScene->_197843 == 2) {
+        gMenuScene->_197796 = 0;
+        gMenuScene->_197798 = 0;
     }
-    if (lbl_2_bss_1A8248->_44FD > 0) {
-        lbl_2_bss_1A8248->_44FD--;
+    if (gMissionTracker->_44FD > 0) {
+        gMissionTracker->_44FD--;
     }
-    if (lbl_2_bss_1A824C->_197843 == 0 && lbl_2_bss_1A8248->_4429 == 0) {
-        lbl_2_bss_1A8248->_4429 = 1;
+    if (gMenuScene->_197843 == 0 && gMissionTracker->_4429 == 0) {
+        gMissionTracker->_4429 = 1;
     }
 }
 
@@ -942,12 +942,12 @@ void fn_2_4ACF8(void) {
 #pragma push
 #pragma opt_dead_assignments off
 #endif
-void fn_2_4AB1C(void) {
+void ChallengeResultTallyScores(void) {
     s32 runs0;
     s32 runs1;
     BOOL firstLeads;
 
-    fn_2_4B2D0();
+    ChallengeEvalGameResult();
     runs0 = lbl_80353A90.runs[0][0];
     runs1 = lbl_80353A90.runs[1][0];
     if (runs0 < 0) {
@@ -962,30 +962,30 @@ void fn_2_4AB1C(void) {
     firstLeads = runs0 > runs1;
     (void)firstLeads;
 
-    if (lbl_2_bss_1A824C->_197843 == 0) {
-        lbl_2_bss_1A824C->_19776E = 0;
-        lbl_2_bss_1A824C->_197772 = 0;
-        lbl_2_bss_1A824C->_197776 = 0;
-        lbl_2_bss_1A824C->_197798 = lbl_2_bss_1A824C->_19776E + lbl_2_bss_1A824C->_197772 + lbl_2_bss_1A824C->_197776;
-    } else if (lbl_2_bss_1A824C->_197843 == 1) {
-        lbl_2_bss_1A824C->_197770 = 0;
-        lbl_2_bss_1A824C->_197774 = 0;
-        lbl_2_bss_1A824C->_197798 = lbl_2_bss_1A824C->_197770 + lbl_2_bss_1A824C->_197774;
-    } else if (lbl_2_bss_1A824C->_197843 == 2) {
-        lbl_2_bss_1A824C->_197796 = 0;
-        lbl_2_bss_1A824C->_197798 = 0;
+    if (gMenuScene->_197843 == 0) {
+        gMenuScene->_19776E = 0;
+        gMenuScene->_197772 = 0;
+        gMenuScene->_197776 = 0;
+        gMenuScene->_197798 = gMenuScene->_19776E + gMenuScene->_197772 + gMenuScene->_197776;
+    } else if (gMenuScene->_197843 == 1) {
+        gMenuScene->_197770 = 0;
+        gMenuScene->_197774 = 0;
+        gMenuScene->_197798 = gMenuScene->_197770 + gMenuScene->_197774;
+    } else if (gMenuScene->_197843 == 2) {
+        gMenuScene->_197796 = 0;
+        gMenuScene->_197798 = 0;
     }
-    if (lbl_2_bss_1A8248->_441C != 5 || lbl_2_bss_1A8248->_44EF != 1) {
-        if (!(lbl_2_bss_1A8248->_4427 & (1 << lbl_2_bss_1A8248->_441E))) {
-            lbl_2_bss_1A8248->_4427 |= 1 << lbl_2_bss_1A8248->_441E;
+    if (gMissionTracker->_441C != 5 || gMissionTracker->_44EF != 1) {
+        if (!(gMissionTracker->_4427 & (1 << gMissionTracker->_441E))) {
+            gMissionTracker->_4427 |= 1 << gMissionTracker->_441E;
         }
     }
-    if (lbl_2_bss_1A824C->_197843 == 0) {
-        if (lbl_2_bss_1A8248->_441C == 5 && lbl_2_bss_1A8248->_44EF == 1) {
-            lbl_2_bss_1A8248->_4422++;
-        } else if (!(lbl_2_bss_1A8248->_4426 & (1 << lbl_2_bss_1A8248->_441E))) {
-            lbl_2_bss_1A8248->_4422++;
-            lbl_2_bss_1A8248->_4426 |= 1 << lbl_2_bss_1A8248->_441E;
+    if (gMenuScene->_197843 == 0) {
+        if (gMissionTracker->_441C == 5 && gMissionTracker->_44EF == 1) {
+            gMissionTracker->_4422++;
+        } else if (!(gMissionTracker->_4426 & (1 << gMissionTracker->_441E))) {
+            gMissionTracker->_4422++;
+            gMissionTracker->_4426 |= 1 << gMissionTracker->_441E;
         }
     }
     starMissionRelated2();
@@ -997,78 +997,78 @@ void fn_2_4AB1C(void) {
 // .text:0x0004A6E8 size:0x434
 void fn_2_4A6E8(void) {
     if (lbl_2_bss_1A823C->_30 == 3) {
-        if (lbl_2_bss_1A824C->_197843 == 0) {
-            lbl_2_bss_1A824C->_197766 = lbl_2_bss_1A824C->_19776E;
-            lbl_2_bss_1A824C->_197768 = lbl_2_bss_1A824C->_197772;
-            lbl_2_bss_1A824C->_19776A = 10000;
-            lbl_2_bss_1A824C->_19776C = lbl_2_bss_1A824C->_197798;
-        } else if (lbl_2_bss_1A824C->_197843 == 1) {
-            lbl_2_bss_1A824C->_197766 = lbl_2_bss_1A824C->_197770;
-            lbl_2_bss_1A824C->_197768 = lbl_2_bss_1A824C->_197774;
-            lbl_2_bss_1A824C->_19776A = 10000;
-            lbl_2_bss_1A824C->_19776C = lbl_2_bss_1A824C->_197798;
+        if (gMenuScene->_197843 == 0) {
+            gMenuScene->_197766 = gMenuScene->_19776E;
+            gMenuScene->_197768 = gMenuScene->_197772;
+            gMenuScene->_19776A = 10000;
+            gMenuScene->_19776C = gMenuScene->_197798;
+        } else if (gMenuScene->_197843 == 1) {
+            gMenuScene->_197766 = gMenuScene->_197770;
+            gMenuScene->_197768 = gMenuScene->_197774;
+            gMenuScene->_19776A = 10000;
+            gMenuScene->_19776C = gMenuScene->_197798;
         } else {
-            lbl_2_bss_1A824C->_197766 = lbl_2_bss_1A824C->_197796;
-            lbl_2_bss_1A824C->_197768 = 10000;
-            lbl_2_bss_1A824C->_19776A = 10000;
-            lbl_2_bss_1A824C->_19776C = lbl_2_bss_1A824C->_197798;
+            gMenuScene->_197766 = gMenuScene->_197796;
+            gMenuScene->_197768 = 10000;
+            gMenuScene->_19776A = 10000;
+            gMenuScene->_19776C = gMenuScene->_197798;
         }
     } else if (lbl_2_bss_1A823C->_30 == 5) {
-        if (lbl_2_bss_1A824C->_197843 == 0) {
-            lbl_2_bss_1A824C->_197766 = lbl_2_bss_1A824C->_19777C;
-            lbl_2_bss_1A824C->_197768 = lbl_2_bss_1A824C->_19777E;
-            lbl_2_bss_1A824C->_19776A = 10000;
-            lbl_2_bss_1A824C->_19776C = lbl_2_bss_1A824C->_197798;
-            lbl_2_bss_1A824C->_1976A8 = fn_80062890(14);
-        } else if (lbl_2_bss_1A824C->_197843 == 1) {
-            lbl_2_bss_1A824C->_197766 = lbl_2_bss_1A824C->_197782;
-            lbl_2_bss_1A824C->_197768 = 10000;
-            lbl_2_bss_1A824C->_19776A = 10000;
-            lbl_2_bss_1A824C->_19776C = lbl_2_bss_1A824C->_197798;
-            lbl_2_bss_1A824C->_1976A8 = fn_80062890(15);
+        if (gMenuScene->_197843 == 0) {
+            gMenuScene->_197766 = gMenuScene->_19777C;
+            gMenuScene->_197768 = gMenuScene->_19777E;
+            gMenuScene->_19776A = 10000;
+            gMenuScene->_19776C = gMenuScene->_197798;
+            gMenuScene->_1976A8 = StartSoundEffect(14);
+        } else if (gMenuScene->_197843 == 1) {
+            gMenuScene->_197766 = gMenuScene->_197782;
+            gMenuScene->_197768 = 10000;
+            gMenuScene->_19776A = 10000;
+            gMenuScene->_19776C = gMenuScene->_197798;
+            gMenuScene->_1976A8 = StartSoundEffect(15);
         } else {
-            lbl_2_bss_1A824C->_197766 = lbl_2_bss_1A824C->_197796;
-            lbl_2_bss_1A824C->_197768 = 10000;
-            lbl_2_bss_1A824C->_19776A = 10000;
-            lbl_2_bss_1A824C->_19776C = lbl_2_bss_1A824C->_197798;
-            lbl_2_bss_1A824C->_1976A8 = fn_80062890(15);
+            gMenuScene->_197766 = gMenuScene->_197796;
+            gMenuScene->_197768 = 10000;
+            gMenuScene->_19776A = 10000;
+            gMenuScene->_19776C = gMenuScene->_197798;
+            gMenuScene->_1976A8 = StartSoundEffect(15);
         }
     } else if (lbl_2_bss_1A823C->_30 == 4) {
-        if (lbl_2_bss_1A824C->_197843 == 0) {
-            lbl_2_bss_1A824C->_197766 = lbl_2_bss_1A824C->_197778;
-            lbl_2_bss_1A824C->_197768 = 10000;
-            lbl_2_bss_1A824C->_19776A = 10000;
-            lbl_2_bss_1A824C->_19776C = lbl_2_bss_1A824C->_197798;
-        } else if (lbl_2_bss_1A824C->_197843 == 1) {
-            lbl_2_bss_1A824C->_197766 = lbl_2_bss_1A824C->_19777A;
-            lbl_2_bss_1A824C->_197768 = 10000;
-            lbl_2_bss_1A824C->_19776A = 10000;
-            lbl_2_bss_1A824C->_19776C = lbl_2_bss_1A824C->_197798;
+        if (gMenuScene->_197843 == 0) {
+            gMenuScene->_197766 = gMenuScene->_197778;
+            gMenuScene->_197768 = 10000;
+            gMenuScene->_19776A = 10000;
+            gMenuScene->_19776C = gMenuScene->_197798;
+        } else if (gMenuScene->_197843 == 1) {
+            gMenuScene->_197766 = gMenuScene->_19777A;
+            gMenuScene->_197768 = 10000;
+            gMenuScene->_19776A = 10000;
+            gMenuScene->_19776C = gMenuScene->_197798;
         } else {
-            lbl_2_bss_1A824C->_197766 = lbl_2_bss_1A824C->_197796;
-            lbl_2_bss_1A824C->_197768 = 10000;
-            lbl_2_bss_1A824C->_19776A = 10000;
-            lbl_2_bss_1A824C->_19776C = lbl_2_bss_1A824C->_197798;
+            gMenuScene->_197766 = gMenuScene->_197796;
+            gMenuScene->_197768 = 10000;
+            gMenuScene->_19776A = 10000;
+            gMenuScene->_19776C = gMenuScene->_197798;
         }
     } else {
-        if (lbl_2_bss_1A824C->_197843 == 0) {
-            lbl_2_bss_1A824C->_197766 = lbl_2_bss_1A824C->_197792;
-            lbl_2_bss_1A824C->_197768 = 10000;
-            lbl_2_bss_1A824C->_19776A = 10000;
-            lbl_2_bss_1A824C->_19776C = lbl_2_bss_1A824C->_197798;
-            lbl_2_bss_1A824C->_1976A8 = fn_80062890(14);
-        } else if (lbl_2_bss_1A824C->_197843 == 1) {
-            lbl_2_bss_1A824C->_197766 = lbl_2_bss_1A824C->_197794;
-            lbl_2_bss_1A824C->_197768 = 10000;
-            lbl_2_bss_1A824C->_19776A = 10000;
-            lbl_2_bss_1A824C->_19776C = lbl_2_bss_1A824C->_197798;
-            lbl_2_bss_1A824C->_1976A8 = fn_80062890(15);
+        if (gMenuScene->_197843 == 0) {
+            gMenuScene->_197766 = gMenuScene->_197792;
+            gMenuScene->_197768 = 10000;
+            gMenuScene->_19776A = 10000;
+            gMenuScene->_19776C = gMenuScene->_197798;
+            gMenuScene->_1976A8 = StartSoundEffect(14);
+        } else if (gMenuScene->_197843 == 1) {
+            gMenuScene->_197766 = gMenuScene->_197794;
+            gMenuScene->_197768 = 10000;
+            gMenuScene->_19776A = 10000;
+            gMenuScene->_19776C = gMenuScene->_197798;
+            gMenuScene->_1976A8 = StartSoundEffect(15);
         } else {
-            lbl_2_bss_1A824C->_197766 = lbl_2_bss_1A824C->_197796;
-            lbl_2_bss_1A824C->_197768 = 10000;
-            lbl_2_bss_1A824C->_19776A = 10000;
-            lbl_2_bss_1A824C->_19776C = lbl_2_bss_1A824C->_197798;
-            lbl_2_bss_1A824C->_1976A8 = fn_80062890(15);
+            gMenuScene->_197766 = gMenuScene->_197796;
+            gMenuScene->_197768 = 10000;
+            gMenuScene->_19776A = 10000;
+            gMenuScene->_19776C = gMenuScene->_197798;
+            gMenuScene->_1976A8 = StartSoundEffect(15);
         }
     }
 }
@@ -1080,8 +1080,8 @@ void fn_2_4A340(void) {
     s32 away;
     s32 j;
 
-    g_d_GameSettings.maybeHomeAway = lbl_2_bss_1A8248->_441C;
-    g_d_GameSettings.maybeHomeAway2 = lbl_2_bss_1A8248->_40EE[lbl_2_bss_1A8248->_16C2]._5;
+    g_d_GameSettings.maybeHomeAway = gMissionTracker->_441C;
+    g_d_GameSettings.maybeHomeAway2 = gMissionTracker->_40EE[gMissionTracker->_16C2]._5;
     home = g_d_GameSettings.home_AwaySetting;
     away = home ^ 1;
     lbl_80353A90._F6 = 9;
@@ -1174,7 +1174,7 @@ void fn_2_4A340(void) {
 }
 
 // .text:0x0004A310 size:0x30
-s16 fn_2_4A310(s16 a, s16 b) {
+s16 AngleDiff4096(s16 a, s16 b) {
     s16 d = __abs(a - b);
     if (d > 0x800) {
         d = 0x1000 - d;
@@ -1183,7 +1183,7 @@ s16 fn_2_4A310(s16 a, s16 b) {
 }
 
 // .text:0x0004A2C4 size:0x4C
-s32 fn_2_4A2C4(f32 angle) {
+s32 RadToAngle4096(f32 angle) {
     if (angle < 0.0f) {
         angle = 6.2831855f + angle;
     }
@@ -1191,7 +1191,7 @@ s32 fn_2_4A2C4(f32 angle) {
 }
 
 // .text:0x0004A234 size:0x90
-s16 fn_2_4A234(f32 x, f32 y) {
+s16 MenuAtan2ToAngle4096(f32 x, f32 y) {
     s16 angle;
 
     if (0.0f == x) {
@@ -1208,7 +1208,7 @@ s16 fn_2_4A234(f32 x, f32 y) {
 }
 
 // .text:0x0004A1E8 size:0x4C
-f32 fn_2_4A1E8(f32 x, f32 y) {
+f32 MenuAtan2Safe(f32 x, f32 y) {
     if (0.0f == x && 0.0f == y) {
         return 0.0f;
     }
@@ -1216,7 +1216,7 @@ f32 fn_2_4A1E8(f32 x, f32 y) {
 }
 
 // .text:0x0004A18C size:0x5C
-f32 fn_2_4A18C(f32 angle) {
+f32 MenuWrapAnglePi(f32 angle) {
     if (angle >= 3.1415927f) {
         while (angle >= 3.1415927f) {
             angle -= 6.2831855f;
@@ -1231,7 +1231,7 @@ f32 fn_2_4A18C(f32 angle) {
 }
 
 // .text:0x0004A150 size:0x3C
-s16 fn_2_4A150(s16 angle) {
+s16 MenuWrapAngle4096(s16 angle) {
     if (angle < 0) {
         while (angle < 0) {
             angle += 0x1000;
@@ -1246,7 +1246,7 @@ s16 fn_2_4A150(s16 angle) {
 }
 
 // .text:0x0004A0C4 size:0x8C
-s32 fn_2_4A0C4(u16* a, u16* b) {
+s32 MenuStrCompare16(u16* a, u16* b) {
     while (1) {
         if ((*a & 0xC000) == 0xC000) {
             return -1;
@@ -1273,7 +1273,7 @@ s32 fn_2_4A0C4(u16* a, u16* b) {
 }
 
 // .text:0x0004A094 size:0x30
-u16* fn_2_4A094(u16* dst, u16* src) {
+u16* TextStrCopy16(u16* dst, u16* src) {
     u16* ret = dst;
     while (*src != 0x4000) {
         *dst++ = *src++;
@@ -1283,7 +1283,7 @@ u16* fn_2_4A094(u16* dst, u16* src) {
 }
 
 // .text:0x0004A068 size:0x2C
-s32 fn_2_4A068(u16* str) {
+s32 MenuStrLen16(u16* str) {
     u16* p = str;
     while (*p != 0x4000) {
         p++;
@@ -1292,8 +1292,8 @@ s32 fn_2_4A068(u16* str) {
 }
 
 // .text:0x00049F7C size:0xEC
-s32 fn_2_49F7C(u16* str, s32 max, u16 c, s32 pos) {
-    s32 len = fn_2_4A068(str);
+s32 StrInsert16(u16* str, s32 max, u16 c, s32 pos) {
+    s32 len = MenuStrLen16(str);
 
     if (len < pos || c == 0x4000 || len + 2 > max) {
         return 0;
@@ -1308,7 +1308,7 @@ s32 fn_2_49F7C(u16* str, s32 max, u16 c, s32 pos) {
 }
 
 // .text:0x00049EFC size:0x80
-s32 fn_2_49EFC(u16* str, u16 font) {
+s32 MenuStrWidth16(u16* str, u16 font) {
     s32 width = 0;
 
     while (*str != 0x4000) {
@@ -1329,29 +1329,29 @@ s32 fn_2_49EFC(u16* str, u16 font) {
 }
 
 // .text:0x00049E5C size:0xA0
-void fn_2_49E5C(s32 arg0, s32 arg1, s32 value, s32 flags, s32 arg4, s32 arg5, s32 arg6, s32 arg7, s32 arg8) {
+void MenuDrawNumber(s32 arg0, s32 arg1, s32 value, s32 flags, s32 arg4, s32 arg5, s32 arg6, s32 arg7, s32 arg8) {
     void* text = _OSAllocFromHeap(0x10, 0x40);
 
-    fn_2_4917C(text, value, flags, arg4, arg5);
+    MenuFormatNumber(text, value, flags, arg4, arg5);
     fn_2_513E0(text, arg0, arg1, 0, arg5, arg6, arg7, arg8);
     if (text != NULL) {
-        fn_800ACFB0(text);
+        HeapFreeLow(text);
     }
 }
 
 // .text:0x00049DB8 size:0xA4
-void fn_2_49DB8(s32 arg0, s32 arg1, s32 value, s32 flags, s32 arg4, s32 arg5, s32 arg6, s32 arg7, s32 arg8, s32 arg9) {
+void MenuDrawNumberStyled(s32 arg0, s32 arg1, s32 value, s32 flags, s32 arg4, s32 arg5, s32 arg6, s32 arg7, s32 arg8, s32 arg9) {
     void* text = _OSAllocFromHeap(0x10, 0x40);
 
-    fn_2_4917C(text, value, flags, arg5, arg6);
+    MenuFormatNumber(text, value, flags, arg5, arg6);
     fn_2_513E0(text, arg0, arg1, arg4, arg6, arg7, arg8, arg9);
     if (text != NULL) {
-        fn_800ACFB0(text);
+        HeapFreeLow(text);
     }
 }
 
 // .text:0x0004917C size:0xC3C
-u16* fn_2_4917C(u16* text, s32 value, s32 flags, s32 width, s32 arg4) {
+u16* MenuFormatNumber(u16* text, s32 value, s32 flags, s32 width, s32 arg4) {
     char buf[12];
     char* p;
     s32 count = 0;
@@ -1450,11 +1450,11 @@ u16* fn_2_4917C(u16* text, s32 value, s32 flags, s32 width, s32 arg4) {
     }
 
     if ((flags & 4) && (flags & 1)) {
-        lbl_2_bss_55C6 = *(u16*)lbl_2_bss_1A824C->_19542C[8];
+        lbl_2_bss_55C6 = *(u16*)gMenuScene->_19542C[8];
     } else if ((flags & 4) && (flags & 0x10)) {
-        lbl_2_bss_55C6 = *(u16*)lbl_2_bss_1A824C->_19542C[14];
+        lbl_2_bss_55C6 = *(u16*)gMenuScene->_19542C[14];
     } else if (flags & 4) {
-        lbl_2_bss_55C6 = *(u16*)lbl_2_bss_1A824C->_19542C[13];
+        lbl_2_bss_55C6 = *(u16*)gMenuScene->_19542C[13];
     } else if (flags & 1) {
         lbl_2_bss_55C6 = 0x4003;
     } else {
@@ -1467,27 +1467,27 @@ u16* fn_2_4917C(u16* text, s32 value, s32 flags, s32 width, s32 arg4) {
             lbl_2_bss_55C8[count] = lbl_2_bss_55C6;
         } else if (*p == '-') {
             if (flags & 0x10) {
-                lbl_2_bss_55C8[count] = *(u16*)lbl_2_bss_1A824C->_19542C[12];
+                lbl_2_bss_55C8[count] = *(u16*)gMenuScene->_19542C[12];
             } else if (flags & 1) {
-                lbl_2_bss_55C8[count] = *(u16*)lbl_2_bss_1A824C->_19542C[11];
+                lbl_2_bss_55C8[count] = *(u16*)gMenuScene->_19542C[11];
             } else {
-                lbl_2_bss_55C8[count] = *(u16*)lbl_2_bss_1A824C->_19542C[12];
+                lbl_2_bss_55C8[count] = *(u16*)gMenuScene->_19542C[12];
             }
         } else if (*p >= '0' && *p <= '9') {
             if (flags & 0x10) {
-                lbl_2_bss_55C8[count] = ((u16*)lbl_2_bss_1A824C->_19542C[14])[*p - '0'];
+                lbl_2_bss_55C8[count] = ((u16*)gMenuScene->_19542C[14])[*p - '0'];
             } else if (flags & 1) {
-                lbl_2_bss_55C8[count] = ((u16*)lbl_2_bss_1A824C->_19542C[8])[*p - '0'];
+                lbl_2_bss_55C8[count] = ((u16*)gMenuScene->_19542C[8])[*p - '0'];
             } else {
-                lbl_2_bss_55C8[count] = ((u16*)lbl_2_bss_1A824C->_19542C[13])[*p - '0'];
+                lbl_2_bss_55C8[count] = ((u16*)gMenuScene->_19542C[13])[*p - '0'];
             }
         } else {
             if (flags & 0x10) {
-                lbl_2_bss_55C8[count] = ((u16*)lbl_2_bss_1A824C->_19542C[14])[*p - 'a' + 12];
+                lbl_2_bss_55C8[count] = ((u16*)gMenuScene->_19542C[14])[*p - 'a' + 12];
             } else if (flags & 1) {
-                lbl_2_bss_55C8[count] = ((u16*)lbl_2_bss_1A824C->_19542C[6])[*p - 'a'];
+                lbl_2_bss_55C8[count] = ((u16*)gMenuScene->_19542C[6])[*p - 'a'];
             } else {
-                lbl_2_bss_55C8[count] = ((u16*)lbl_2_bss_1A824C->_19542C[9])[*p - 'a'];
+                lbl_2_bss_55C8[count] = ((u16*)gMenuScene->_19542C[9])[*p - 'a'];
             }
         }
         count++;
@@ -1496,54 +1496,54 @@ u16* fn_2_4917C(u16* text, s32 value, s32 flags, s32 width, s32 arg4) {
     lbl_2_bss_55C8[count] = 0x4000;
 
     if (flags & 0x10) {
-        lbl_2_bss_55C6 = ((u16*)lbl_2_bss_1A824C->_19542C[14])[10];
+        lbl_2_bss_55C6 = ((u16*)gMenuScene->_19542C[14])[10];
     } else if (flags & 1) {
-        lbl_2_bss_55C6 = ((u16*)lbl_2_bss_1A824C->_19542C[13])[10];
+        lbl_2_bss_55C6 = ((u16*)gMenuScene->_19542C[13])[10];
     } else {
-        lbl_2_bss_55C6 = ((u16*)lbl_2_bss_1A824C->_19542C[13])[10];
+        lbl_2_bss_55C6 = ((u16*)gMenuScene->_19542C[13])[10];
     }
     if (flags & 0x10) {
-        lbl_2_bss_55C4 = *(u16*)lbl_2_bss_1A824C->_19542C[12];
+        lbl_2_bss_55C4 = *(u16*)gMenuScene->_19542C[12];
     } else if (flags & 1) {
-        lbl_2_bss_55C4 = *(u16*)lbl_2_bss_1A824C->_19542C[11];
+        lbl_2_bss_55C4 = *(u16*)gMenuScene->_19542C[11];
     } else {
-        lbl_2_bss_55C4 = *(u16*)lbl_2_bss_1A824C->_19542C[12];
+        lbl_2_bss_55C4 = *(u16*)gMenuScene->_19542C[12];
     }
 
     if (flags & 0x20) {
-        fn_2_49F7C(lbl_2_bss_55C8, 16, lbl_2_bss_55C6, count - 2);
+        StrInsert16(lbl_2_bss_55C8, 16, lbl_2_bss_55C6, count - 2);
         if (value < 0) {
-            fn_2_49F7C(lbl_2_bss_55C8, 16, lbl_2_bss_55C4, count - 4);
+            StrInsert16(lbl_2_bss_55C8, 16, lbl_2_bss_55C4, count - 4);
         }
     } else if (flags & 0x40) {
-        fn_2_49F7C(lbl_2_bss_55C8, 16, lbl_2_bss_55C6, count - 3);
+        StrInsert16(lbl_2_bss_55C8, 16, lbl_2_bss_55C6, count - 3);
         if (value < 0) {
-            fn_2_49F7C(lbl_2_bss_55C8, 16, lbl_2_bss_55C4, count - 5);
+            StrInsert16(lbl_2_bss_55C8, 16, lbl_2_bss_55C4, count - 5);
         }
     } else if (flags & 0x80) {
-        fn_2_49F7C(lbl_2_bss_55C8, 16, lbl_2_bss_55C6, count - 1);
+        StrInsert16(lbl_2_bss_55C8, 16, lbl_2_bss_55C6, count - 1);
         if (value < 0) {
-            fn_2_49F7C(lbl_2_bss_55C8, 16, lbl_2_bss_55C4, count - 3);
+            StrInsert16(lbl_2_bss_55C8, 16, lbl_2_bss_55C4, count - 3);
         }
     }
     if (text != NULL) {
-        fn_2_4A094(text, lbl_2_bss_55C8);
+        TextStrCopy16(text, lbl_2_bss_55C8);
     }
     return lbl_2_bss_55C8;
 }
 
 // .text:0x0004906C size:0x110
-void fn_2_4906C(void) {
+void MenuSceneCopyTextWords(void) {
     s32 i;
 
     for (i = 0; i < 15; i++) {
-        const u8* entries = (const u8*)lbl_80366B18.fonts[lbl_2_bss_1A824C->_1972B8]->strings;
-        lbl_2_bss_1A824C->_19542C[i] = *(const s32*)(entries + i * (s32)sizeof(s32));
+        const u8* entries = (const u8*)gText.fonts[gMenuScene->_1972B8]->strings;
+        gMenuScene->_19542C[i] = *(const s32*)(entries + i * (s32)sizeof(s32));
     }
 }
 
 // .text:0x00048DB4 size:0x2B8
-void fn_2_48DB4(void) {
+void MenuLightsInit(void) {
     GXColor color0 = { 0xFF, 0xFF, 0xFF, 0xFF };
     GXColor color1 = { 0xFF, 0xFF, 0xFF, 0xFF };
     GXColor color2 = { 0xFF, 0xFF, 0xFF, 0xFF };
@@ -1551,41 +1551,41 @@ void fn_2_48DB4(void) {
     GXColor color3 = { 0xFF, 0xFF, 0xFF, 0xFF };
     (void)color3;
 
-    LITAlloc(&lbl_8036E548.lights[0]);
-    LITAlloc(&lbl_8036E548.lights[1]);
-    LITAlloc(&lbl_8036E548.lights[2]);
-    LITAlloc(&lbl_8036E548.lights[3]);
-    LITInitAttn(lbl_8036E548.lights[0], 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f);
-    LITInitPos(lbl_8036E548.lights[0], 5.0f, -40.0f, -35.0f);
-    LITInitDir(lbl_8036E548.lights[0], 0.0f, 0.0f, 0.0f);
-    LITInitColor(lbl_8036E548.lights[0], color2);
-    LITInitDir(lbl_8036E548.lights[0], -5.0f, -40.0f, -35.0f);
-    LITInitAttn(lbl_8036E548.lights[1], 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f);
-    LITInitPos(lbl_8036E548.lights[1], -5.0f, -45.0f, -30.0f);
-    LITInitDir(lbl_8036E548.lights[1], 0.0f, 0.0f, 0.0f);
-    LITInitColor(lbl_8036E548.lights[1], color1);
-    LITInitAttn(lbl_8036E548.lights[2], 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f);
-    LITInitPos(lbl_8036E548.lights[2], 0.0f, -40.0f, -35.0f);
-    LITInitDir(lbl_8036E548.lights[2], 0.0f, 0.0f, 0.0f);
-    LITInitColor(lbl_8036E548.lights[2], color0);
-    LITInitAttn(lbl_8036E548.lights[3], 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f);
-    LITInitPos(lbl_8036E548.lights[3], 0.0f, -40.0f, -35.0f);
-    LITInitDir(lbl_8036E548.lights[3], 0.0f, 0.0f, 0.0f);
-    LITInitColor(lbl_8036E548.lights[3], color0);
+    LITAlloc(&gModelSystem.lights[0]);
+    LITAlloc(&gModelSystem.lights[1]);
+    LITAlloc(&gModelSystem.lights[2]);
+    LITAlloc(&gModelSystem.lights[3]);
+    LITInitAttn(gModelSystem.lights[0], 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f);
+    LITInitPos(gModelSystem.lights[0], 5.0f, -40.0f, -35.0f);
+    LITInitDir(gModelSystem.lights[0], 0.0f, 0.0f, 0.0f);
+    LITInitColor(gModelSystem.lights[0], color2);
+    LITInitDir(gModelSystem.lights[0], -5.0f, -40.0f, -35.0f);
+    LITInitAttn(gModelSystem.lights[1], 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f);
+    LITInitPos(gModelSystem.lights[1], -5.0f, -45.0f, -30.0f);
+    LITInitDir(gModelSystem.lights[1], 0.0f, 0.0f, 0.0f);
+    LITInitColor(gModelSystem.lights[1], color1);
+    LITInitAttn(gModelSystem.lights[2], 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f);
+    LITInitPos(gModelSystem.lights[2], 0.0f, -40.0f, -35.0f);
+    LITInitDir(gModelSystem.lights[2], 0.0f, 0.0f, 0.0f);
+    LITInitColor(gModelSystem.lights[2], color0);
+    LITInitAttn(gModelSystem.lights[3], 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f);
+    LITInitPos(gModelSystem.lights[3], 0.0f, -40.0f, -35.0f);
+    LITInitDir(gModelSystem.lights[3], 0.0f, 0.0f, 0.0f);
+    LITInitColor(gModelSystem.lights[3], color0);
 }
 
 // .text:0x00048D54 size:0x60
-void fn_2_48D54(void) {
+void MenuLightsTransform(void) {
     s32 i;
 
     for (i = 0; i < 4; i++) {
-        LITXForm(lbl_8036E548.lights[i], fn_80052768_getCamera(0)->view);
+        LITXForm(gModelSystem.lights[i], fn_80052768_getCamera(0)->view);
     }
 }
 
 // .text:0x00048D08 size:0x4C
-void fn_2_48D08(void) {
-    ModelActor* player = &lbl_8036E548.actorData[lbl_2_bss_1A824C->_19769C];
+void MenuModelClearTransform(void) {
+    ModelActor* player = &gModelSystem.actorData[gMenuScene->_19769C];
 
     player->pos.x = 0.0f;
     player->pos.y = 0.0f;
@@ -1596,17 +1596,17 @@ void fn_2_48D08(void) {
 }
 
 // .text:0x00048BE0 size:0x128
-void fn_2_48BE0(void) {
+void MenuModelUpdateFacing(void) {
     Vec pos;
     Vec delta;
-    ModelActor* player = &lbl_8036E548.actorData[lbl_2_bss_1A824C->_19769C];
+    ModelActor* player = &gModelSystem.actorData[gMenuScene->_19769C];
 
     memcpy(&pos, &player->pos, sizeof(Vec));
     PSVECSubtract(&pos, (Vec*)lbl_2_data_132F8, &delta);
     delta.x *= -1.0f;
     delta.z *= -1.0f;
     if (0.0f != delta.x || 0.0f != delta.z) {
-        lbl_2_bss_55B8 = fn_2_4A1E8(delta.z, delta.x);
+        lbl_2_bss_55B8 = MenuAtan2Safe(delta.z, delta.x);
     }
     memcpy(lbl_2_data_132F8, &player->pos, sizeof(Vec));
     player->pos.x = pos.x;
@@ -1618,19 +1618,19 @@ void fn_2_48BE0(void) {
 }
 
 // .text:0x00048A1C size:0x1C4
-void fn_2_48A1C(void) {
+void MenuModelUpdateFacingPadMove(void) {
     Vec pos;
     Vec delta;
-    ModelActor* player = &lbl_8036E548.actorData[lbl_2_bss_1A824C->_19769C];
+    ModelActor* player = &gModelSystem.actorData[gMenuScene->_19769C];
 
     memcpy(&pos, &player->pos, sizeof(Vec));
     PSVECSubtract(&pos, &lbl_2_data_13310, &delta);
     delta.x *= -1.0f;
     delta.z *= -1.0f;
-    pos.x += lbl_803C77B8[lbl_2_bss_1A824C->_197863].sticks.stickX / 768.0f;
-    pos.z += lbl_803C77B8[lbl_2_bss_1A824C->_197863].sticks.stickY / 768.0f;
+    pos.x += gPadStates[gMenuScene->_197863].sticks.stickX / 768.0f;
+    pos.z += gPadStates[gMenuScene->_197863].sticks.stickY / 768.0f;
     if (0.0f != delta.x || 0.0f != delta.z) {
-        lbl_2_bss_55BC = fn_2_4A1E8(delta.z, delta.x);
+        lbl_2_bss_55BC = MenuAtan2Safe(delta.z, delta.x);
     }
     memcpy(&lbl_2_data_13310, &player->pos, sizeof(Vec));
     player->pos.x = pos.x;
@@ -1642,12 +1642,12 @@ void fn_2_48A1C(void) {
 }
 
 // .text:0x000489DC size:0x40
-void fn_2_489DC(void) {
-    fn_800A7D4C(0xC, &lbl_2_data_13228[lbl_803CBBC0]);
+void MenuDebugGridQueueDraw(void) {
+    GraphicAddToDrawList(0xC, &lbl_2_data_13228[gFrameBufferIndex]);
 }
 
 // .text:0x000487A0 size:0x23C
-void fn_2_487A0(void) {
+void MenuDebugGridDraw(void) {
     s32 i;
     f32 f;
 
@@ -1683,26 +1683,26 @@ void fn_2_487A0(void) {
 }
 
 // .text:0x000481F4 size:0x5AC
-void fn_2_481F4(void) {
-    MenuTask08E8* task = lbl_803CC1B8;
-    u8 team = lbl_2_bss_1A8248->_441D;
+void MenuPickedCharModelLoadTask(void) {
+    MenuTask08E8* task = gCurrentTask;
+    u8 team = gMissionTracker->_441D;
 
     switch (lbl_2_bss_55C0) {
     case 0:
-        fn_2_4E824();
-        fn_2_48DB4();
-        fn_2_93C64();
-        fn_2_478F4();
-        lbl_8036E548._2D77 = 0;
+        MenuSaveHeapBounds();
+        MenuLightsInit();
+        MenuCamUpdate();
+        MenuModelSystemInit();
+        gModelSystem._2D77 = 0;
         lbl_2_bss_55C0 = 1;
         break;
     case 1:
-        if (fn_80016710(team, task->_16) != 0) {
-            lbl_2_bss_1A824C->_19769C = task->_16;
-            fn_2_48D08();
+        if (ModelLoadPickedCharStep(team, task->_16) != 0) {
+            gMenuScene->_19769C = task->_16;
+            MenuModelClearTransform();
             lbl_2_bss_55C0 = 0;
-            lbl_8036E548._2D77 = 0;
-            ((MenuTask08E8*)lbl_803CC1B8)->_0C->_10 = 1;
+            gModelSystem._2D77 = 0;
+            ((MenuTask08E8*)gCurrentTask)->_0C->_10 = 1;
             fn_800B0A14_removeQueue();
         }
         break;
@@ -1710,52 +1710,52 @@ void fn_2_481F4(void) {
 }
 
 // .text:0x000481B8 size:0x3C
-void fn_2_481B8(void) {
+void MenuDrawActors(void) {
     camera_803c639c_s* camera = fn_80052768_getCamera(0);
-    fn_800BD670(lbl_8036E548._0060, camera->view);
+    ActorObjectDrawAll(gModelSystem._0060, camera->view);
 }
 
 // .text:0x00047FF8 size:0x1C0
-void fn_2_47FF8(void) {
+void MenuApplyCamera(void) {
     Mtx44 proj;
 
     C_MTXFrustum(proj, -0.175f, 0.175f, 0.25f, -0.25f, 1.0f, 512.0f);
     GXSetProjection(proj, GX_PERSPECTIVE);
-    fn_2_48D54();
-    if (lbl_2_bss_1A824C->_19784A != 0) {
-        if (lbl_2_bss_1A824C->_197846 == 1) {
-            if (lbl_2_bss_1A824C->_197847 == 0) {
-                fn_2_6A87C();
+    MenuLightsTransform();
+    if (gMenuScene->_19784A != 0) {
+        if (gMenuScene->_197846 == 1) {
+            if (gMenuScene->_197847 == 0) {
+                MapPlayerFreeMoveUpdate();
             } else {
-                fn_2_6A87C();
-                fn_2_93BF8(&lbl_2_bss_1A81D4.withZoom);
+                MapPlayerFreeMoveUpdate();
+                MenuPadCamUpdate(&lbl_2_bss_1A81D4.withZoom);
             }
-        } else if (lbl_2_bss_1A824C->_197846 == 2) {
-            fn_2_9007C();
+        } else if (gMenuScene->_197846 == 2) {
+            MapPropDebugPadMove();
         } else {
-            fn_2_93BF8(&lbl_2_bss_1A81D4.withZoom);
+            MenuPadCamUpdate(&lbl_2_bss_1A81D4.withZoom);
         }
     } else {
-        fn_2_93BF8(&lbl_2_bss_1A81D4.withZoom);
+        MenuPadCamUpdate(&lbl_2_bss_1A81D4.withZoom);
     }
     memcpy(&fn_80052768_getCamera(0)->eye, &lbl_2_bss_1A81D4.withZoom.pos, sizeof(Vec));
     memcpy(&fn_80052768_getCamera(0)->target, &lbl_2_bss_1A81D4.withZoom.target, sizeof(Vec));
     fn_80052768_getCamera(0)->zoom = lbl_2_bss_1A81D4.withZoom.zoom;
     PSMTXCopy(lbl_2_bss_1A81D4.withZoom.mtx, fn_80052768_getCamera(0)->view);
-    fn_80052968();
+    SetupCameras();
 }
 
-static inline void fn_2_47CFC_startAnim(AnimSub* anim, f32 speed) {
+static inline void MenuUpdateModels_startAnim(AnimSub* anim, f32 speed) {
     if (anim != NULL) {
         anim->speed = speed;
     }
     if (anim != NULL) {
         anim->active = 1;
     }
-    fn_80024DB0(anim);
+    AnimCursor_Advance(anim);
 }
 
-static inline void fn_2_47CFC_startPose(AnimState* block, ModelSlot* model) {
+static inline void MenuUpdateModels_startPose(AnimState* block, ModelSlot* model) {
     AnimSub* anim = &block->sub;
 
     if (anim != NULL) {
@@ -1764,12 +1764,12 @@ static inline void fn_2_47CFC_startPose(AnimState* block, ModelSlot* model) {
     if (anim != NULL) {
         anim->active = 1;
     }
-    fn_80024DB0(anim);
-    fn_80024FA4((struct Model*)model, block->file, &block->sub, -1);
+    AnimCursor_Advance(anim);
+    AnimApplyKeys((struct Model*)model, block->file, &block->sub, -1);
 }
 
 // .text:0x00047CFC size:0x2FC
-void fn_2_47CFC(void) {
+void MenuUpdateModels(void) {
     Mtx44 proj;
     Vec scale;
     ModelSlot* ref;
@@ -1780,18 +1780,18 @@ void fn_2_47CFC(void) {
 
     C_MTXFrustum(proj, -0.175f, 0.175f, 0.25f, -0.25f, 1.0f, 512.0f);
     GXSetProjection(proj, GX_PERSPECTIVE);
-    fn_2_8D024();
-    for (i = 0; i < lbl_2_bss_1A824C->_197746; i++) {
-        player = &lbl_8036E548.actorData[i];
-        ref = &lbl_8036E548._0060->slots[i];
+    MenuModelsUpdateMotions();
+    for (i = 0; i < gMenuScene->_197746; i++) {
+        player = &gModelSystem.actorData[i];
+        ref = &gModelSystem._0060->slots[i];
         ref->_6C = player->_25D & 1;
-        CTRLSetTranslation(&ref->ctrl, lbl_8036E548.actorData[i].pos.x, lbl_8036E548.actorData[i].pos.y,
-                           lbl_8036E548.actorData[i].pos.z);
+        CTRLSetTranslation(&ref->ctrl, gModelSystem.actorData[i].pos.x, gModelSystem.actorData[i].pos.y,
+                           gModelSystem.actorData[i].pos.z);
         CTRLSetRotation(&ref->ctrl, 57.295776f * player->_40.x, 57.295776f * player->_40.y,
                         57.295776f * player->_40.z);
-        if (lbl_2_bss_1A824C->_197848[0] == 0) {
+        if (gMenuScene->_197848[0] == 0) {
             memcpy(&scale, &lbl_2_data_12EA8, sizeof(Vec));
-            if (lbl_2_bss_1A8248->_441C == 5 && i == 0) {
+            if (gMissionTracker->_441C == 5 && i == 0) {
                 PSVECScale(&scale, 0.8f, &scale);
                 CTRLSetScale(&ref->ctrl, scale.x, scale.y, scale.z);
             } else {
@@ -1807,17 +1807,17 @@ void fn_2_47CFC(void) {
         if (pose != NULL) {
             block = &pose->parts[0].state;
             if (block->hdr != NULL && pose->parts[1].state.hdr != NULL && pose->_CC != 0) {
-                fn_2_47CFC_startPose(block, &lbl_8036E548._013C->slots[pose->parts[0].modelSlot]);
-                fn_2_47CFC_startPose(&player->_30->parts[1].state,
-                                     &lbl_8036E548._013C->slots[player->_30->parts[1].modelSlot]);
+                MenuUpdateModels_startPose(block, &gModelSystem._013C->slots[pose->parts[0].modelSlot]);
+                MenuUpdateModels_startPose(&player->_30->parts[1].state,
+                                     &gModelSystem._013C->slots[player->_30->parts[1].modelSlot]);
             }
         }
     }
-    fn_2_47B24(lbl_8036E548._0060);
+    MenuModelsAnimate(gModelSystem._0060);
 }
 
 // .text:0x00047B24 size:0x1D8
-void fn_2_47B24(ModelTable* list) {
+void MenuModelsAnimate(ModelTable* list) {
     Mtx m;
     MtxPtr view;
     ModelNode* actor;
@@ -1830,11 +1830,11 @@ void fn_2_47B24(ModelTable* list) {
         return;
     }
     for (i = 0; i < list->count; i++) {
-        fielder = lbl_8036E548.actors[i];
+        fielder = gModelSystem.actors[i];
         if (fielder == NULL || fielder->_25D == 0) {
             continue;
         }
-        ref = fn_800111D8(fielder);
+        ref = ModelGetActorRef(fielder);
         if (ref->node == NULL) {
             continue;
         }
@@ -1842,24 +1842,24 @@ void fn_2_47B24(ModelTable* list) {
             ACTSetAnimation((Actor*)ref->node, ref->anim, NULL, ref->seqNum, 0.0f, ref->_60);
         }
         if (ref->_59 != 0) {
-            fn_800B4CA0(ref->node, ref->time);
+            ACTSetAnimTime(ref->node, ref->time);
         }
         if (ref->_5A != 0) {
-            fn_800B4C04(ref->node, ref->speed);
+            ACTSetAnimSpeed(ref->node, ref->speed);
         }
         if (ref->_5B & 2) {
-            fn_800B4AFC(ref->node, ref->_5B & 1);
+            ACTSetAnimFlag(ref->node, ref->_5B & 1);
         }
         Set_FUN_800b2b6c(ref->node, ref->_68);
         if (ref->_6C != 0) {
-            fn_800BDA24(ref);
+            ActorObjectUpdateBones(ref);
         }
-        for (j = 0; j < fn_800527BC(); j++) {
-            view = fn_80052734(j)->view;
+        for (j = 0; j < GetNumScreenViews(); j++) {
+            view = GetCameraSnapshot(j)->view;
             PSMTXTrans(m, fielder->pos.x, fielder->pos.y, fielder->pos.z);
             PSMTXConcat(view, m, m);
             actor = ref->node;
-            actor->flags = (actor->flags & (u8)~(3 << (j * 3))) | (fn_800B3C04(j, actor, m) << (j * 3));
+            actor->flags = (actor->flags & (u8)~(3 << (j * 3))) | (ACTCullTest(j, actor, m) << (j * 3));
         }
         ref->_58 = 0;
         ref->_59 = 0;
@@ -1876,33 +1876,33 @@ void fn_2_47AFC(void) {
 }
 
 // .text:0x000478F4 size:0x208
-void fn_2_478F4(void) {
+void MenuModelSystemInit(void) {
     s32 i;
 
-    fn_2_477C0();
-    fn_2_47540();
-    fn_80023B04(0xD);
-    fn_80014204(4);
-    lbl_8036E548._013C = fn_80023AA4();
+    MenuModelSystemAllocSlotBuffers();
+    MenuModelSystemAllocPartBuffers();
+    AllocActorBuffers(0xD);
+    ModelAllocPlayerBuffers(4);
+    gModelSystem._013C = AllocSmallActorBuffers();
     for (i = 0; i < 4; i++) {
-        lbl_8036E548.actorData[i]._255 = i;
-        lbl_8036E548.actors[i] = NULL;
-        lbl_8036E548._2D6A[i] = -1;
-        lbl_8036E548.actorData[i]._257 = -1;
+        gModelSystem.actorData[i]._255 = i;
+        gModelSystem.actors[i] = NULL;
+        gModelSystem._2D6A[i] = -1;
+        gModelSystem.actorData[i]._257 = -1;
     }
     for (i = 0; i < 9; i++) {
-        lbl_8036E548._2D7F[i] = -1;
+        gModelSystem._2D7F[i] = -1;
     }
     for (i = 0; i < 4; i++) {
-        lbl_8036E548._2D89[i] = -1;
+        gModelSystem._2D89[i] = -1;
     }
-    lbl_8036E548._2D77 = 0;
-    lbl_8036E548._2D7B = 0;
-    lbl_8036E548._2D7C = 0;
+    gModelSystem._2D77 = 0;
+    gModelSystem._2D7B = 0;
+    gModelSystem._2D7C = 0;
 }
 
 // .text:0x000477C0 size:0x134
-void fn_2_477C0(void) {
+void MenuModelSystemAllocSlotBuffers(void) {
     u32 max = 0;
     u32 size;
     s32 idx;
@@ -1919,24 +1919,24 @@ void fn_2_477C0(void) {
     }
     max = (max + 0x1F) & ~0x1F;
     buf = _OSAllocFromHeap(0x20, max * 4);
-    lbl_8036E548._2C8C = buf;
+    gModelSystem._2C8C = buf;
     ptr = buf;
     for (i = 0; i < 4; i++) {
-        lbl_8036E548.actorData[i]._08 = ptr;
+        gModelSystem.actorData[i]._08 = ptr;
         ptr += max;
     }
 }
 
 // .text:0x0004777C size:0x44
-void fn_2_4777C(void) {
-    if (lbl_8036E548._2C8C != NULL) {
-        fn_800ACFB0(lbl_8036E548._2C8C);
-        lbl_8036E548._2C8C = NULL;
+void MenuModelFreeBuf0Pool(void) {
+    if (gModelSystem._2C8C != NULL) {
+        HeapFreeLow(gModelSystem._2C8C);
+        gModelSystem._2C8C = NULL;
     }
 }
 
 // .text:0x00047540 size:0x23C
-void fn_2_47540(void) {
+void MenuModelSystemAllocPartBuffers(void) {
     u32 max1;
     u32 max2;
     u32 max3;
@@ -1968,37 +1968,37 @@ void fn_2_47540(void) {
         }
     }
     max2 = (max2 + 0x1F) & ~0x1F;
-    lbl_8036E548._2C98 = max2;
+    gModelSystem._2C98 = max2;
     max1 = (max1 + 0x1F) & ~0x1F;
     max3 = (max3 + 0x1F) & ~0x1F;
     max0 = (max0 + 0x1F) & ~0x1F;
-    lbl_8036E548._2C94 = max1;
-    lbl_8036E548._2C9C = max3;
-    lbl_8036E548._2C90 = max0;
+    gModelSystem._2C94 = max1;
+    gModelSystem._2C9C = max3;
+    gModelSystem._2C90 = max0;
     buf = _OSAllocFromHeap(0x20, (max0 + (max2 + max1 + max3)) * 4);
-    lbl_8036E548._2C88 = buf;
+    gModelSystem._2C88 = buf;
     for (i = 0; i < 4; i++) {
-        lbl_8036E548.rows[i]._00 = buf;
+        gModelSystem.rows[i]._00 = buf;
         buf += max2;
-        lbl_8036E548.rows[i]._04 = buf;
+        gModelSystem.rows[i]._04 = buf;
         buf += max1;
-        lbl_8036E548.rows[i]._08 = buf;
+        gModelSystem.rows[i]._08 = buf;
         buf += max3;
-        lbl_8036E548.rows[i]._0C = buf;
+        gModelSystem.rows[i]._0C = buf;
         buf += max0;
-        lbl_8036E548.actorData[i].anims[0] = NULL;
-        lbl_8036E548.actorData[i].anims[3] = NULL;
-        lbl_8036E548.actorData[i].anims[4] = NULL;
-        lbl_8036E548.actorData[i].anims[1] = NULL;
-        lbl_8036E548.actorData[i].anims[2] = NULL;
+        gModelSystem.actorData[i].anims[0] = NULL;
+        gModelSystem.actorData[i].anims[3] = NULL;
+        gModelSystem.actorData[i].anims[4] = NULL;
+        gModelSystem.actorData[i].anims[1] = NULL;
+        gModelSystem.actorData[i].anims[2] = NULL;
     }
 }
 
 // .text:0x000474FC size:0x44
-void fn_2_474FC(void) {
-    if (lbl_8036E548._2C88 != NULL) {
-        fn_800ACFB0(lbl_8036E548._2C88);
-        lbl_8036E548._2C88 = NULL;
+void MenuModelFreeBuf8Pool(void) {
+    if (gModelSystem._2C88 != NULL) {
+        HeapFreeLow(gModelSystem._2C88);
+        gModelSystem._2C88 = NULL;
     }
 }
 
@@ -2007,7 +2007,7 @@ void fn_2_474F8(void) {
 }
 
 // .text:0x000472C4 size:0x234
-void fn_2_472C4(s16* cursor, s16* page, s16 count, s16 cols, s16 flags) {
+void MenuListPageInput(s16* cursor, s16* page, s16 count, s16 cols, s16 flags) {
     s16 last;
     s16 rem;
     s16 step;
@@ -2029,7 +2029,7 @@ void fn_2_472C4(s16* cursor, s16* page, s16 count, s16 cols, s16 flags) {
     } else {
         last = count - cols;
     }
-    switch (lbl_803C77B8[lbl_2_bss_1A824C->_197863].repeat) {
+    switch (gPadStates[gMenuScene->_197863].repeat) {
     case 0x20:
     case 0x4:
         if (!(flags & 8) && page != NULL && count > cols) {
@@ -2049,7 +2049,7 @@ void fn_2_472C4(s16* cursor, s16* page, s16 count, s16 cols, s16 flags) {
                 }
             }
             *cursor = 0;
-            sndFXStartEx(0x1B8, lbl_800EFBA4[1], 0x3F, 0);
+            sndFXStartEx(0x1B8, gSfxVolumes[1], 0x3F, 0);
         }
         break;
     case 0x40:
@@ -2063,12 +2063,12 @@ void fn_2_472C4(s16* cursor, s16* page, s16 count, s16 cols, s16 flags) {
                 if (flags & 2) {
                     *page = last;
                     *cursor = 0;
-                    sndFXStartEx(0x1B8, lbl_800EFBA4[1], 0x3F, 0);
+                    sndFXStartEx(0x1B8, gSfxVolumes[1], 0x3F, 0);
                 }
             } else {
                 *page -= step;
                 *cursor = 0;
-                sndFXStartEx(0x1B8, lbl_800EFBA4[1], 0x3F, 0);
+                sndFXStartEx(0x1B8, gSfxVolumes[1], 0x3F, 0);
             }
         }
         break;
@@ -2076,7 +2076,7 @@ void fn_2_472C4(s16* cursor, s16* page, s16 count, s16 cols, s16 flags) {
 }
 
 // .text:0x00046D94 size:0x530
-void fn_2_46D94(s16* cursor, s16* page, s16 count, s16 cols, u32 flags) {
+void MenuListCursorInput(s16* cursor, s16* page, s16 count, s16 cols, u32 flags) {
     s16 last;
     s16 rem;
     s16 step;
@@ -2098,14 +2098,14 @@ void fn_2_46D94(s16* cursor, s16* page, s16 count, s16 cols, u32 flags) {
     } else {
         last = count - cols;
     }
-    switch (lbl_803C77B8[lbl_2_bss_1A824C->_197863].repeat) {
+    switch (gPadStates[gMenuScene->_197863].repeat) {
     case 0x8:
         if (page != NULL) {
             if (--*cursor < 0) {
                 if (*page != 0) {
                     (*page)--;
                     if (!(flags & 0x10)) {
-                        sndFXStartEx(0x1B7, lbl_800EFBA4[0], 0x3F, 0);
+                        sndFXStartEx(0x1B7, gSfxVolumes[0], 0x3F, 0);
                     }
                 } else if (flags & 1) {
                     if (flags & 4) {
@@ -2115,26 +2115,26 @@ void fn_2_46D94(s16* cursor, s16* page, s16 count, s16 cols, u32 flags) {
                     }
                     *page = last;
                     if (!(flags & 0x10)) {
-                        sndFXStartEx(0x1B7, lbl_800EFBA4[0], 0x3F, 0);
+                        sndFXStartEx(0x1B7, gSfxVolumes[0], 0x3F, 0);
                     }
                     break;
                 }
                 (*cursor)++;
             } else if (!(flags & 0x10)) {
-                sndFXStartEx(0x1B7, lbl_800EFBA4[0], 0x3F, 0);
+                sndFXStartEx(0x1B7, gSfxVolumes[0], 0x3F, 0);
             }
         } else {
             if (--*cursor < 0) {
                 if (flags & 1) {
                     *cursor = count - 1;
                     if (!(flags & 0x10)) {
-                        sndFXStartEx(0x1B7, lbl_800EFBA4[0], 0x3F, 0);
+                        sndFXStartEx(0x1B7, gSfxVolumes[0], 0x3F, 0);
                     }
                 } else {
                     (*cursor)++;
                 }
             } else if (!(flags & 0x10)) {
-                sndFXStartEx(0x1B7, lbl_800EFBA4[0], 0x3F, 0);
+                sndFXStartEx(0x1B7, gSfxVolumes[0], 0x3F, 0);
             }
         }
         break;
@@ -2151,7 +2151,7 @@ void fn_2_46D94(s16* cursor, s16* page, s16 count, s16 cols, u32 flags) {
                     break;
                 }
                 if (!(flags & 0x10)) {
-                    sndFXStartEx(0x1B7, lbl_800EFBA4[0], 0x3F, 0);
+                    sndFXStartEx(0x1B7, gSfxVolumes[0], 0x3F, 0);
                 }
             } else if (*cursor >= cols - 1) {
                 if (*page < last) {
@@ -2163,12 +2163,12 @@ void fn_2_46D94(s16* cursor, s16* page, s16 count, s16 cols, u32 flags) {
                     break;
                 }
                 if (!(flags & 0x10)) {
-                    sndFXStartEx(0x1B7, lbl_800EFBA4[0], 0x3F, 0);
+                    sndFXStartEx(0x1B7, gSfxVolumes[0], 0x3F, 0);
                 }
             } else {
                 (*cursor)++;
                 if (!(flags & 0x10)) {
-                    sndFXStartEx(0x1B7, lbl_800EFBA4[0], 0x3F, 0);
+                    sndFXStartEx(0x1B7, gSfxVolumes[0], 0x3F, 0);
                 }
             }
         } else {
@@ -2181,7 +2181,7 @@ void fn_2_46D94(s16* cursor, s16* page, s16 count, s16 cols, u32 flags) {
                 }
             }
             if (!(flags & 0x10)) {
-                sndFXStartEx(0x1B7, lbl_800EFBA4[0], 0x3F, 0);
+                sndFXStartEx(0x1B7, gSfxVolumes[0], 0x3F, 0);
             }
         }
         break;
@@ -2204,7 +2204,7 @@ void fn_2_46D94(s16* cursor, s16* page, s16 count, s16 cols, u32 flags) {
             }
             *cursor = 0;
             if (!(flags & 0x10)) {
-                sndFXStartEx(0x1B8, lbl_800EFBA4[1], 0x3F, 0);
+                sndFXStartEx(0x1B8, gSfxVolumes[1], 0x3F, 0);
             }
         }
         break;
@@ -2219,14 +2219,14 @@ void fn_2_46D94(s16* cursor, s16* page, s16 count, s16 cols, u32 flags) {
                     *page = last;
                     *cursor = 0;
                     if (!(flags & 0x10)) {
-                        sndFXStartEx(0x1B8, lbl_800EFBA4[1], 0x3F, 0);
+                        sndFXStartEx(0x1B8, gSfxVolumes[1], 0x3F, 0);
                     }
                 }
             } else {
                 *page -= step;
                 *cursor = 0;
                 if (!(flags & 0x10)) {
-                    sndFXStartEx(0x1B8, lbl_800EFBA4[1], 0x3F, 0);
+                    sndFXStartEx(0x1B8, gSfxVolumes[1], 0x3F, 0);
                 }
             }
         }
@@ -2235,45 +2235,45 @@ void fn_2_46D94(s16* cursor, s16* page, s16 count, s16 cols, u32 flags) {
 }
 
 // .text:0x00046D34 size:0x60
-void fn_2_46D34(s32 delta) {
-    lbl_2_bss_1A8248->_43BE = lbl_2_bss_1A8248->_43BC;
-    lbl_2_bss_1A8248->_43BC += delta;
-    if (lbl_2_bss_1A8248->_43BC > 999) {
-        lbl_2_bss_1A8248->_43BC = 999;
+void ChallengeAddCoins(s32 delta) {
+    gMissionTracker->_43BE = gMissionTracker->_43BC;
+    gMissionTracker->_43BC += delta;
+    if (gMissionTracker->_43BC > 999) {
+        gMissionTracker->_43BC = 999;
     }
-    if (lbl_2_bss_1A8248->_43BC < 0) {
-        lbl_2_bss_1A8248->_43BC = 0;
+    if (gMissionTracker->_43BC < 0) {
+        gMissionTracker->_43BC = 0;
     }
 }
 
 // .text:0x00046D00 size:0x34
 s32 fn_2_46D00(void) {
-    if (lbl_2_bss_1A8248->_441C == 5 && lbl_2_bss_1A8248->_4422 >= 6) {
+    if (gMissionTracker->_441C == 5 && gMissionTracker->_4422 >= 6) {
         return 1;
     }
     return 0;
 }
 
 // .text:0x00046C88 size:0x78
-void fn_2_46C88(s32 id, s32 unused) {
+void MapWalkerSpawnParticle(s32 id, s32 unused) {
     Vec pos;
 
-    fn_2_68690(0);
-    fn_2_68DAC(id, &pos);
+    MapWalkerGetHolder(0);
+    MapWalkerGetPos(id, &pos);
     PSVECScale(&pos, 2.0f, &pos);
     *lbl_2_data_13374 = lbl_803CBD0C;
-    fn_80031CA4(&pos, lbl_2_data_13374);
+    ParticleSpawnKind5(&pos, lbl_2_data_13374);
 }
 
 // .text:0x00046C2C size:0x5C
-void fn_2_46C2C(s32 unused, Vec* src) {
+void MapSpawnParticleAt(s32 unused, Vec* src) {
     Vec pos;
 
     pos.x = src->x;
     pos.y = src->y;
     pos.z = src->z;
     *lbl_2_data_13374 = lbl_803CBD0C;
-    fn_80031CA4(&pos, lbl_2_data_13374);
+    ParticleSpawnKind5(&pos, lbl_2_data_13374);
 }
 
 // .text:0x00046C24 size:0x8
@@ -2282,14 +2282,14 @@ s32 fn_2_46C24(void) {
 }
 
 // .text:0x00046ADC size:0x148
-void fn_2_46ADC(void) {
+void ChallengeInitCharRecords(void) {
     s32 i;
     s32 j;
     s32 team;
     MenuCharacter08E8* c;
 
     for (i = 0; i < 0x36; i++) {
-        c = &((MenuCharacter08E8*)lbl_2_bss_1A8248)[i];
+        c = &((MenuCharacter08E8*)gMissionTracker)[i];
         c->_00 = &lbl_801094E4[i];
         c->_04 = c->_00->captain;
         c->_05 = c->_00->variant;
@@ -2301,7 +2301,7 @@ void fn_2_46ADC(void) {
             c->_09[j]._1 = c->_1D[j]._1 = 0;
         }
         team = c->_04;
-        if (team == lbl_2_bss_1A8248->_441C && c->_05 <= 3) {
+        if (team == gMissionTracker->_441C && c->_05 <= 3) {
             c->_31 = 1;
         } else {
             c->_31 = 0;
@@ -2310,12 +2310,12 @@ void fn_2_46ADC(void) {
 }
 
 // .text:0x000468DC size:0x200
-void fn_2_468DC(void) {
+void ChallengeRefreshCharRecords(void) {
     s32 i;
     MenuCharacter08E8* c;
 
     for (i = 0; i < 0x36; i++) {
-        c = &((MenuCharacter08E8*)lbl_2_bss_1A8248)[i];
+        c = &((MenuCharacter08E8*)gMissionTracker)[i];
         c->_00 = &lbl_801094E4[i];
         c->_04 = c->_00->captain;
         c->_05 = c->_00->variant;
@@ -2323,21 +2323,21 @@ void fn_2_468DC(void) {
 }
 
 // .text:0x000467FC size:0xE0
-void fn_2_467FC(void) {
+void ChallengeUpdateTeamFlags(void) {
     s32 i;
 
     for (i = 0; i < 0x36; i++) {
-        s32 team = ((MenuCharacter08E8*)lbl_2_bss_1A8248)[i]._04;
-        if (team == lbl_2_bss_1A8248->_441C && ((MenuCharacter08E8*)lbl_2_bss_1A8248)[i]._05 <= 3) {
-            ((MenuCharacter08E8*)lbl_2_bss_1A8248)[i]._31 = 1;
+        s32 team = ((MenuCharacter08E8*)gMissionTracker)[i]._04;
+        if (team == gMissionTracker->_441C && ((MenuCharacter08E8*)gMissionTracker)[i]._05 <= 3) {
+            ((MenuCharacter08E8*)gMissionTracker)[i]._31 = 1;
         } else {
-            ((MenuCharacter08E8*)lbl_2_bss_1A8248)[i]._31 = 0;
+            ((MenuCharacter08E8*)gMissionTracker)[i]._31 = 0;
         }
     }
 }
 
 // .text:0x000466AC size:0x150
-void fn_2_466AC(void) {
+void StarMissionRecheckGoals(void) {
     s32 i;
     s32 j;
     s32 goal;
@@ -2347,23 +2347,23 @@ void fn_2_466AC(void) {
     MenuCharacter08E8* c;
 
     for (i = 0; i < 0x36; i++) {
-        c = &((MenuCharacter08E8*)lbl_2_bss_1A8248)[i];
+        c = &((MenuCharacter08E8*)gMissionTracker)[i];
         for (j = 0; j < 10; j++) {
-            goal = lbl_80109AE8[lbl_800E8558[i].set][j].type;
-            kind = lbl_8010A768[lbl_800E8558[i].set][j].type;
-            need = lbl_8010A768[lbl_800E8558[i].set][j].count;
-            level = lbl_8010A768[lbl_800E8558[i].set][j].level;
+            goal = gStarMissionDefs[gCharInfoTable[i].set][j].type;
+            kind = lbl_8010A768[gCharInfoTable[i].set][j].type;
+            need = lbl_8010A768[gCharInfoTable[i].set][j].count;
+            level = lbl_8010A768[gCharInfoTable[i].set][j].level;
             if (kind == 0) {
                 c->_09[j]._1 = 1;
             }
             if (kind == 1) {
-                if (fn_8006CDC0(i) >= need && lbl_2_bss_1A8248->_4415 >= level) {
+                if (StarMissionCountDone(i) >= need && gMissionTracker->_4415 >= level) {
                     c->_09[j]._1 = 1;
                 } else {
                     c->_09[j]._1 = 0;
                 }
             }
-            if (kind == 19 && lbl_2_bss_1A8248->_441C == need && lbl_2_bss_1A8248->_4415 >= level) {
+            if (kind == 19 && gMissionTracker->_441C == need && gMissionTracker->_4415 >= level) {
                 c->_09[j]._1 = 1;
             }
             if (goal != -1 && c->_09[j]._0 < 0) {
@@ -2375,38 +2375,38 @@ void fn_2_466AC(void) {
 
 // .text:0x0004668C size:0x20
 void fn_2_4668C(s32 id) {
-    ((MenuCharacter08E8*)lbl_2_bss_1A8248)[id]._31 = 1;
+    ((MenuCharacter08E8*)gMissionTracker)[id]._31 = 1;
 }
 
 // .text:0x00046418 size:0x274
-void fn_2_46418(void) {
+void ChallengeRestoreCharRecords(void) {
     s32 i;
 
-    memcpy(lbl_2_bss_1A8248, lbl_2_bss_1A8248->_0AF8, sizeof(lbl_2_bss_1A8248->_0AF8));
+    memcpy(gMissionTracker, gMissionTracker->_0AF8, sizeof(gMissionTracker->_0AF8));
     for (i = 0; i < 0x36; i++) {
-        ((MenuCharacter08E8*)lbl_2_bss_1A8248)[i]._07 = 0;
-        ((MenuCharacter08E8*)lbl_2_bss_1A8248)[i]._06 = 0;
-        ((MenuCharacter08E8*)lbl_2_bss_1A8248)[i]._08 = 0;
-        ((MenuCharacter08E8*)lbl_2_bss_1A8248)[i]._31 = 0;
+        ((MenuCharacter08E8*)gMissionTracker)[i]._07 = 0;
+        ((MenuCharacter08E8*)gMissionTracker)[i]._06 = 0;
+        ((MenuCharacter08E8*)gMissionTracker)[i]._08 = 0;
+        ((MenuCharacter08E8*)gMissionTracker)[i]._31 = 0;
     }
-    lbl_2_bss_1A8248->_442A = lbl_2_bss_1A8248->_15F0;
+    gMissionTracker->_442A = gMissionTracker->_15F0;
 }
 
 // .text:0x000460F8 size:0x320
-void fn_2_460F8(void) {
+void ChallengeSnapshotCharRecords(void) {
     s32 i;
 
     for (i = 0; i < 0x36; i++) {
-        ((MenuCharacter08E8*)lbl_2_bss_1A8248)[i]._07 = 0;
-        ((MenuCharacter08E8*)lbl_2_bss_1A8248)[i]._06 = 0;
-        ((MenuCharacter08E8*)lbl_2_bss_1A8248)[i]._08 = 0;
-        ((MenuCharacter08E8*)lbl_2_bss_1A8248)[i]._31 = 0;
+        ((MenuCharacter08E8*)gMissionTracker)[i]._07 = 0;
+        ((MenuCharacter08E8*)gMissionTracker)[i]._06 = 0;
+        ((MenuCharacter08E8*)gMissionTracker)[i]._08 = 0;
+        ((MenuCharacter08E8*)gMissionTracker)[i]._31 = 0;
     }
-    memcpy(lbl_2_bss_1A8248->_0AF8, lbl_2_bss_1A8248, sizeof(lbl_2_bss_1A8248->_0AF8));
-    lbl_2_bss_1A8248->_15F0 = lbl_2_bss_1A8248->_442A;
+    memcpy(gMissionTracker->_0AF8, gMissionTracker, sizeof(gMissionTracker->_0AF8));
+    gMissionTracker->_15F0 = gMissionTracker->_442A;
     for (i = 0; i < 20; i++) {
-        if (lbl_2_bss_1A8248->_15F1[i] == 0) {
-            lbl_2_bss_1A8248->_15F1[i] = lbl_2_bss_1A8248->_43C2[i];
+        if (gMissionTracker->_15F1[i] == 0) {
+            gMissionTracker->_15F1[i] = gMissionTracker->_43C2[i];
         }
     }
 }
@@ -2429,19 +2429,19 @@ void fn_2_45FDC(void) {
     s32 i;
 
     for (i = 0; i < 0x36; i++) {
-        c = &((MenuCharacter08E8*)lbl_2_bss_1A8248)[i];
+        c = &((MenuCharacter08E8*)gMissionTracker)[i];
         c->_07 = c->_06;
     }
 }
 
 // .text:0x00045E48 size:0x194
-void fn_2_45E48(void) {
+void StarMissionSaveGoalStates(void) {
     s32 j;
     s32 i;
     MenuCharacter08E8* c;
 
     for (i = 0; i < 0x36; i++) {
-        c = &((MenuCharacter08E8*)lbl_2_bss_1A8248)[i];
+        c = &((MenuCharacter08E8*)gMissionTracker)[i];
         for (j = 0; j < 10; j++) {
             c->_1D[j]._0 = c->_09[j]._0;
             c->_1D[j]._1 = c->_09[j]._1;
@@ -2455,19 +2455,19 @@ void fn_2_45D38(void) {
     MenuCharacter08E8* c;
 
     for (i = 0; i < 0x36; i++) {
-        c = &((MenuCharacter08E8*)lbl_2_bss_1A8248)[i];
+        c = &((MenuCharacter08E8*)gMissionTracker)[i];
         c->_06 = c->_07;
     }
 }
 
 // .text:0x00045BA4 size:0x194
-void fn_2_45BA4(void) {
+void StarMissionRestoreGoalStates(void) {
     s32 j;
     s32 i;
     MenuCharacter08E8* c;
 
     for (i = 0; i < 0x36; i++) {
-        c = &((MenuCharacter08E8*)lbl_2_bss_1A8248)[i];
+        c = &((MenuCharacter08E8*)gMissionTracker)[i];
         for (j = 0; j < 10; j++) {
             c->_09[j]._0 = c->_1D[j]._0;
             c->_09[j]._1 = c->_1D[j]._1;
@@ -2476,18 +2476,18 @@ void fn_2_45BA4(void) {
 }
 
 // .text:0x00045A84 size:0x120
-s32 fn_2_45A84(void) {
+s32 StarMissionFindNewCompletions(void) {
     s32 i;
     s32 j;
     s32 found = 0;
     MenuCharacter08E8* c;
 
     for (i = 0; i < 0x36; i++) {
-        c = &((MenuCharacter08E8*)lbl_2_bss_1A8248)[i];
+        c = &((MenuCharacter08E8*)gMissionTracker)[i];
         for (j = 0; j < 10; j++) {
             if (c->_1D[j]._0 >= 0 && c->_09[j]._0 < 0) {
                 found = 1;
-                lbl_2_bss_1A8248->_44B9[i] = 1;
+                gMissionTracker->_44B9[i] = 1;
             }
         }
     }
@@ -2495,40 +2495,40 @@ s32 fn_2_45A84(void) {
 }
 
 // .text:0x00045978 size:0x10C
-void fn_2_45978(void) {
+void StarMissionSnapshotProgress(void) {
     s32 i;
     s32 j;
     MenuCharacter08E8* c;
 
     for (i = 0; i < 0x36; i++) {
-        c = &((MenuCharacter08E8*)lbl_2_bss_1A8248)[i];
+        c = &((MenuCharacter08E8*)gMissionTracker)[i];
         c->_07 = c->_06;
         for (j = 0; j < 10; j++) {
             c->_1D[j]._0 = c->_09[j]._0;
             c->_1D[j]._1 = c->_09[j]._1;
         }
-        lbl_2_bss_1A8248->_444D[i] = 0;
-        lbl_2_bss_1A8248->_4483[i] = 0;
-        lbl_2_bss_1A8248->_44B9[i] = 0;
+        gMissionTracker->_444D[i] = 0;
+        gMissionTracker->_4483[i] = 0;
+        gMissionTracker->_44B9[i] = 0;
     }
 }
 
 // .text:0x00045938 size:0x40
-s32 fn_2_45938(s32 slot) {
-    return ((MenuCharacter08E8*)lbl_2_bss_1A8248)[lbl_803CB8F0[lbl_2_bss_1A8248->_40EE[slot]._5]]._31 == 0;
+s32 MapNodeCharNotOnTeam(s32 slot) {
+    return ((MenuCharacter08E8*)gMissionTracker)[lbl_803CB8F0[gMissionTracker->_40EE[slot]._5]]._31 == 0;
 }
 
 // .text:0x00045810 size:0x128
-void fn_2_45810(void) {
+void ChallengeClearCharFlags(void) {
     s32 i;
 
     for (i = 0; i < 0x36; i++) {
-        lbl_2_bss_1A8248->_43D6[i] = 0;
+        gMissionTracker->_43D6[i] = 0;
     }
 }
 
 // .text:0x000454E8 size:0x328
-void fn_2_454E8(void) {
+void ChallengeMarkCompletedChars(void) {
     s32 i;
     s32 j;
     s32 done;
@@ -2536,27 +2536,27 @@ void fn_2_454E8(void) {
     u8 mission;
     CharacterEntry* entry;
 
-    fn_2_45810();
+    ChallengeClearCharFlags();
     for (i = 0; i < 0x36; i++) {
-        done = fn_8006CDC0(i);
-        if (lbl_800E8558[i].isBase == 1) {
-            mission = lbl_800E8558[i].set;
+        done = StarMissionCountDone(i);
+        if (gCharInfoTable[i].isBase == 1) {
+            mission = gCharInfoTable[i].set;
             total = 0;
             for (j = 0; j < 10; j++) {
-                if (lbl_80109AE8[mission][j].type != -1) {
+                if (gStarMissionDefs[mission][j].type != -1) {
                     total++;
                 }
             }
-            lbl_800E8558[i].set = mission;
+            gCharInfoTable[i].set = mission;
         } else {
             total = 0;
         }
         if (done == total && total != 0) {
-            lbl_2_bss_1A8248->_43D6[i] = 1;
+            gMissionTracker->_43D6[i] = 1;
             for (j = 0; j < 0x36; j++) {
-                entry = &lbl_800E8558[j];
+                entry = &gCharInfoTable[j];
                 if (entry->baseId == i) {
-                    lbl_2_bss_1A8248->_43D6[j] = 1;
+                    gMissionTracker->_43D6[j] = 1;
                 }
             }
         }
@@ -2564,17 +2564,17 @@ void fn_2_454E8(void) {
 }
 
 // .text:0x00045354 size:0x194
-void fn_2_45354(void) {
+void ChallengeBuildFlaggedCharList(void) {
     s32 i;
 
-    lbl_2_bss_1A824C->_197866 = 0;
+    gMenuScene->_197866 = 0;
     for (i = 0; i < 0x36; i++) {
-        lbl_2_bss_1A824C->_197868[i] = -1;
+        gMenuScene->_197868[i] = -1;
     }
     for (i = 0; i < 0x36; i++) {
-        if (lbl_2_bss_1A8248->_4483[i] == 1) {
-            lbl_2_bss_1A824C->_197868[lbl_2_bss_1A824C->_197866] = i;
-            lbl_2_bss_1A824C->_197866++;
+        if (gMissionTracker->_4483[i] == 1) {
+            gMenuScene->_197868[gMenuScene->_197866] = i;
+            gMenuScene->_197866++;
         }
     }
 }
@@ -2594,24 +2594,24 @@ void fn_2_45204(void) {
 
     i = 0;
     do {
-        done = fn_8006CDC0(i);
-        if (lbl_800E8558[i].isBase == 1) {
-            mission = lbl_800E8558[i].set;
+        done = StarMissionCountDone(i);
+        if (gCharInfoTable[i].isBase == 1) {
+            mission = gCharInfoTable[i].set;
             total = 0;
             for (j = 0; j < 10; j++) {
-                if (lbl_80109AE8[mission][j].type != -1) {
+                if (gStarMissionDefs[mission][j].type != -1) {
                     total++;
                 }
             }
-            lbl_800E8558[i].set = mission;
+            gCharInfoTable[i].set = mission;
         } else {
             total = 0;
         }
-        if (done == total && total != 0 && lbl_2_bss_1A8248->_43D6[i] == 0) {
-            lbl_2_bss_1A8248->_4483[i] = 1;
+        if (done == total && total != 0 && gMissionTracker->_43D6[i] == 0) {
+            gMissionTracker->_4483[i] = 1;
         }
         i++;
-        more = i < (s32)ARRAY_SIZE(lbl_800E8558);
+        more = i < (s32)ARRAY_SIZE(gCharInfoTable);
     } while (more);
 }
 #ifdef __MWERKS__
@@ -2619,48 +2619,48 @@ void fn_2_45204(void) {
 #endif
 
 // .text:0x000450E4 size:0x120
-void fn_2_450E4(void) {
+void ChallengeMarkListedChars(void) {
     s32 id;
     s32 i;
     s32 j;
     CharacterEntry* entry;
 
-    for (i = 0; i < lbl_2_bss_1A824C->_197866; i++) {
-        id = lbl_2_bss_1A824C->_197868[i];
-        lbl_2_bss_1A8248->_43D6[id] = 1;
+    for (i = 0; i < gMenuScene->_197866; i++) {
+        id = gMenuScene->_197868[i];
+        gMissionTracker->_43D6[id] = 1;
         for (j = 0; j < 0x36; j++) {
-            entry = &lbl_800E8558[j];
+            entry = &gCharInfoTable[j];
             if (entry->baseId == id) {
-                lbl_2_bss_1A8248->_43D6[j] = 1;
+                gMissionTracker->_43D6[j] = 1;
             }
         }
     }
 }
 
 // .text:0x00044F64 size:0x180
-void fn_2_44F64(void) {
+void ChallengeMergeCharFlags(void) {
     s32 i;
 
     for (i = 0; i < 0x36; i++) {
-        lbl_2_bss_1A8244->_00[i] |= lbl_2_bss_1A8248->_43D6[i];
+        lbl_2_bss_1A8244->_00[i] |= gMissionTracker->_43D6[i];
     }
 }
 
 // .text:0x00044F34 size:0x30
-s32 fn_2_44F34(s32 id) {
-    return ((MenuCharacter08E8*)lbl_2_bss_1A8248)[id]._05 <= 3;
+s32 StarMissionCharGoalCountAtMost3(s32 id) {
+    return ((MenuCharacter08E8*)gMissionTracker)[id]._05 <= 3;
 }
 
 // .text:0x00044F14 size:0x20
-s32 fn_2_44F14(s32 id) {
-    return ((MenuCharacter08E8*)lbl_2_bss_1A8248)[id]._05;
+s32 StarMissionCharGoalCount(s32 id) {
+    return ((MenuCharacter08E8*)gMissionTracker)[id]._05;
 }
 
 // .text:0x00044E2C size:0xE8
-s32 fn_2_44E2C(s32 id) {
+s32 StarMissionGoalCount(s32 id) {
     s32 i;
     s32 count;
-    CharacterEntry* entry = &lbl_800E8558[id];
+    CharacterEntry* entry = &gCharInfoTable[id];
     u8 mission;
     u8* p;
 
@@ -2669,7 +2669,7 @@ s32 fn_2_44E2C(s32 id) {
         mission = *p;
         count = 0;
         for (i = 0; i < 10; i++) {
-            if (lbl_80109AE8[mission][i].type != -1) {
+            if (gStarMissionDefs[mission][i].type != -1) {
                 count++;
             }
         }
@@ -2684,7 +2684,7 @@ s32 fn_2_44E2C(s32 id) {
 #pragma push
 #pragma opt_dead_assignments off
 #endif
-void fn_2_44504(void) {
+void ChallengeCreditsBuildList(void) {
     s32 i;
     s32 n;
     s32 stars;
@@ -2693,79 +2693,79 @@ void fn_2_44504(void) {
     s16 tmp;
 
     for (i = 0; i < 0x36; i++) {
-        lbl_2_bss_1A824C->_1977A2[i] = 10000;
+        gMenuScene->_1977A2[i] = 10000;
     }
     for (i = 0; i < 5; i++) {
-        lbl_2_bss_1A824C->_19780E[i] = -1;
-        lbl_2_bss_1A824C->_197818[i] = -1;
+        gMenuScene->_19780E[i] = -1;
+        gMenuScene->_197818[i] = -1;
     }
-    stars = fn_8006C6C4();
+    stars = ChallengeCountOwned();
     n = 0;
     for (i = 0; i < 0x36; i++) {
-        const MenuCharacter08E8* roster = lbl_2_bss_1A8248->_0000;
+        const MenuCharacter08E8* roster = gMissionTracker->_0000;
         const MenuCharacter08E8* player = roster + i;
-        if (player->_31 == 1 && i != lbl_803CB8F0[lbl_2_bss_1A8248->_441C]) {
-            lbl_2_bss_1A824C->_1977A2[n] = i;
+        if (player->_31 == 1 && i != lbl_803CB8F0[gMissionTracker->_441C]) {
+            gMenuScene->_1977A2[n] = i;
             n++;
         }
     }
     for (i = 0, k = 0; i < 9; i++) {
         if (stars + k < 0x20) {
-            id = lbl_2_bss_1A8248->_40B8[i]._0;
-            if (lbl_2_bss_1A8248->_0000[id]._05 == 4) {
-                lbl_2_bss_1A824C->_1977A2[n] = id;
+            id = gMissionTracker->_40B8[i]._0;
+            if (gMissionTracker->_0000[id]._05 == 4) {
+                gMenuScene->_1977A2[n] = id;
                 n++;
                 k++;
             }
         }
     }
     for (i = 0, k = 0; i < n; i++) {
-        const s16* item = &lbl_2_bss_1A824C->_1977A2[i];
-        if (*item != 10000 && lbl_2_bss_1A8248->_0000[*item]._00->_02 == 4) {
-            lbl_2_bss_1A824C->_197818[k] = *item;
+        const s16* item = &gMenuScene->_1977A2[i];
+        if (*item != 10000 && gMissionTracker->_0000[*item]._00->_02 == 4) {
+            gMenuScene->_197818[k] = *item;
             k++;
-            lbl_2_bss_1A824C->_1977A2[i] = 10000;
+            gMenuScene->_1977A2[i] = 10000;
         }
     }
     if (stars >= 10) {
         for (i = 0, k = 0; i < n; i++) {
-            const s16* item = &lbl_2_bss_1A824C->_1977A2[i];
-            if (*item != 10000 && lbl_2_bss_1A8248->_0000[*item]._00->_03 == 1) {
-                lbl_2_bss_1A824C->_19780E[k] = *item;
+            const s16* item = &gMenuScene->_1977A2[i];
+            if (*item != 10000 && gMissionTracker->_0000[*item]._00->_03 == 1) {
+                gMenuScene->_19780E[k] = *item;
                 k++;
-                lbl_2_bss_1A824C->_1977A2[i] = 10000;
+                gMenuScene->_1977A2[i] = 10000;
             }
         }
     }
     for (i = 0; i < 55; i++) {
-        lbl_2_bss_1A824C->_197450[i].key = 10000;
-        lbl_2_bss_1A824C->_197450[i].value = 10000;
+        gMenuScene->_197450[i].key = 10000;
+        gMenuScene->_197450[i].value = 10000;
     }
     for (i = 0; i < n + 1; i++) {
-        id = lbl_2_bss_1A824C->_1977A2[i];
+        id = gMenuScene->_1977A2[i];
         if (id != 10000) {
-            lbl_2_bss_1A824C->_197450[i + 1].key = lbl_2_bss_1A8248->_0000[id]._00->_02;
-            lbl_2_bss_1A824C->_197450[i + 1].value = lbl_2_bss_1A824C->_1977A2[i];
+            gMenuScene->_197450[i + 1].key = gMissionTracker->_0000[id]._00->_02;
+            gMenuScene->_197450[i + 1].value = gMenuScene->_1977A2[i];
         } else {
-            lbl_2_bss_1A824C->_197450[i + 1].key = 10000;
-            lbl_2_bss_1A824C->_197450[i + 1].value = 10000;
+            gMenuScene->_197450[i + 1].key = 10000;
+            gMenuScene->_197450[i + 1].value = 10000;
         }
     }
-    fn_2_44414(lbl_2_bss_1A824C->_197450);
+    InsertionSortEntries(gMenuScene->_197450);
     for (i = 0; i < 0x36; i++) {
-        lbl_2_bss_1A824C->_1977A2[i] = -1;
+        gMenuScene->_1977A2[i] = -1;
     }
     for (k = 0, i = 0; i < 0x36; i++) {
-        if (lbl_2_bss_1A824C->_197450[i + 1].value != 10000) {
-            lbl_2_bss_1A824C->_1977A2[k] = lbl_2_bss_1A824C->_197450[i + 1].value;
+        if (gMenuScene->_197450[i + 1].value != 10000) {
+            gMenuScene->_1977A2[k] = gMenuScene->_197450[i + 1].value;
             k++;
         }
     }
     for (i = 0; i < 5; i++) {
-        if (lbl_2_bss_1A824C->_197818[i] == 38) {
-            tmp = lbl_2_bss_1A824C->_197818[2];
-            lbl_2_bss_1A824C->_197818[2] = lbl_2_bss_1A824C->_197818[i];
-            lbl_2_bss_1A824C->_197818[i] = tmp;
+        if (gMenuScene->_197818[i] == 38) {
+            tmp = gMenuScene->_197818[2];
+            gMenuScene->_197818[2] = gMenuScene->_197818[i];
+            gMenuScene->_197818[i] = tmp;
         }
     }
 }
@@ -2774,7 +2774,7 @@ void fn_2_44504(void) {
 #endif
 
 // .text:0x00044414 size:0xF0
-void fn_2_44414(SortEntry08E8* entries) {
+void InsertionSortEntries(SortEntry08E8* entries) {
     s32 i;
     s32 j;
     SortEntry08E8 tmp;
@@ -2798,7 +2798,7 @@ s32 fn_2_44368(void) {
     s32 id;
 
     for (i = 0; i < 9; i++) {
-        id = lbl_2_bss_1A8248->_40B8[i]._0;
+        id = gMissionTracker->_40B8[i]._0;
         if (id == 13 || id == 29 || id == 30 || id == 31 || id == 32) {
             count++;
         }
@@ -2813,7 +2813,7 @@ s32 fn_2_442E8(void) {
     s32 id;
 
     for (i = 0; i < 9; i++) {
-        id = lbl_2_bss_1A8248->_40B8[i]._0;
+        id = gMissionTracker->_40B8[i]._0;
         if (id == 0 || id == 1) {
             count++;
         }
@@ -2822,12 +2822,12 @@ s32 fn_2_442E8(void) {
 }
 
 // .text:0x00044238 size:0xB0
-s32 fn_2_44238(s32 id) {
+s32 ChallengeRosterCountChar(s32 id) {
     s32 i;
     s32 count = 0;
 
     for (i = 0; i < 9; i++) {
-        if (lbl_2_bss_1A8248->_40B8[i]._0 == id) {
+        if (gMissionTracker->_40B8[i]._0 == id) {
             count++;
         }
     }
@@ -2840,17 +2840,17 @@ void fn_2_44184(void) {
     s32 count = 0;
 
     for (i = 0; i < 9; i++) {
-        if (lbl_2_bss_1A8248->_40B8[i]._0 == 12) {
+        if (gMissionTracker->_40B8[i]._0 == 12) {
             count++;
         }
     }
     if (count == 0) {
-        lbl_2_bss_1A8248->_44F7 = 1;
+        gMissionTracker->_44F7 = 1;
     }
 }
 
 // .text:0x00044014 size:0x170
-void fn_2_44014(void) {
+void StarMissionEvalShopItemGoals(void) {
     s32 i;
     s32 j;
     s16 goal;
@@ -2859,15 +2859,15 @@ void fn_2_44014(void) {
     MenuCharacter08E8* c;
 
     for (i = 0; i < 0x36; i++) {
-        if (lbl_800E8558[i].isBase == 1) {
-            c = &((MenuCharacter08E8*)lbl_2_bss_1A8248)[i];
+        if (gCharInfoTable[i].isBase == 1) {
+            c = &((MenuCharacter08E8*)gMissionTracker)[i];
             if (c->_31 == 1) {
                 for (j = 0; j < 10; j++) {
-                    goal = lbl_80109AE8[lbl_800E8558[i].set][j].type;
-                    kind = lbl_80109AE8[lbl_800E8558[i].set][j].target;
-                    level = lbl_80109AE8[lbl_800E8558[i].set][j].level;
-                    if (goal != -1 && c->_09[j]._0 == 0 && goal == 58 && lbl_2_bss_1A8248->_43C2[kind] == 1 &&
-                        lbl_2_bss_1A8248->_4415 >= level) {
+                    goal = gStarMissionDefs[gCharInfoTable[i].set][j].type;
+                    kind = gStarMissionDefs[gCharInfoTable[i].set][j].target;
+                    level = gStarMissionDefs[gCharInfoTable[i].set][j].level;
+                    if (goal != -1 && c->_09[j]._0 == 0 && goal == 58 && gMissionTracker->_43C2[kind] == 1 &&
+                        gMissionTracker->_4415 >= level) {
                         c->_09[j]._0 = -2;
                     }
                 }
@@ -2877,7 +2877,7 @@ void fn_2_44014(void) {
 }
 
 // .text:0x00043E8C size:0x188
-void fn_2_43E8C(void) {
+void StarMissionEvalShopBuyGoals(void) {
     s32 i;
     s32 j;
     s16 goal;
@@ -2885,25 +2885,25 @@ void fn_2_43E8C(void) {
     MenuCharacter08E8* c;
 
     for (i = 0; i < 0x36; i++) {
-        if (lbl_800E8558[i].isBase == 1) {
-            c = &((MenuCharacter08E8*)lbl_2_bss_1A8248)[i];
+        if (gCharInfoTable[i].isBase == 1) {
+            c = &((MenuCharacter08E8*)gMissionTracker)[i];
             if (c->_31 == 1) {
                 for (j = 0; j < 10; j++) {
-                    goal = lbl_80109AE8[lbl_800E8558[i].set][j].type;
-                    level = lbl_80109AE8[lbl_800E8558[i].set][j].level;
-                    if (goal != -1 && c->_09[j]._0 == 0 && goal == 59 && lbl_2_bss_1A824C->_1978F4 == 1 &&
-                        lbl_2_bss_1A8248->_4415 >= level) {
+                    goal = gStarMissionDefs[gCharInfoTable[i].set][j].type;
+                    level = gStarMissionDefs[gCharInfoTable[i].set][j].level;
+                    if (goal != -1 && c->_09[j]._0 == 0 && goal == 59 && gMenuScene->_1978F4 == 1 &&
+                        gMissionTracker->_4415 >= level) {
                         c->_09[j]._0 = -2;
                     }
                 }
             }
         }
     }
-    lbl_2_bss_1A824C->_1978F4 = 0;
+    gMenuScene->_1978F4 = 0;
 }
 
 // .text:0x000439D0 size:0x4BC
-void fn_2_439D0(void) {
+void StarMissionEvalMatchGoals(void) {
     s32 i;
     s32 j;
     s32 goal;
@@ -2913,61 +2913,61 @@ void fn_2_439D0(void) {
     MenuCharacter08E8* c;
 
     for (i = 0; i < 0x36; i++) {
-        if (lbl_800E8558[i].isBase == 1) {
-            c = &((MenuCharacter08E8*)lbl_2_bss_1A8248)[i];
+        if (gCharInfoTable[i].isBase == 1) {
+            c = &((MenuCharacter08E8*)gMissionTracker)[i];
             if (c->_31 == 1) {
                 for (j = 0; j < 10; j++) {
-                    goal = lbl_80109AE8[lbl_800E8558[i].set][j].type;
-                    team = lbl_80109AE8[lbl_800E8558[i].set][j].target;
-                    cup = lbl_80109AE8[lbl_800E8558[i].set][j].flags;
-                    level = lbl_80109AE8[lbl_800E8558[i].set][j].level;
+                    goal = gStarMissionDefs[gCharInfoTable[i].set][j].type;
+                    team = gStarMissionDefs[gCharInfoTable[i].set][j].target;
+                    cup = gStarMissionDefs[gCharInfoTable[i].set][j].flags;
+                    level = gStarMissionDefs[gCharInfoTable[i].set][j].level;
                     if (goal == -1 || c->_09[j]._0 != 0) {
                         continue;
                     }
                     switch (goal) {
                     case 61:
-                        if (lbl_2_bss_1A8248->_441C == cup && lbl_2_bss_1A8248->_4415 >= level) {
+                        if (gMissionTracker->_441C == cup && gMissionTracker->_4415 >= level) {
                             c->_09[j]._0 = -2;
                         }
                         break;
                     case 60:
-                        if (lbl_2_bss_1A8248->_4415 >= level) {
+                        if (gMissionTracker->_4415 >= level) {
                             c->_09[j]._0 = -2;
                         }
                         break;
                     case 69:
-                        if (lbl_2_bss_1A8248->_4415 >= level) {
+                        if (gMissionTracker->_4415 >= level) {
                             c->_09[j]._0 = -2;
                         }
                         break;
                     case 66:
-                        if (lbl_2_bss_1A8248->_44F7 == 0) {
+                        if (gMissionTracker->_44F7 == 0) {
                             c->_09[j]._0 = -2;
                         }
                         break;
                     case 62:
-                        if (fn_2_44368() == 1 && lbl_2_bss_1A8248->_4415 >= level) {
+                        if (fn_2_44368() == 1 && gMissionTracker->_4415 >= level) {
                             c->_09[j]._0 = -2;
                         }
                         break;
                     case 63:
-                        if (lbl_2_bss_1A8248->_441C == team && lbl_2_bss_1A8248->_44F6 == 0 &&
-                            lbl_2_bss_1A8248->_4415 >= level) {
+                        if (gMissionTracker->_441C == team && gMissionTracker->_44F6 == 0 &&
+                            gMissionTracker->_4415 >= level) {
                             c->_09[j]._0 = -2;
                         }
                         break;
                     case 64:
-                        if (fn_2_442E8() == 1 && lbl_2_bss_1A8248->_4415 >= level) {
+                        if (fn_2_442E8() == 1 && gMissionTracker->_4415 >= level) {
                             c->_09[j]._0 = -2;
                         }
                         break;
                     case 67:
-                        if (fn_2_44238(i) == 1 && lbl_2_bss_1A8248->_4415 >= level) {
+                        if (ChallengeRosterCountChar(i) == 1 && gMissionTracker->_4415 >= level) {
                             c->_09[j]._0 = -2;
                         }
                         break;
                     case 68:
-                        if (fn_2_44238(i) == 1 && lbl_2_bss_1A8248->_4415 >= level) {
+                        if (ChallengeRosterCountChar(i) == 1 && gMissionTracker->_4415 >= level) {
                             c->_09[j]._0 = -2;
                         }
                         break;
@@ -2979,7 +2979,7 @@ void fn_2_439D0(void) {
 }
 
 // .text:0x0004358C size:0x444
-void fn_2_4358C(void) {
+void StarMissionEvalRosterGoals(void) {
     GameInitVariables* settings = &g_d_GameSettings;
     MenuCharacter08E8* c;
     s32 i;
@@ -2992,24 +2992,24 @@ void fn_2_4358C(void) {
     s32 player;
 
     for (i = 0; i < 0x36; i++) {
-        if (lbl_800E8558[i].isBase == 1) {
-            c = &((MenuCharacter08E8*)lbl_2_bss_1A8248)[i];
+        if (gCharInfoTable[i].isBase == 1) {
+            c = &((MenuCharacter08E8*)gMissionTracker)[i];
             if (c->_31 == 1) {
                 for (j = 0; j < 10; j++) {
-                    goal = lbl_80109AE8[lbl_800E8558[i].set][j].type;
-                    team = lbl_80109AE8[lbl_800E8558[i].set][j].target;
-                    level = lbl_80109AE8[lbl_800E8558[i].set][j].level;
+                    goal = gStarMissionDefs[gCharInfoTable[i].set][j].type;
+                    team = gStarMissionDefs[gCharInfoTable[i].set][j].target;
+                    level = gStarMissionDefs[gCharInfoTable[i].set][j].level;
                     if (goal == -1 || c->_09[j]._0 != 0) {
                         continue;
                     }
                     if (lbl_2_bss_1A823C->_30 == 3) {
                         switch (goal) {
                         case 73:
-                            if (lbl_2_bss_1A824C->_197843 == 0 && lbl_2_bss_1A8248->_441E == team &&
-                                lbl_2_bss_1A8248->_4415 >= level) {
+                            if (gMenuScene->_197843 == 0 && gMissionTracker->_441E == team &&
+                                gMissionTracker->_4415 >= level) {
                                 count = 0;
                                 for (k = 0; k < 9; k++) {
-                                    if (lbl_2_bss_1A8248->_40B8[k]._0 == i) {
+                                    if (gMissionTracker->_40B8[k]._0 == i) {
                                         count++;
                                     }
                                 }
@@ -3021,32 +3021,32 @@ void fn_2_4358C(void) {
                         case 66:
                             count = 0;
                             for (k = 0; k < 9; k++) {
-                                if (lbl_2_bss_1A8248->_40B8[k]._0 == 12 && lbl_2_bss_1A8248->_4415 >= level) {
+                                if (gMissionTracker->_40B8[k]._0 == 12 && gMissionTracker->_4415 >= level) {
                                     count++;
                                 }
                             }
                             if (count == 0) {
-                                lbl_2_bss_1A8248->_44F7 = 1;
+                                gMissionTracker->_44F7 = 1;
                             }
                             break;
                         }
                     } else if (lbl_2_bss_1A823C->_30 == 5) {
                         player = settings->_36;
-                        if (goal == 65 && lbl_2_bss_1A824C->_197843 == 0 && player == i &&
-                            lbl_2_bss_1A8248->_4415 >= level) {
-                            if (!(c->_08 & (1 << lbl_2_bss_1A8248->_4420))) {
-                                c->_08 |= 1 << lbl_2_bss_1A8248->_4420;
+                        if (goal == 65 && gMenuScene->_197843 == 0 && player == i &&
+                            gMissionTracker->_4415 >= level) {
+                            if (!(c->_08 & (1 << gMissionTracker->_4420))) {
+                                c->_08 |= 1 << gMissionTracker->_4420;
                             }
                             if (c->_08 == 31) {
                                 c->_09[j]._0 = -2;
                             }
                         }
                     } else if (lbl_2_bss_1A823C->_30 == 4) {
-                        if (goal == 72 && lbl_2_bss_1A824C->_197843 == 0 && lbl_2_bss_1A8248->_4415 >= level &&
-                            fn_8006C79C(19) == FALSE) {
+                        if (goal == 72 && gMenuScene->_197843 == 0 && gMissionTracker->_4415 >= level &&
+                            ChallengeCharOwned(19) == FALSE) {
                             count = 0;
                             for (k = 0; k < 9; k++) {
-                                if (lbl_2_bss_1A8248->_40B8[k]._0 == i) {
+                                if (gMissionTracker->_40B8[k]._0 == i) {
                                     count++;
                                 }
                             }
@@ -3055,8 +3055,8 @@ void fn_2_4358C(void) {
                             }
                         }
                     }
-                    if (goal == 71 && fn_8006C5CC() == 1 && lbl_2_bss_1A8248->_4415 >= level &&
-                        team == lbl_2_bss_1A8248->_441C) {
+                    if (goal == 71 && ChallengeCountActive() == 1 && gMissionTracker->_4415 >= level &&
+                        team == gMissionTracker->_441C) {
                         c->_09[j]._0 = -2;
                     }
                 }
@@ -3066,7 +3066,7 @@ void fn_2_4358C(void) {
 }
 
 // .text:0x00043404 size:0x188
-void fn_2_43404(void) {
+void StarMissionEvalCoinGoals(void) {
     s32 i;
     s32 j;
     s32 goal;
@@ -3076,16 +3076,16 @@ void fn_2_43404(void) {
     MenuCharacter08E8* c;
 
     for (i = 0; i < 0x36; i++) {
-        if (lbl_800E8558[i].isBase == 1) {
-            c = &((MenuCharacter08E8*)lbl_2_bss_1A8248)[i];
+        if (gCharInfoTable[i].isBase == 1) {
+            c = &((MenuCharacter08E8*)gMissionTracker)[i];
             if (c->_31 == 1) {
                 for (j = 0; j < 10; j++) {
-                    goal = lbl_80109AE8[lbl_800E8558[i].set][j].type;
-                    team = lbl_80109AE8[lbl_800E8558[i].set][j].target;
-                    level = lbl_80109AE8[lbl_800E8558[i].set][j].level;
-                    coins = lbl_80109AE8[lbl_800E8558[i].set][j]._8;
-                    if (goal != -1 && c->_09[j]._0 == 0 && goal == 70 && lbl_2_bss_1A8248->_441C == team &&
-                        lbl_2_bss_1A8248->_43BC >= coins * 100 && lbl_2_bss_1A8248->_4415 >= level) {
+                    goal = gStarMissionDefs[gCharInfoTable[i].set][j].type;
+                    team = gStarMissionDefs[gCharInfoTable[i].set][j].target;
+                    level = gStarMissionDefs[gCharInfoTable[i].set][j].level;
+                    coins = gStarMissionDefs[gCharInfoTable[i].set][j]._8;
+                    if (goal != -1 && c->_09[j]._0 == 0 && goal == 70 && gMissionTracker->_441C == team &&
+                        gMissionTracker->_43BC >= coins * 100 && gMissionTracker->_4415 >= level) {
                         c->_09[j]._0 = -2;
                     }
                 }
@@ -3095,7 +3095,7 @@ void fn_2_43404(void) {
 }
 
 // .text:0x000432EC size:0x118
-void fn_2_432EC(void) {
+void StarMissionUpdateUnlocks(void) {
     s32 i;
     s32 j;
     s32 goal;
@@ -3105,18 +3105,18 @@ void fn_2_432EC(void) {
     MenuCharacter08E8* c;
 
     for (i = 0; i < 0x36; i++) {
-        if (lbl_800E8558[i].isBase == 1) {
-            c = &((MenuCharacter08E8*)lbl_2_bss_1A8248)[i];
+        if (gCharInfoTable[i].isBase == 1) {
+            c = &((MenuCharacter08E8*)gMissionTracker)[i];
             if (c->_31 == 1) {
                 for (j = 0; j < 10; j++) {
-                    goal = lbl_80109AE8[lbl_800E8558[i].set][j].type;
-                    kind = lbl_8010A768[lbl_800E8558[i].set][j].type;
-                    need = lbl_8010A768[lbl_800E8558[i].set][j].count;
-                    level = lbl_8010A768[lbl_800E8558[i].set][j].level;
+                    goal = gStarMissionDefs[gCharInfoTable[i].set][j].type;
+                    kind = lbl_8010A768[gCharInfoTable[i].set][j].type;
+                    need = lbl_8010A768[gCharInfoTable[i].set][j].count;
+                    level = lbl_8010A768[gCharInfoTable[i].set][j].level;
                     if (goal != -1 && c->_09[j]._0 < 0) {
                         c->_09[j]._1 = 1;
                     }
-                    if (kind == 1 && fn_8006CDC0(i) >= need && lbl_2_bss_1A8248->_4415 >= level) {
+                    if (kind == 1 && StarMissionCountDone(i) >= need && gMissionTracker->_4415 >= level) {
                         c->_09[j]._1 = 1;
                     }
                 }
@@ -3130,7 +3130,7 @@ void fn_2_432EC(void) {
 #pragma push
 #pragma opt_dead_assignments off
 #endif
-void fn_2_430F4(void) {
+void StarMissionEvalLevelGoals(void) {
     struct {
         s16 goal;
         MenuCharacter08E8* character;
@@ -3142,23 +3142,23 @@ void fn_2_430F4(void) {
     s16 level;
 
     for (i = 0; i < 0x36; i++) {
-        if (lbl_800E8558[i].isBase == 1) {
-            current.character = &lbl_2_bss_1A8248->_0000[i];
+        if (gCharInfoTable[i].isBase == 1) {
+            current.character = &gMissionTracker->_0000[i];
             if (current.character->_31 == 1) {
                 for (j = 0; j < 10; j++) {
-                    current.goal = lbl_80109AE8[lbl_800E8558[i].set][j].type;
-                    need = lbl_8010A768[lbl_800E8558[i].set][j].count;
-                    level = lbl_8010A768[lbl_800E8558[i].set][j].level;
-                    kind = lbl_8010A768[lbl_800E8558[i].set][j].type;
+                    current.goal = gStarMissionDefs[gCharInfoTable[i].set][j].type;
+                    need = lbl_8010A768[gCharInfoTable[i].set][j].count;
+                    level = lbl_8010A768[gCharInfoTable[i].set][j].level;
+                    kind = lbl_8010A768[gCharInfoTable[i].set][j].type;
                     if (kind != -1 && current.character->_09[j]._1 == 0) {
                         switch (kind) {
                         case 2:
-                            if (lbl_2_bss_1A8248->_4415 >= need) {
+                            if (gMissionTracker->_4415 >= need) {
                                 current.character->_09[j]._1 = 1;
                             }
                             break;
                         case 21:
-                            if (fn_2_44238(need) == 1 && lbl_2_bss_1A8248->_4415 >= level) {
+                            if (ChallengeRosterCountChar(need) == 1 && gMissionTracker->_4415 >= level) {
                                 current.character->_09[j]._1 = 1;
                             }
                             break;
@@ -3177,7 +3177,7 @@ void fn_2_430F4(void) {
 #endif
 
 // .text:0x00042FC8 size:0x12C
-void fn_2_42FC8(void) {
+void StarMissionEvalCountGoals(void) {
     s32 i;
     s32 j;
     s16 kind;
@@ -3187,15 +3187,15 @@ void fn_2_42FC8(void) {
     MenuCharacter08E8* c;
 
     for (i = 0; i < 0x36; i++) {
-        if (lbl_800E8558[i].isBase == 1) {
-            c = &((MenuCharacter08E8*)lbl_2_bss_1A8248)[i];
+        if (gCharInfoTable[i].isBase == 1) {
+            c = &((MenuCharacter08E8*)gMissionTracker)[i];
             if (c->_31 == 1) {
                 for (j = 0; j < 10; j++) {
-                    goal = lbl_80109AE8[lbl_800E8558[i].set][j].type;
-                    kind = lbl_8010A768[lbl_800E8558[i].set][j].type;
-                    need = lbl_8010A768[lbl_800E8558[i].set][j].count;
-                    level = lbl_8010A768[lbl_800E8558[i].set][j].level;
-                    if (kind != -1 && c->_09[j]._1 == 0 && kind == 1 && fn_8006CDC0(i) >= need && lbl_2_bss_1A8248->_4415 >= level) {
+                    goal = gStarMissionDefs[gCharInfoTable[i].set][j].type;
+                    kind = lbl_8010A768[gCharInfoTable[i].set][j].type;
+                    need = lbl_8010A768[gCharInfoTable[i].set][j].count;
+                    level = lbl_8010A768[gCharInfoTable[i].set][j].level;
+                    if (kind != -1 && c->_09[j]._1 == 0 && kind == 1 && StarMissionCountDone(i) >= need && gMissionTracker->_4415 >= level) {
                         c->_09[j]._1 = 1;
                     }
                     if (goal != -1 && c->_09[j]._0 < 0) {
@@ -3208,7 +3208,7 @@ void fn_2_42FC8(void) {
 }
 
 // .text:0x00042EB0 size:0x118
-void fn_2_42EB0(void) {
+void StarMissionEvalEventGoals(void) {
     s32 i;
     s32 j;
     s32 need;
@@ -3217,14 +3217,14 @@ void fn_2_42EB0(void) {
     MenuCharacter08E8* c;
 
     for (i = 0; i < 0x36; i++) {
-        if (lbl_800E8558[i].isBase == 1) {
-            c = &((MenuCharacter08E8*)lbl_2_bss_1A8248)[i];
+        if (gCharInfoTable[i].isBase == 1) {
+            c = &((MenuCharacter08E8*)gMissionTracker)[i];
             if (c->_31 == 1) {
                 for (j = 0; j < 10; j++) {
-                    goal = lbl_80109AE8[lbl_800E8558[i].set][j].type;
-                    kind = lbl_8010A768[lbl_800E8558[i].set][j].type;
-                    need = lbl_8010A768[lbl_800E8558[i].set][j].count;
-                    if (kind != -1 && c->_09[j]._1 == 0 && kind == 18 && lbl_2_bss_1A8248->_4415 >= need && lbl_2_bss_1A8248->_442A == 1) {
+                    goal = gStarMissionDefs[gCharInfoTable[i].set][j].type;
+                    kind = lbl_8010A768[gCharInfoTable[i].set][j].type;
+                    need = lbl_8010A768[gCharInfoTable[i].set][j].count;
+                    if (kind != -1 && c->_09[j]._1 == 0 && kind == 18 && gMissionTracker->_4415 >= need && gMissionTracker->_442A == 1) {
                         c->_09[j]._1 = 1;
                     }
                     if (goal != -1 && c->_09[j]._0 < 0) {
@@ -3237,7 +3237,7 @@ void fn_2_42EB0(void) {
 }
 
 // .text:0x00042BE8 size:0x2C8
-void fn_2_42BE8(void) {
+void StarMissionEvalCharGoals(void) {
     s32 i;
     s32 j;
     s16 kind;
@@ -3248,40 +3248,40 @@ void fn_2_42BE8(void) {
     MenuCharacter08E8* c;
 
     for (i = 0; i < 0x36; i++) {
-        if (lbl_800E8558[i].isBase == 1) {
-            c = &((MenuCharacter08E8*)lbl_2_bss_1A8248)[i];
+        if (gCharInfoTable[i].isBase == 1) {
+            c = &((MenuCharacter08E8*)gMissionTracker)[i];
             if (c->_31 == 1) {
                 for (j = 0; j < 10; j++) {
-                    goal = lbl_80109AE8[lbl_800E8558[i].set][j].type;
-                    kind = lbl_8010A768[lbl_800E8558[i].set][j].type;
-                    need = lbl_8010A768[lbl_800E8558[i].set][j].count;
-                    level = lbl_8010A768[lbl_800E8558[i].set][j].level;
-                    extra = lbl_8010A768[lbl_800E8558[i].set][j]._8;
+                    goal = gStarMissionDefs[gCharInfoTable[i].set][j].type;
+                    kind = lbl_8010A768[gCharInfoTable[i].set][j].type;
+                    need = lbl_8010A768[gCharInfoTable[i].set][j].count;
+                    level = lbl_8010A768[gCharInfoTable[i].set][j].level;
+                    extra = lbl_8010A768[gCharInfoTable[i].set][j]._8;
                     if (kind != -1 && c->_09[j]._1 == 0) {
                         switch (kind) {
                         case 1:
-                            if (fn_8006CDC0(i) >= need && lbl_2_bss_1A8248->_4415 >= level) {
+                            if (StarMissionCountDone(i) >= need && gMissionTracker->_4415 >= level) {
                                 c->_09[j]._1 = 1;
                             }
                             break;
                         case 22:
-                            if (fn_8006C79C(need) == 1 && lbl_2_bss_1A8248->_4415 >= level) {
+                            if (ChallengeCharOwned(need) == 1 && gMissionTracker->_4415 >= level) {
                                 c->_09[j]._1 = 1;
                             }
                             break;
                         case 24:
-                            if (lbl_2_bss_1A8248->_4426 != 0 && lbl_2_bss_1A8248->_441C == need && lbl_2_bss_1A8248->_4415 >= level) {
+                            if (gMissionTracker->_4426 != 0 && gMissionTracker->_441C == need && gMissionTracker->_4415 >= level) {
                                 c->_09[j]._1 = 1;
                             }
                             break;
                         case 25:
-                            if ((lbl_2_bss_1A8248->_4426 & (1 << level)) && lbl_2_bss_1A8248->_441C == need &&
-                                lbl_2_bss_1A8248->_4415 >= extra) {
+                            if ((gMissionTracker->_4426 & (1 << level)) && gMissionTracker->_441C == need &&
+                                gMissionTracker->_4415 >= extra) {
                                 c->_09[j]._1 = 1;
                             }
                             break;
                         case 26:
-                            if (fn_2_44238(need) == 1 && lbl_2_bss_1A8248->_441E == level && lbl_2_bss_1A8248->_4415 >= extra) {
+                            if (ChallengeRosterCountChar(need) == 1 && gMissionTracker->_441E == level && gMissionTracker->_4415 >= extra) {
                                 c->_09[j]._1 = 1;
                             }
                             break;
@@ -3297,7 +3297,7 @@ void fn_2_42BE8(void) {
 }
 
 // .text:0x00042708 size:0x4E0
-void fn_2_42708(void) {
+void StarMissionEvalGoals(void) {
     s32 i;
     s32 j;
     s32 found;
@@ -3309,105 +3309,105 @@ void fn_2_42708(void) {
     MenuCharacter08E8* c;
 
     for (i = 0; i < 0x36; i++) {
-        if (lbl_800E8558[i].isBase == 1) {
-            c = &((MenuCharacter08E8*)lbl_2_bss_1A8248)[i];
+        if (gCharInfoTable[i].isBase == 1) {
+            c = &((MenuCharacter08E8*)gMissionTracker)[i];
             if (c->_31 == 1) {
                 for (j = 0; j < 10; j++) {
-                    goal = lbl_80109AE8[lbl_800E8558[i].set][j].type;
-                    kind = lbl_8010A768[lbl_800E8558[i].set][j].type;
-                    need = lbl_8010A768[lbl_800E8558[i].set][j].count;
-                    level = lbl_8010A768[lbl_800E8558[i].set][j].level;
-                    extra = lbl_8010A768[lbl_800E8558[i].set][j]._8;
+                    goal = gStarMissionDefs[gCharInfoTable[i].set][j].type;
+                    kind = lbl_8010A768[gCharInfoTable[i].set][j].type;
+                    need = lbl_8010A768[gCharInfoTable[i].set][j].count;
+                    level = lbl_8010A768[gCharInfoTable[i].set][j].level;
+                    extra = lbl_8010A768[gCharInfoTable[i].set][j]._8;
                     if (kind != -1 && c->_09[j]._1 == 0) {
                         switch (kind) {
                         case 1:
-                            if (fn_8006CDC0(i) >= need && lbl_2_bss_1A8248->_4415 >= level) {
+                            if (StarMissionCountDone(i) >= need && gMissionTracker->_4415 >= level) {
                                 c->_09[j]._1 = 1;
                             }
                             break;
                         case 3:
-                            if ((lbl_2_bss_1A8248->_4428 & 1) && lbl_2_bss_1A8248->_4415 >= need) {
+                            if ((gMissionTracker->_4428 & 1) && gMissionTracker->_4415 >= need) {
                                 c->_09[j]._1 = 1;
                             }
                             break;
                         case 4:
-                            if ((lbl_2_bss_1A8248->_4428 & 2) && lbl_2_bss_1A8248->_4415 >= need) {
+                            if ((gMissionTracker->_4428 & 2) && gMissionTracker->_4415 >= need) {
                                 c->_09[j]._1 = 1;
                             }
                             break;
                         case 5:
-                            if ((lbl_2_bss_1A8248->_4428 & 4) && lbl_2_bss_1A8248->_4415 >= need) {
+                            if ((gMissionTracker->_4428 & 4) && gMissionTracker->_4415 >= need) {
                                 c->_09[j]._1 = 1;
                             }
                             break;
                         case 6:
-                            if ((lbl_2_bss_1A8248->_4428 & 8) && lbl_2_bss_1A8248->_4415 >= need) {
+                            if ((gMissionTracker->_4428 & 8) && gMissionTracker->_4415 >= need) {
                                 c->_09[j]._1 = 1;
                             }
                             break;
                         case 7:
-                            if ((lbl_2_bss_1A8248->_4428 & 0x10) && lbl_2_bss_1A8248->_4415 >= need) {
+                            if ((gMissionTracker->_4428 & 0x10) && gMissionTracker->_4415 >= need) {
                                 c->_09[j]._1 = 1;
                             }
                             break;
                         case 8:
-                            if ((lbl_2_bss_1A8248->_4428 & 1) && lbl_2_bss_1A8248->_441C == need && lbl_2_bss_1A8248->_4415 >= level) {
+                            if ((gMissionTracker->_4428 & 1) && gMissionTracker->_441C == need && gMissionTracker->_4415 >= level) {
                                 c->_09[j]._1 = 1;
                             }
                             break;
                         case 9:
-                            if ((lbl_2_bss_1A8248->_4428 & 2) && lbl_2_bss_1A8248->_441C == need && lbl_2_bss_1A8248->_4415 >= level) {
+                            if ((gMissionTracker->_4428 & 2) && gMissionTracker->_441C == need && gMissionTracker->_4415 >= level) {
                                 c->_09[j]._1 = 1;
                             }
                             break;
                         case 10:
-                            if ((lbl_2_bss_1A8248->_4428 & 4) && lbl_2_bss_1A8248->_441C == need && lbl_2_bss_1A8248->_4415 >= level) {
+                            if ((gMissionTracker->_4428 & 4) && gMissionTracker->_441C == need && gMissionTracker->_4415 >= level) {
                                 c->_09[j]._1 = 1;
                             }
                             break;
                         case 11:
-                            if ((lbl_2_bss_1A8248->_4428 & 8) && lbl_2_bss_1A8248->_441C == need && lbl_2_bss_1A8248->_4415 >= level) {
+                            if ((gMissionTracker->_4428 & 8) && gMissionTracker->_441C == need && gMissionTracker->_4415 >= level) {
                                 c->_09[j]._1 = 1;
                             }
                             break;
                         case 12:
-                            if ((lbl_2_bss_1A8248->_4428 & 0x10) && lbl_2_bss_1A8248->_441C == need && lbl_2_bss_1A8248->_4415 >= level) {
+                            if ((gMissionTracker->_4428 & 0x10) && gMissionTracker->_441C == need && gMissionTracker->_4415 >= level) {
                                 c->_09[j]._1 = 1;
                             }
                             break;
                         case 13:
-                            found = fn_8006C79C(i);
-                            if ((lbl_2_bss_1A8248->_4428 & 1) && found == 1 && lbl_2_bss_1A8248->_4415 >= level) {
+                            found = ChallengeCharOwned(i);
+                            if ((gMissionTracker->_4428 & 1) && found == 1 && gMissionTracker->_4415 >= level) {
                                 c->_09[j]._1 = 1;
                             }
                             break;
                         case 14:
-                            found = fn_8006C79C(i);
-                            if ((lbl_2_bss_1A8248->_4428 & 2) && found == 1 && lbl_2_bss_1A8248->_4415 >= level) {
+                            found = ChallengeCharOwned(i);
+                            if ((gMissionTracker->_4428 & 2) && found == 1 && gMissionTracker->_4415 >= level) {
                                 c->_09[j]._1 = 1;
                             }
                             break;
                         case 15:
-                            found = fn_8006C79C(i);
-                            if ((lbl_2_bss_1A8248->_4428 & 4) && found == 1 && lbl_2_bss_1A8248->_4415 >= level) {
+                            found = ChallengeCharOwned(i);
+                            if ((gMissionTracker->_4428 & 4) && found == 1 && gMissionTracker->_4415 >= level) {
                                 c->_09[j]._1 = 1;
                             }
                             break;
                         case 16:
-                            found = fn_8006C79C(i);
-                            if ((lbl_2_bss_1A8248->_4428 & 8) && found == 1 && lbl_2_bss_1A8248->_4415 >= level) {
+                            found = ChallengeCharOwned(i);
+                            if ((gMissionTracker->_4428 & 8) && found == 1 && gMissionTracker->_4415 >= level) {
                                 c->_09[j]._1 = 1;
                             }
                             break;
                         case 17:
-                            found = fn_8006C79C(i);
-                            if ((lbl_2_bss_1A8248->_4428 & 0x10) && found == 1 && lbl_2_bss_1A8248->_4415 >= level) {
+                            found = ChallengeCharOwned(i);
+                            if ((gMissionTracker->_4428 & 0x10) && found == 1 && gMissionTracker->_4415 >= level) {
                                 c->_09[j]._1 = 1;
                             }
                             break;
                         case 20:
-                            if (lbl_2_bss_1A8248->_441C == need && lbl_2_bss_1A8248->_43BC >= level &&
-                                lbl_2_bss_1A8248->_4415 >= extra) {
+                            if (gMissionTracker->_441C == need && gMissionTracker->_43BC >= level &&
+                                gMissionTracker->_4415 >= extra) {
                                 c->_09[j]._1 = 1;
                             }
                             break;

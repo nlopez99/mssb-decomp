@@ -11,9 +11,9 @@ from harness import GameCube, compile_wasm
 
 # Callback, first actor, count, first selector in g_Minigame, stride, table size.
 GROUPS = (
-    ("fn_3_119EE0", 0, 15, 0x891, 0x34, 4),
-    ("fn_3_1194AC", 0x85, 50, 0x1B84, 1, 4),
-    ("fn_3_11897C", 0x82, 3, 0x2C, 0x38, 8),
+    ("BarrelBatterBarrelApplyTexture", 0, 15, 0x891, 0x34, 4),
+    ("PiranhaPanicObjApplyTexture", 0x85, 50, 0x1B84, 1, 4),
+    ("PiranhaPanicPlantApplyTexture", 0x82, 3, 0x2C, 0x38, 8),
 )
 
 
@@ -21,7 +21,7 @@ def cases(game):
     write = game.cpu.mem_write
     table = 0x81000000
     frames = table + 0x8500
-    write(game.address["lbl_8036E548"] + 0x68, struct.pack(">I", table))
+    write(game.address["gModelSystem"] + 0x68, struct.pack(">I", table))
     for name, first, count, offset, stride, size in GROUPS:
         for i in range(count):
             actor = first + i
@@ -30,7 +30,7 @@ def cases(game):
             links = [
                 (0x34 + 0x90 * actor, 0x8000),
                 (0x8018, 0x8100), (0x8100, 0x8200),
-                (0x8014 if name == "fn_3_11897C" else 0x8214, 0x8300),
+                (0x8014 if name == "PiranhaPanicPlantApplyTexture" else 0x8214, 0x8300),
                 (0x8308, 0x8400), (0x840C, 0x8500),
             ]
             for field, target in links:
@@ -49,7 +49,7 @@ def cases(game):
 def main():
     game = GameCube()
     game.load_game()
-    exports = [row[0] for row in GROUPS] + ["lbl_8036E548", "g_Minigame", "__heap_base"]
+    exports = [row[0] for row in GROUPS] + ["gModelSystem", "g_Minigame", "__heap_base"]
     with TemporaryDirectory() as folder:
         sources = [("../game/rep_3310", "../game/mode_state"), "model_work"]
         module = compile_wasm(Path(folder), sources, exports)

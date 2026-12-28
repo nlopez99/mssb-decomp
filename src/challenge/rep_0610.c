@@ -169,7 +169,7 @@ typedef struct Unk8036E548 {
     /* 0x3084 */ u8 _3084;
 } Unk8036E548;
 
-extern Unk8036E548 lbl_8036E548;
+extern Unk8036E548 gModelSystem;
 
 
 typedef struct UnkTask0610 {
@@ -186,7 +186,7 @@ typedef struct UnkTask0610 {
     /* 0x24 */ s32 _24;
 } UnkTask0610;
 
-extern UnkTask0610* lbl_803CC1B8;
+extern UnkTask0610* gCurrentTask;
 
 typedef struct UnkTaskF50C {
     /* 0x00 */ void (*_00)(void);
@@ -215,13 +215,13 @@ typedef struct UnkTaskState0610 {
     /* 0x14 */ u8 _14;
     /* 0x15 */ s8 _15;
 } UnkTaskState0610;
-extern u8 lbl_803CBBC0;
+extern u8 gFrameBufferIndex;
 
-extern void fn_8003A2C0(void);
-extern void fn_8003414C(Mtx m);
+extern void StartScreenCaptureTask(void);
+extern void ParticleSetView(Mtx m);
 extern void fn_80038EC4(Unk8036E548Actor* actor, Unk0060Elem* model, s32 arg2);
-extern void fn_800BD8C4(Unk0060* model, Mtx m);
-extern void fn_800330CC(s32 arg0, u32 arg1, Vec* arg2, Vec* arg3, f32 arg4, s32 arg5, s32 arg6, f32 arg7);
+extern void ActorObjectUpdateAll(Unk0060* model, Mtx m);
+extern void ParticleSpawnSpray(s32 arg0, u32 arg1, Vec* arg2, Vec* arg3, f32 arg4, s32 arg5, s32 arg6, f32 arg7);
 
 extern struct {
     /* 0x00 */ f32 _00;
@@ -250,23 +250,23 @@ typedef struct UnkCamera0610 {
 } UnkCamera0610; // size: 0x38
 
 extern UnkTask0610* fn_800B0A5C_insertQueue(void (*callback)(void), u16 arg1);
-extern void fn_8004B208(s32, s32, s32);
+extern void ModelDispatchEvent(s32, s32, s32);
 extern void SetDisplayStateTexture(void*, s32, s32);
-extern void fn_800B9A9C(u8, f32);
-extern void fn_800B9AA8(LITObj* light);
+extern void DOSetShineOverride(u8, f32);
+extern void DOSetLight(LITObj* light);
 extern void LITXForm(LITObj* light, Mtx view);
-extern void fn_800A7D4C(s32, void*);
-extern void fn_800324EC(u16, s32, s32, UnkBurst0610*);
-extern void fn_8002955C(Vec* pos, s32 arg1, UnkBurst0610* burst);
+extern void GraphicAddToDrawList(s32, void*);
+extern void ParticleSpawnJointBeam(u16, s32, s32, UnkBurst0610*);
+extern void ParticleSpawnSpin(Vec* pos, s32 arg1, UnkBurst0610* burst);
 struct Unk30C0;
-extern void fn_800385F0(struct Unk30C0*, f32, f32, f32, f32);
-extern void fn_80037AA0(struct Unk30C0*, s32, void (*)(s32), u16, AnimSub*);
+extern void RodBodyInit(struct Unk30C0*, f32, f32, f32, f32);
+extern void RodAttachToJoint(struct Unk30C0*, s32, void (*)(s32), u16, AnimSub*);
 extern void fn_800B0A14_removeQueue(void);
-extern void fn_80011640(Mtx src, Mtx dst);
-extern void fn_80052968(void);
-extern void fn_800245EC(Mtx44 proj, Mtx view, Vec* points, f32 (*out)[2], s32 count, s32 arg5);
-extern void* fn_80039AB4(void);
-extern void fn_800B2BA8(UnkList0610* dst, u16 id, UnkList0610* src, u16 index);
+extern void ViewMtxApplyAspect(Mtx src, Mtx dst);
+extern void SetupCameras(void);
+extern void ProjectToTexCoords(Mtx44 proj, Mtx view, Vec* points, f32 (*out)[2], s32 count, s32 arg5);
+extern void* GetScreenCopyDesc(void);
+extern void ACTSetBoneGeo(UnkList0610* dst, u16 id, UnkList0610* src, u16 index);
 extern void fn_80039A4C(void);
 extern void LITAlloc(LITObj** light);
 extern void LITInitAttn(LITObj* light, f32 a0, f32 a1, f32 a2, f32 k0, f32 k1, f32 k2);
@@ -274,46 +274,46 @@ extern void LITInitColor(LITObj* light, GXColor color);
 extern void LITInitDir(LITObj* light, f32 nx, f32 ny, f32 nz);
 extern void LITInitPos(LITObj* light, f32 x, f32 y, f32 z);
 extern void ACTSetAnimation(UnkList0610* actor, void* animBank, char* sequenceName, u16 seqNum, f32 time, f32 speed);
-extern void fn_800B4CA0(UnkList0610* actor, f32 frame);
-extern void fn_800B4C04(UnkList0610* actor, f32 speed);
-extern void fn_800B4AFC(UnkList0610* actor, s32 flag);
+extern void ACTSetAnimTime(UnkList0610* actor, f32 frame);
+extern void ACTSetAnimSpeed(UnkList0610* actor, f32 speed);
+extern void ACTSetAnimFlag(UnkList0610* actor, s32 flag);
 extern void Set_FUN_800b2b6c(UnkList0610* actor, void* arg1);
-extern void fn_800BDA24(Unk0060Elem* model);
-extern u8 fn_800B3C04(s32 arg0, UnkList0610* actor, Mtx mtx);
-extern void fn_800B2B74(UnkList0610* list, u16 id);
-extern void fn_80052D70(UnkTask0610* task);
+extern void ActorObjectUpdateBones(Unk0060Elem* model);
+extern u8 ACTCullTest(s32 arg0, UnkList0610* actor, Mtx mtx);
+extern void ACTAppendBoneToDrawList(UnkList0610* list, u16 id);
+extern void ResetCameras(UnkTask0610* task);
 extern void makeLookAtMatrix(Mtx m, const Vec* camPos, const Vec* camUp, const Vec* target);
-extern BOOL fn_8002F1AC(Vec* pos, u32 id);
-extern void fn_8002F258(Vec* pos, u32 id, void* params);
+extern BOOL SpawnTrailPoint(Vec* pos, u32 id);
+extern void SpawnTrail(Vec* pos, u32 id, void* params);
 extern void minigamesSetSomePointers(void);
-extern void fn_800BD2CC(s32 arg0, GXColor color);
-extern void fn_800BD670(void* model, Mtx mtx);
-extern void fn_800BDA94(Unk0060Elem* model, Mtx mtx);
-extern void fn_800B2C88(UnkList0610* list, u16 index, Mtx out);
-extern void fn_80031CA4(Vec* pos, UnkBurst0610* glow);
-extern void fn_80030D88(Vec* pos, Vec* dir, void* effect, s32 id);
+extern void LITSetAmbientOverride(s32 arg0, GXColor color);
+extern void ActorObjectDrawAll(void* model, Mtx mtx);
+extern void ActorObjectDraw(Unk0060Elem* model, Mtx mtx);
+extern void ACTGetBoneMtx(UnkList0610* list, u16 index, Mtx out);
+extern void ParticleSpawnKind5(Vec* pos, UnkBurst0610* glow);
+extern void ParticleSpawnIntoKind(Vec* pos, Vec* dir, void* effect, s32 id);
 extern void* ARAMTransfer(void* entry, int arg1, int arg2, u32 aram);
 extern void convertTextureHeader(void* tex);
-extern void fn_8004B1B8(s32 v);
+extern void EffectSetTexFile(s32 v);
 extern void ANIMGet(void* bank);
 extern void* ActorObjectInitTable(u16 count);
-extern void fn_800BDC88(void* table, u16 first, u16 last, void* model, void* anim, s32 arg5);
+extern void ActorObjectCreate(void* table, u16 first, u16 last, void* model, void* anim, s32 arg5);
 extern void LoadActorLayout(void* layout);
 extern void convertGeometryAndSknHeader(void* geo, void* skn);
 extern void haveActLayoutPointToGeoHeader(void* layout, void* geo);
-extern void fn_800BD190(void* geo, void* tex);
-extern void fn_80023B04(s32 count);
-extern void fn_8002399C(Unk0060Elem* elem, s32 arg1, s32 arg2, void* layout, void* anim, void* skn);
+extern void GEOSetTexPalette(void* geo, void* tex);
+extern void AllocActorBuffers(s32 count);
+extern void ActorSlotInit(Unk0060Elem* elem, s32 arg1, s32 arg2, void* layout, void* anim, void* skn);
 extern s32 fn_8004B7B4(Unk8036E548Actor* actor, Unk0060Elem* elem);
-extern UnkTask0610* fn_80052634(Unk8036E548Actor* actor, Unk0060Elem* elem, Unk0060* model);
-extern UnkTask0610* fn_80062ED4(Unk8036E548Actor* actor, Unk0060Elem* elem, Unk0060* model);
-extern void fn_80063010(Unk8036E548Actor* actor, Unk0060Elem* elem);
-extern UnkTask0610* fn_800637BC(Unk8036E548Actor* actor, Unk0060Elem* elem, Unk0060* model);
-extern UnkTask0610* fn_800637D4(Unk8036E548Actor* actor, Unk0060Elem* elem, Unk0060* model);
-extern UnkTask0610* fn_800638B4(Unk8036E548Actor* actor, Unk0060Elem* elem, Unk0060* model);
-extern void fn_800B2C08(UnkList0610* list, s32 arg1);
-extern void fn_800BD548(Unk0060Elem* elem, s32 count, ...);
-extern void fn_8001FC4C(Unk8036E548Actor* actor);
+extern UnkTask0610* StartFadeTask(Unk8036E548Actor* actor, Unk0060Elem* elem, Unk0060* model);
+extern UnkTask0610* MarkOddLetterItems(Unk8036E548Actor* actor, Unk0060Elem* elem, Unk0060* model);
+extern void InstallObjectUpdateCallback(Unk8036E548Actor* actor, Unk0060Elem* elem);
+extern UnkTask0610* BoneInstallFlipCallback(Unk8036E548Actor* actor, Unk0060Elem* elem, Unk0060* model);
+extern UnkTask0610* BoneCallbackNone(Unk8036E548Actor* actor, Unk0060Elem* elem, Unk0060* model);
+extern UnkTask0610* InstallBoneCallback(Unk8036E548Actor* actor, Unk0060Elem* elem, Unk0060* model);
+extern void ACTSetCullBone(UnkList0610* list, s32 arg1);
+extern void ActorObjectSetDrawArgs(Unk0060Elem* elem, s32 count, ...);
+extern void ModelBuildBoneMirror(Unk8036E548Actor* actor);
 
 typedef struct UnkSlot0610 {
     /* 0x0 */ s8 _0;
@@ -1536,22 +1536,22 @@ static s16 lbl_1_data_A978[54] = {
     50, 51, 52, 53,
 };
 static UnkCamera0610 lbl_1_data_A9E4[2] = {
-    0, 0, 0, 0, fn_1_11714, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
-    0, 0, 0, 0, fn_1_11714, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+    0, 0, 0, 0, DrawScreenCopyBox, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+    0, 0, 0, 0, DrawScreenCopyBox, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
 };
 static UnkCamera0610 lbl_1_data_AA54[2] = {
-    0, 0, 0, 0x02, fn_1_1125C, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
-    0.0f, 0, 0, 0, 0x02, fn_1_1125C, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+    0, 0, 0, 0x02, MotionViewerDrawBackground, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+    0.0f, 0, 0, 0, 0x02, MotionViewerDrawBackground, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
     0.0f, 0.0f,
 };
 static UnkCamera0610 lbl_1_data_AAC4[2] = {
-    0, 0, 0, 0x02, fn_1_10CEC, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
-    0.0f, 0, 0, 0, 0x02, fn_1_10CEC, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+    0, 0, 0, 0x02, MotionViewerDrawBoneAxes, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+    0.0f, 0, 0, 0, 0x02, MotionViewerDrawBoneAxes, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
     0.0f, 0.0f,
 };
 static UnkCamera0610 lbl_1_data_AB34[2] = {
-    0, 0, 0, 0x02, fn_1_C5AC, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
-    0.0f, 0, 0, 0, 0x02, fn_1_C5AC, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+    0, 0, 0, 0x02, DrawDepthOnlyQuad, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+    0.0f, 0, 0, 0, 0x02, DrawDepthOnlyQuad, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
     0.0f, 0.0f,
 };
 static f32 lbl_1_data_ABA4 = 0.5f;
@@ -1560,9 +1560,9 @@ static char* lbl_1_data_ABAC[2] = {
     "MARIO CRAY", "MARIO GRASS",
 };
 static void (*lbl_1_data_ABB4[18])(void) = {
-    fn_1_15170, fn_1_14FB8, fn_1_165E0, fn_1_15CE0, fn_1_15760, fn_1_1540C, fn_1_151F8, fn_1_E098,
-    fn_1_EA20, fn_1_106C4, fn_1_10458, fn_1_10044, fn_1_FB98, fn_1_F6E4, fn_1_F37C, fn_1_F2F8,
-    fn_1_F0D0, fn_1_F040,
+    MotionViewerIdlePage, MotionViewerMainMenu, MotionViewerLightPage, DisplaySettingsPage, MotionViewerMotionPage, MotionViewerBonePage, MotionViewerBrightnessPage, MotionViewerSequencePage,
+    AnimationViewer, MotionViewerLookAtPage, MotionViewerEffectMenu, MotionViewerSprayPage, MotionViewerEffectParamPage, MotionViewerParticleKind5Page, MotionViewerTrailPage, MotionViewerBeamPage,
+    MotionViewerFirePage, MotionViewerSpinPage,
 };
 static char lbl_1_data_ABFC[0x40] = {
     0x43, 0x41, 0x4D, 0x45, 0x52, 0x41, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -1575,7 +1575,7 @@ static char lbl_1_data_AC3C[0x40] = {
     0, 0, 0, 0, 0,
 };
 static UnkDraw0610 lbl_1_data_AC7C[2] = {
-    2, fn_1_17954, 2, fn_1_17954,
+    2, MotionViewerSetProjection, 2, MotionViewerSetProjection,
 };
 static u32 lbl_1_data_AC8C[1] = {
     0xC0000000,
@@ -1586,8 +1586,8 @@ static char* lbl_1_data_AC94[2] = {
     "raw", "reduct",
 };
 static UnkCamera0610 lbl_1_data_AC9C[2] = {
-    0, 0, 0, 0x02, fn_1_12F18, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
-    0.0f, 0, 0, 0, 0x02, fn_1_12F18, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+    0, 0, 0, 0x02, MotionViewerDrawModels, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+    0.0f, 0, 0, 0, 0x02, MotionViewerDrawModels, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
     0.0f, 0.0f,
 };
 static Vec lbl_1_data_AD0C = {
@@ -2330,15 +2330,15 @@ static inline void setElemAnim(Unk0060Elem* elem, UnkAnimRef0610* anim, u16 fram
 }
 
 // .text:0x00017D90 size:0x16C
-void fn_1_17D90(void) {
-    fn_800AD038(lbl_80366158.moduleHeapLo);
-    lbl_803CC1B8->_10 = 0;
-    lbl_803CC1B8->_00 = fn_1_17B5C;
-    fn_1_E8D4();
+void MotionViewerEnter(void) {
+    HeapSetLow(gSystem.moduleHeapLo);
+    gCurrentTask->_10 = 0;
+    gCurrentTask->_00 = MotionViewerInit;
+    MotionViewerInitSequences();
 }
 
 // .text:0x00017B5C size:0x234
-void fn_1_17B5C(void) {
+void MotionViewerInit(void) {
     UnkTask0610* task;
     s32 i;
     s32 first;
@@ -2362,31 +2362,31 @@ void fn_1_17B5C(void) {
 
     // Clear the change flag before reading the current task.
     *(volatile s32*)&lbl_1_bss_5F5C = 0;
-    (task = *(UnkTask0610* volatile*)&lbl_803CC1B8)->_00 = fn_1_176EC;
-    fn_80052D70(task);
+    (task = *(UnkTask0610* volatile*)&gCurrentTask)->_00 = MotionViewerCharaSelectTask;
+    ResetCameras(task);
 }
 
 // .text:0x000179CC size:0x190
-void fn_1_179CC(void) {
+void MotionViewerUpdateCamera(void) {
     switch (lbl_1_bss_5F72) {
     case 0:
-        fn_1_121D4(&lbl_1_bss_67E0);
+        ViewerCamUpdate(&lbl_1_bss_67E0);
         break;
     case 1:
-        fn_1_126CC();
+        MotionViewerPadMoveModel();
         break;
     }
 }
 
 // .text:0x00017954 size:0x78
-void fn_1_17954(void) {
+void MotionViewerSetProjection(void) {
     Mtx44 m;
     C_MTXFrustum(m, -0.000175f, 0.000175f, 0.00025f, -0.00025f, 0.001f, 512.0f);
     GXSetProjection(m, GX_PERSPECTIVE);
 }
 
 // .text:0x0001770C size:0x248
-void fn_1_1770C(void) {
+void MotionViewerFrame(void) {
     u8 active;
     lbl_1_data_ABB4[lbl_1_bss_5F71]();
     active = 0;
@@ -2395,22 +2395,22 @@ void fn_1_1770C(void) {
     }
     lbl_1_bss_3215 = active;
     if (lbl_1_bss_5F5C == 1) {
-        fn_800B0A5C_insertQueue(fn_1_107B8, 0xFF);
+        fn_800B0A5C_insertQueue(ApplyViewerPlayerPose, 0xFF);
         lbl_1_bss_5F5C = 2;
     }
-    fn_1_179CC();
+    MotionViewerUpdateCamera();
     PSMTXCopy(lbl_1_bss_67E0._000, lbl_1_bss_68FC._10);
-    fn_1_129D0();
-    PSMTXCopy(lbl_1_bss_68FC._10, lbl_1_data_AAC4[lbl_803CBBC0]._08);
-    fn_800A7D4C(7, &lbl_1_data_AAC4[lbl_803CBBC0]);
+    MotionViewerUpdateModels();
+    PSMTXCopy(lbl_1_bss_68FC._10, lbl_1_data_AAC4[gFrameBufferIndex]._08);
+    GraphicAddToDrawList(7, &lbl_1_data_AAC4[gFrameBufferIndex]);
     if (lbl_1_bss_3078 != 0) {
-        fn_800A7D4C(7, &lbl_1_data_AB34[lbl_803CBBC0]);
+        GraphicAddToDrawList(7, &lbl_1_data_AB34[gFrameBufferIndex]);
     }
-    PSMTXCopy(lbl_1_bss_68FC._10, lbl_1_data_AA54[lbl_803CBBC0]._08);
-    fn_800A7D4C(7, &lbl_1_data_AA54[lbl_803CBBC0]);
+    PSMTXCopy(lbl_1_bss_68FC._10, lbl_1_data_AA54[gFrameBufferIndex]._08);
+    GraphicAddToDrawList(7, &lbl_1_data_AA54[gFrameBufferIndex]);
     if (lbl_1_data_1F1A != 0) {
-        PSMTXCopy(lbl_1_bss_68FC._10, lbl_1_data_A9E4[lbl_803CBBC0]._08);
-        fn_800A7D4C(9, &lbl_1_data_A9E4[lbl_803CBBC0]);
+        PSMTXCopy(lbl_1_bss_68FC._10, lbl_1_data_A9E4[gFrameBufferIndex]._08);
+        GraphicAddToDrawList(9, &lbl_1_data_A9E4[gFrameBufferIndex]);
     }
     lbl_803C5090._1D = 1;
     lbl_803C5090._00 = 1.0f;
@@ -2419,229 +2419,229 @@ void fn_1_1770C(void) {
     lbl_803C5090._08 = 0.0f;
     lbl_803C5090._0C = 0.0f;
     lbl_803C5090._14 = 0x1C0;
-    fn_8003A2C0();
-    fn_800A7D4C(0, &lbl_1_data_AC7C[lbl_803CBBC0]);
+    StartScreenCaptureTask();
+    GraphicAddToDrawList(0, &lbl_1_data_AC7C[gFrameBufferIndex]);
 }
 
 // .text:0x000176EC size:0x20
-void fn_1_176EC(void) {
-    fn_1_1496C();
+void MotionViewerCharaSelectTask(void) {
+    MotionViewerCharaSelect();
 }
 
 // .text:0x00016978 size:0xD74
-void fn_1_16978(void) {
+void StreamCharacterFiles(void) {
     s32 i;
     void* tex;
     u32* table;
     void* geo;
     void* layout;
 
-    switch (lbl_803CC1B8->_10) {
+    switch (gCurrentTask->_10) {
     case 0:
-        fn_1_106B4();
-        fn_1_10670();
-        lbl_803CC1B8->_10++;
+        MotionViewerClearEffectTex();
+        MotionViewerStartEffectTexLoad();
+        gCurrentTask->_10++;
         break;
     case 1:
-        if (fn_1_106A4() != NULL) {
-            fn_8004B1B8((s32)fn_1_106A4());
-            lbl_803CC1B8->_10++;
+        if (MotionViewerGetEffectTex() != NULL) {
+            EffectSetTexFile((s32)MotionViewerGetEffectTex());
+            gCurrentTask->_10++;
         }
         break;
     case 2:
         lbl_1_bss_5F73 = 0;
-        lbl_803CC1B8->_10 = 4;
+        gCurrentTask->_10 = 4;
         break;
     case 3:
         if (++lbl_1_bss_5F73 == 1) {
-            lbl_803CC1B8->_10 = 27;
+            gCurrentTask->_10 = 27;
         } else {
-            lbl_803CC1B8->_10 = 4;
+            gCurrentTask->_10 = 4;
         }
         break;
     case 4:
         i = lbl_1_bss_68FC._40[lbl_1_bss_5F73] * 19 + lbl_1_bss_6940[lbl_1_bss_5F73]._46;
-        lbl_8036E548._0C04[lbl_1_bss_5F73]._008 = ARAMTransfer(&lbl_1_data_2398[lbl_1_bss_3074 + i], 0, 0, 0);
-        lbl_803CC1B8->_10++;
+        gModelSystem._0C04[lbl_1_bss_5F73]._008 = ARAMTransfer(&lbl_1_data_2398[lbl_1_bss_3074 + i], 0, 0, 0);
+        gCurrentTask->_10++;
         break;
     case 5:
-        if (lbl_803C6CF8.transfer.idle == 1) {
-            lbl_803CC1B8->_10 = 6;
+        if (gDvdSys.transfer.idle == 1) {
+            gCurrentTask->_10 = 6;
         }
         break;
     case 6:
         if (lbl_1_data_2390[lbl_1_bss_5F73 * 7 + 0] != 0) {
-            lbl_8036E548._0C04[lbl_1_bss_5F73]._010[0] =
+            gModelSystem._0C04[lbl_1_bss_5F73]._010[0] =
                 ARAMTransfer(&lbl_1_data_2398[lbl_1_bss_3074 + lbl_1_bss_68FC._40[lbl_1_bss_5F73] * 19 + 2], 0, 0, 0);
-            lbl_803CC1B8->_10++;
+            gCurrentTask->_10++;
         } else {
-            lbl_8036E548._0C04[lbl_1_bss_5F73]._010[0] = NULL;
-            lbl_803CC1B8->_10 = 8;
+            gModelSystem._0C04[lbl_1_bss_5F73]._010[0] = NULL;
+            gCurrentTask->_10 = 8;
         }
         break;
     case 7:
-        if (lbl_803C6CF8.transfer.idle == 1) {
-            ANIMGet(lbl_8036E548._0C04[lbl_1_bss_5F73]._010[0]);
-            lbl_803CC1B8->_10++;
+        if (gDvdSys.transfer.idle == 1) {
+            ANIMGet(gModelSystem._0C04[lbl_1_bss_5F73]._010[0]);
+            gCurrentTask->_10++;
         }
         break;
     case 8:
         if (lbl_1_data_2390[lbl_1_bss_5F73 * 7 + 1] != 0) {
-            lbl_8036E548._0C04[lbl_1_bss_5F73]._010[1] =
+            gModelSystem._0C04[lbl_1_bss_5F73]._010[1] =
                 ARAMTransfer(&lbl_1_data_2398[lbl_1_bss_3074 + lbl_1_bss_68FC._40[lbl_1_bss_5F73] * 19 + 3], 0, 0, 0);
-            lbl_803CC1B8->_10++;
+            gCurrentTask->_10++;
         } else {
-            lbl_8036E548._0C04[lbl_1_bss_5F73]._010[1] = NULL;
-            lbl_803CC1B8->_10 = 10;
+            gModelSystem._0C04[lbl_1_bss_5F73]._010[1] = NULL;
+            gCurrentTask->_10 = 10;
         }
         break;
     case 9:
-        if (lbl_803C6CF8.transfer.idle == 1) {
-            ANIMGet(lbl_8036E548._0C04[lbl_1_bss_5F73]._010[1]);
-            lbl_803CC1B8->_10++;
+        if (gDvdSys.transfer.idle == 1) {
+            ANIMGet(gModelSystem._0C04[lbl_1_bss_5F73]._010[1]);
+            gCurrentTask->_10++;
         }
         break;
     case 10:
         if (lbl_1_data_2390[lbl_1_bss_5F73 * 7 + 2] != 0) {
-            lbl_8036E548._0C04[lbl_1_bss_5F73]._010[2] =
+            gModelSystem._0C04[lbl_1_bss_5F73]._010[2] =
                 ARAMTransfer(&lbl_1_data_2398[lbl_1_bss_3074 + lbl_1_bss_68FC._40[lbl_1_bss_5F73] * 19 + 4], 0, 0, 0);
-            lbl_803CC1B8->_10++;
+            gCurrentTask->_10++;
         } else {
-            lbl_8036E548._0C04[lbl_1_bss_5F73]._010[2] = NULL;
-            lbl_803CC1B8->_10 = 12;
+            gModelSystem._0C04[lbl_1_bss_5F73]._010[2] = NULL;
+            gCurrentTask->_10 = 12;
         }
         break;
     case 11:
-        if (lbl_803C6CF8.transfer.idle == 1) {
-            ANIMGet(lbl_8036E548._0C04[lbl_1_bss_5F73]._010[2]);
-            lbl_803CC1B8->_10++;
+        if (gDvdSys.transfer.idle == 1) {
+            ANIMGet(gModelSystem._0C04[lbl_1_bss_5F73]._010[2]);
+            gCurrentTask->_10++;
         }
         break;
     case 12:
         if (lbl_1_data_2390[lbl_1_bss_5F73 * 7 + 3] != 0) {
-            lbl_8036E548._0C04[lbl_1_bss_5F73]._010[3] =
+            gModelSystem._0C04[lbl_1_bss_5F73]._010[3] =
                 ARAMTransfer(&lbl_1_data_2398[lbl_1_bss_3074 + lbl_1_bss_68FC._40[lbl_1_bss_5F73] * 19 + 5], 0, 0, 0);
-            lbl_803CC1B8->_10++;
+            gCurrentTask->_10++;
         } else {
-            lbl_8036E548._0C04[lbl_1_bss_5F73]._010[3] = NULL;
-            lbl_803CC1B8->_10 = 14;
+            gModelSystem._0C04[lbl_1_bss_5F73]._010[3] = NULL;
+            gCurrentTask->_10 = 14;
         }
         break;
     case 13:
-        if (lbl_803C6CF8.transfer.idle == 1) {
-            ANIMGet(lbl_8036E548._0C04[lbl_1_bss_5F73]._010[3]);
-            lbl_803CC1B8->_10++;
+        if (gDvdSys.transfer.idle == 1) {
+            ANIMGet(gModelSystem._0C04[lbl_1_bss_5F73]._010[3]);
+            gCurrentTask->_10++;
         }
         break;
     case 14:
         if (lbl_1_data_2390[lbl_1_bss_5F73 * 7 + 4] != 0) {
-            lbl_8036E548._0C04[lbl_1_bss_5F73]._010[4] =
+            gModelSystem._0C04[lbl_1_bss_5F73]._010[4] =
                 ARAMTransfer(&lbl_1_data_2398[lbl_1_bss_3074 + lbl_1_bss_68FC._40[lbl_1_bss_5F73] * 19 + 6], 0, 0, 0);
-            lbl_803CC1B8->_10++;
+            gCurrentTask->_10++;
         } else {
-            lbl_8036E548._0C04[lbl_1_bss_5F73]._010[4] = NULL;
-            lbl_803CC1B8->_10 = 18;
+            gModelSystem._0C04[lbl_1_bss_5F73]._010[4] = NULL;
+            gCurrentTask->_10 = 18;
         }
         break;
     case 15:
-        if (lbl_803C6CF8.transfer.idle == 1) {
-            ANIMGet(lbl_8036E548._0C04[lbl_1_bss_5F73]._010[4]);
-            lbl_803CC1B8->_10++;
+        if (gDvdSys.transfer.idle == 1) {
+            ANIMGet(gModelSystem._0C04[lbl_1_bss_5F73]._010[4]);
+            gCurrentTask->_10++;
         }
         break;
     case 16:
         if (lbl_1_data_2390[lbl_1_bss_5F73 * 7 + 5] != 0) {
-            lbl_8036E548._0C04[lbl_1_bss_5F73]._010[5] =
+            gModelSystem._0C04[lbl_1_bss_5F73]._010[5] =
                 ARAMTransfer(&lbl_1_data_2398[lbl_1_bss_3074 + lbl_1_bss_68FC._40[lbl_1_bss_5F73] * 19 + 7], 0, 0, 0);
-            lbl_803CC1B8->_10++;
+            gCurrentTask->_10++;
         } else {
-            lbl_8036E548._0C04[lbl_1_bss_5F73]._010[5] = NULL;
-            lbl_803CC1B8->_10 = 18;
+            gModelSystem._0C04[lbl_1_bss_5F73]._010[5] = NULL;
+            gCurrentTask->_10 = 18;
         }
         break;
     case 17:
-        if (lbl_803C6CF8.transfer.idle == 1) {
-            ANIMGet(lbl_8036E548._0C04[lbl_1_bss_5F73]._010[5]);
-            lbl_803CC1B8->_10++;
+        if (gDvdSys.transfer.idle == 1) {
+            ANIMGet(gModelSystem._0C04[lbl_1_bss_5F73]._010[5]);
+            gCurrentTask->_10++;
         }
         break;
     case 18:
         if (lbl_1_data_2390[lbl_1_bss_5F73 * 7 + 6] != 0) {
-            lbl_8036E548._0C04[lbl_1_bss_5F73]._010[6] =
+            gModelSystem._0C04[lbl_1_bss_5F73]._010[6] =
                 ARAMTransfer(&lbl_1_data_2398[lbl_1_bss_3074 + lbl_1_bss_68FC._40[lbl_1_bss_5F73] * 19 + 8], 0, 0, 0);
-            lbl_803CC1B8->_10++;
+            gCurrentTask->_10++;
         } else {
-            lbl_8036E548._0C04[lbl_1_bss_5F73]._010[6] = NULL;
-            lbl_803CC1B8->_10++;
+            gModelSystem._0C04[lbl_1_bss_5F73]._010[6] = NULL;
+            gCurrentTask->_10++;
         }
         break;
     case 19:
-        if (lbl_803C6CF8.transfer.idle == 1) {
+        if (gDvdSys.transfer.idle == 1) {
             if (lbl_1_data_2390[lbl_1_bss_5F73 * 7 + 6] != 0) {
-                ANIMGet(lbl_8036E548._0C04[lbl_1_bss_5F73]._010[6]);
+                ANIMGet(gModelSystem._0C04[lbl_1_bss_5F73]._010[6]);
             }
-            lbl_803CC1B8->_10++;
+            gCurrentTask->_10++;
         }
         break;
     case 20:
-        if (lbl_1_bss_3070 == 0 || lbl_8036E548._0C04[lbl_1_bss_5F73]._008->_10 == NULL) {
-            lbl_803CC1B8->_10 = 22;
+        if (lbl_1_bss_3070 == 0 || gModelSystem._0C04[lbl_1_bss_5F73]._008->_10 == NULL) {
+            gCurrentTask->_10 = 22;
             break;
         }
-        lbl_8036E548._0C04[lbl_1_bss_5F73]._02C = (void*)(lbl_1_bss_6988 + lbl_1_bss_5F73 * 100);
+        gModelSystem._0C04[lbl_1_bss_5F73]._02C = (void*)(lbl_1_bss_6988 + lbl_1_bss_5F73 * 100);
         switch (lbl_1_bss_68FC._40[lbl_1_bss_5F73]) {
         case 0:
-            *(void**)lbl_8036E548._0C04[lbl_1_bss_5F73]._02C = ARAMTransfer(lbl_1_data_A3F8, 0, 0, 0);
-            lbl_803CC1B8->_10++;
+            *(void**)gModelSystem._0C04[lbl_1_bss_5F73]._02C = ARAMTransfer(lbl_1_data_A3F8, 0, 0, 0);
+            gCurrentTask->_10++;
             break;
         default:
             lbl_1_bss_3070 = 0;
-            lbl_803CC1B8->_10 = 22;
+            gCurrentTask->_10 = 22;
             break;
         }
         break;
     case 21:
-        if (lbl_803C6CF8.transfer.idle == 1) {
-            lbl_803CC1B8->_10++;
+        if (gDvdSys.transfer.idle == 1) {
+            gCurrentTask->_10++;
         }
         break;
     case 22:
         if (lbl_1_data_A978[lbl_1_bss_68FC._40[lbl_1_bss_5F73]] >= 0) {
             lbl_1_bss_60A0[lbl_1_bss_5F73] =
                 ARAMTransfer(&lbl_1_data_A5D8[lbl_1_data_A978[lbl_1_bss_68FC._40[lbl_1_bss_5F73]]], 0, 0, 0);
-            lbl_803CC1B8->_10++;
+            gCurrentTask->_10++;
         } else {
-            lbl_803CC1B8->_10 = 3;
+            gCurrentTask->_10 = 3;
         }
         break;
     case 23:
-        if (lbl_803C6CF8.transfer.idle == 1) {
-            lbl_803CC1B8->_10 = 3;
+        if (gDvdSys.transfer.idle == 1) {
+            gCurrentTask->_10 = 3;
         }
         break;
     case 24:
-        lbl_8036E548._2C84 = ARAMTransfer(lbl_1_data_A3D8, 0, 0, 0);
-        lbl_803CC1B8->_10++;
+        gModelSystem._2C84 = ARAMTransfer(lbl_1_data_A3D8, 0, 0, 0);
+        gCurrentTask->_10++;
         break;
     case 25:
-        if (lbl_803C6CF8.transfer.idle == 1) {
-            lbl_803CC1B8->_10++;
+        if (gDvdSys.transfer.idle == 1) {
+            gCurrentTask->_10++;
         }
         break;
     case 26:
-        table = lbl_8036E548._2C84;
-        fn_1_D7A4(0);
+        table = gModelSystem._2C84;
+        MotionViewerLoadSequence(0);
         for (i = 0; i < 80; i++) {
-            lbl_8036E548._2C84[i] = (u32)table + table[i];
+            gModelSystem._2C84[i] = (u32)table + table[i];
         }
-        lbl_803CC1B8->_10 = 27;
+        gCurrentTask->_10 = 27;
         break;
     case 27:
         lbl_1_bss_60DC = ARAMTransfer(lbl_1_data_A950, 0, 0, 0);
-        lbl_803CC1B8->_10 = 28;
+        gCurrentTask->_10 = 28;
         break;
     case 28:
-        if (lbl_803C6CF8.transfer.idle == 1) {
+        if (gDvdSys.transfer.idle == 1) {
             lbl_1_bss_60E0 = ActorObjectInitTable(5);
             for (i = 0; i < 15; i++) {
                 if (lbl_1_bss_60DC[i] != 0) {
@@ -2671,64 +2671,64 @@ void fn_1_16978(void) {
                     case 14:
                         tex = (void*)lbl_1_bss_60DC[i];
                         convertTextureHeader(tex);
-                        fn_800BD190(geo, tex);
-                        fn_800BDC88(lbl_1_bss_60E0, i / 3, i / 3, layout, NULL, 0);
+                        GEOSetTexPalette(geo, tex);
+                        ActorObjectCreate(lbl_1_bss_60E0, i / 3, i / 3, layout, NULL, 0);
                         break;
                     }
                 }
             }
-            lbl_803CC1B8->_10 = 29;
+            gCurrentTask->_10 = 29;
         }
         break;
     case 29:
         lbl_1_bss_5F73 = 0;
-        lbl_803CC1B8->_10 = 0;
-        lbl_803CC1B8->_00 = fn_1_168C8;
+        gCurrentTask->_10 = 0;
+        gCurrentTask->_00 = MotionViewerTimedBuild;
         break;
     }
 }
 
 // .text:0x000168C8 size:0xB0
-void fn_1_168C8(void) {
-    UnkTask0610* task = lbl_803CC1B8;
+void MotionViewerTimedBuild(void) {
+    UnkTask0610* task = gCurrentTask;
     if (lbl_1_bss_3084[0] == 0) {
         lbl_1_bss_3084[0] = 1;
         task->_1C = OSGetTick();
-        fn_1_135C0();
+        MotionViewerBuildActor();
         task->_1C = OSGetTick() - task->_1C;
     } else {
         lbl_1_bss_3084[0] = 0;
         task->_10 = 0;
-        if (lbl_8036E548._0C04[0]._008->_10 != NULL) {
-            lbl_803CC1B8->_00 = fn_1_1770C;
+        if (gModelSystem._0C04[0]._008->_10 != NULL) {
+            gCurrentTask->_00 = MotionViewerFrame;
         } else {
-            lbl_803CC1B8->_00 = fn_1_1770C;
+            gCurrentTask->_00 = MotionViewerFrame;
         }
     }
 }
 
 // .text:0x000165E0 size:0x2E8
-void fn_1_165E0(void) {
+void MotionViewerLightPage(void) {
     s16 delta = 0;
-    LITObj* light = lbl_8036E548._00AC[lbl_1_bss_5F70];
-    if (lbl_803C77B8[0].repeat & 1) {
+    LITObj* light = gModelSystem._00AC[lbl_1_bss_5F70];
+    if (gPadStates[0].repeat & 1) {
         delta = -1;
-    } else if (lbl_803C77B8[0].repeat & 2) {
+    } else if (gPadStates[0].repeat & 2) {
         delta = 1;
-    } else if (lbl_803C77B8[0].repeat & 8) {
+    } else if (gPadStates[0].repeat & 8) {
         if (--lbl_1_bss_307C < 0) {
             lbl_1_bss_307C = 9;
         }
-    } else if (lbl_803C77B8[0].repeat & 4) {
+    } else if (gPadStates[0].repeat & 4) {
         if (++lbl_1_bss_307C >= 10) {
             lbl_1_bss_307C = 0;
         }
-    } else if (lbl_803C77B8[0].pressed & 0x200) {
+    } else if (gPadStates[0].pressed & 0x200) {
         lbl_1_bss_5F70 = 0;
         lbl_1_bss_307C = 0;
         lbl_1_bss_5F71 = 1;
     }
-    if (lbl_803C77B8[0].held & 0x400) {
+    if (gPadStates[0].held & 0x400) {
         delta *= 10;
     }
     switch (lbl_1_bss_307C) {
@@ -2786,20 +2786,20 @@ s32 fn_1_16590(void) {
 
 // .text:0x00016558 size:0x38
 s32 fn_1_16558(s32 arg0, s32 arg1) {
-    return lbl_8036E548._0C04[lbl_1_bss_5F73]._010[arg0]->_4[arg1]._0;
+    return gModelSystem._0C04[lbl_1_bss_5F73]._010[arg0]->_4[arg1]._0;
 }
 
 // .text:0x0001644C size:0x10C
-void fn_1_1644C(void) {
+void MotionViewerToggleHeldProps(void) {
     s32 idx = lbl_1_bss_5F73;
-    Unk8036E548Actor* actor = lbl_8036E548._2C50[idx];
+    Unk8036E548Actor* actor = gModelSystem._2C50[idx];
     Unk0060Elem* elem;
     s32 i;
     lbl_1_bss_5F69 ^= 1;
     if (actor == NULL) {
         return;
     }
-    elem = &lbl_8036E548._0060->_34[idx];
+    elem = &gModelSystem._0060->_34[idx];
     if (lbl_1_bss_5F69 == 0) {
         elem->_68 = NULL;
     } else {
@@ -2820,7 +2820,7 @@ void fn_1_1644C(void) {
     { int d; d = 1; }
     { int d; d = 1; }
     { int d; d = 1; }
-    fn_1_ECF8(lbl_1_bss_5F73, lbl_1_bss_6940[lbl_1_bss_5F73]._44, lbl_1_bss_5F69);
+    AttachHeldProps(lbl_1_bss_5F73, lbl_1_bss_6940[lbl_1_bss_5F73]._44, lbl_1_bss_5F69);
     for (i = 0; i < 4; i++) {
         if (lbl_1_bss_67B8[i] != NULL) {
             lbl_1_bss_67B8[i]->_11_3 = 3;
@@ -2829,8 +2829,8 @@ void fn_1_1644C(void) {
 }
 
 // .text:0x00016400 size:0x4C
-void fn_1_16400(s8 arg0) {
-    UnkList0610* list = lbl_8036E548._0C04[lbl_1_bss_5F73]._004;
+void MotionViewerStepBone(s8 arg0) {
+    UnkList0610* list = gModelSystem._0C04[lbl_1_bss_5F73]._004;
     lbl_1_bss_5F6C = (lbl_1_bss_5F6C + list->_06 + arg0) % list->_06;
 }
 
@@ -2838,31 +2838,31 @@ void fn_1_16400(s8 arg0) {
 void fn_1_163FC(void) {}
 
 // .text:0x0001620C size:0x1F0
-void fn_1_1620C(void) {
+void MotionViewerResetView(void) {
     s32 i = 0;
     do {
-        lbl_8036E548._0C04[i]._034 = 0.0f;
-        lbl_8036E548._0C04[i]._038 = 0.0f;
-        lbl_8036E548._0C04[i]._03C = 10.0f;
-        lbl_8036E548._0C04[i]._040 = 0.0f;
-        lbl_8036E548._0C04[i]._044 = 0.0f;
-        lbl_8036E548._0C04[i]._048 = 0.0f;
-        CTRLSetTranslation(&lbl_8036E548._0060->_34[i]._10, 0.0f, 0.0f, 0.0f);
-        CTRLSetRotation(&lbl_8036E548._0060->_34[i]._10, 0.0f, 0.0f, 0.0f);
+        gModelSystem._0C04[i]._034 = 0.0f;
+        gModelSystem._0C04[i]._038 = 0.0f;
+        gModelSystem._0C04[i]._03C = 10.0f;
+        gModelSystem._0C04[i]._040 = 0.0f;
+        gModelSystem._0C04[i]._044 = 0.0f;
+        gModelSystem._0C04[i]._048 = 0.0f;
+        CTRLSetTranslation(&gModelSystem._0060->_34[i]._10, 0.0f, 0.0f, 0.0f);
+        CTRLSetRotation(&gModelSystem._0060->_34[i]._10, 0.0f, 0.0f, 0.0f);
     } while (++i < 1);
-    fn_1_1347C();
+    MotionViewerInitCamera();
 }
 
 // .text:0x000161D0 size:0x3C
-void fn_1_161D0(void) {
+void MotionViewerToggleBrightness(void) {
     lbl_1_bss_5F78 ^= 1;
-    fn_800B9A9C(lbl_1_bss_5F78, lbl_1_bss_5F74);
+    DOSetShineOverride(lbl_1_bss_5F78, lbl_1_bss_5F74);
 }
 
 // .text:0x000160F8 size:0xD8
-void fn_1_160F8(s32 arg0) {
+void MotionViewerStepBrightness(s32 arg0) {
     f32 step = 0.01f;
-    if (lbl_803C77B8[0].held & 0x400) {
+    if (gPadStates[0].held & 0x400) {
         step *= 10.0f;
     }
     step *= arg0;
@@ -2873,11 +2873,11 @@ void fn_1_160F8(s32 arg0) {
     if (lbl_1_bss_5F74 < 0.0f) {
         lbl_1_bss_5F74 = 1.0f;
     }
-    fn_800B9A9C(lbl_1_bss_5F78, lbl_1_bss_5F74);
+    DOSetShineOverride(lbl_1_bss_5F78, lbl_1_bss_5F74);
 }
 
 // .text:0x000160D8 size:0x20
-u16 fn_1_160D8(s8 arg0, s8 arg1) {
+u16 MenuRowColor(s8 arg0, s8 arg1) {
     if (arg0 == arg1) {
         return 0xFF0F;
     }
@@ -2885,16 +2885,16 @@ u16 fn_1_160D8(s8 arg0, s8 arg1) {
 }
 
 // .text:0x00015CE0 size:0x3F8
-void fn_1_15CE0(void) {
-    if (lbl_803C77B8[0].repeat & 8) {
+void DisplaySettingsPage(void) {
+    if (gPadStates[0].repeat & 8) {
         if (--lbl_1_bss_307C < 0) {
             lbl_1_bss_307C = 5;
         }
-    } else if (lbl_803C77B8[0].repeat & 4) {
+    } else if (gPadStates[0].repeat & 4) {
         if (++lbl_1_bss_307C >= 6) {
             lbl_1_bss_307C = 0;
         }
-    } else if (lbl_803C77B8[0].repeat & 1) {
+    } else if (gPadStates[0].repeat & 1) {
         switch (lbl_1_bss_307C) {
         case 0:
             if (--lbl_1_bss_5F72 >= 2) {
@@ -2918,7 +2918,7 @@ void fn_1_15CE0(void) {
             }
             break;
         }
-    } else if (lbl_803C77B8[0].repeat & 2) {
+    } else if (gPadStates[0].repeat & 2) {
         switch (lbl_1_bss_307C) {
         case 0:
             if (++lbl_1_bss_5F72 >= 2) {
@@ -2942,13 +2942,13 @@ void fn_1_15CE0(void) {
             }
             break;
         }
-    } else if (lbl_803C77B8[0].repeat & 0x100) {
+    } else if (gPadStates[0].repeat & 0x100) {
         switch (lbl_1_bss_307C) {
         case 1:
-            fn_1_1620C();
+            MotionViewerResetView();
             break;
         }
-    } else if (lbl_803C77B8[0].repeat & 0x200) {
+    } else if (gPadStates[0].repeat & 0x200) {
         lbl_1_bss_307C = 0;
         lbl_1_bss_5F71 = 1;
     }
@@ -2984,18 +2984,18 @@ static inline void resumeAnimTimers(void) {
 }
 
 // .text:0x00015760 size:0x580
-void fn_1_15760(void) {
+void MotionViewerMotionPage(void) {
     lbl_1_bss_5F73 = 0;
     if (lbl_1_bss_5F5C == 0) {
-        if (lbl_803C77B8[0].repeat & 8) {
+        if (gPadStates[0].repeat & 8) {
             if (--lbl_1_bss_307C < 0) {
                 lbl_1_bss_307C = 7;
             }
-        } else if (lbl_803C77B8[0].repeat & 4) {
+        } else if (gPadStates[0].repeat & 4) {
             if (++lbl_1_bss_307C >= 8) {
                 lbl_1_bss_307C = 0;
             }
-        } else if (lbl_803C77B8[0].repeat & 1) {
+        } else if (gPadStates[0].repeat & 1) {
             switch (lbl_1_bss_307C) {
             case 0: {
                 u8 slot = lbl_1_bss_6940[lbl_1_bss_5F73]._44;
@@ -3009,7 +3009,7 @@ void fn_1_15760(void) {
                 break;
             }
             case 1: {
-                s32 count = lbl_8036E548._0C04[lbl_1_bss_5F73]._010[lbl_1_bss_6940[lbl_1_bss_5F73]._44]->_A;
+                s32 count = gModelSystem._0C04[lbl_1_bss_5F73]._010[lbl_1_bss_6940[lbl_1_bss_5F73]._44]->_A;
                 s32 prev = lbl_1_bss_6940[lbl_1_bss_5F73]._45;
                 if (lbl_1_bss_6940[lbl_1_bss_5F73]._45 != 0) {
                     lbl_1_bss_6940[lbl_1_bss_5F73]._45 = prev - 1;
@@ -3027,23 +3027,23 @@ void fn_1_15760(void) {
                 }
                 break;
             case 3:
-                fn_1_1644C();
+                MotionViewerToggleHeldProps();
                 break;
             case 4:
                 lbl_1_bss_3081 ^= 1;
                 break;
             case 6:
                 if (lbl_1_bss_5F68 ^= 1) {
-                    Unk0060Elem* elem = lbl_8036E548._0060->_34;
+                    Unk0060Elem* elem = gModelSystem._0060->_34;
                     elem->_5C = 0.0f;
                     elem->_59 = 1;
                 }
                 break;
             case 5:
-                fn_1_D6B4();
+                MotionViewerPrevEventMode();
                 break;
             }
-        } else if (lbl_803C77B8[0].repeat & 2) {
+        } else if (gPadStates[0].repeat & 2) {
             switch (lbl_1_bss_307C) {
             case 0: {
                 u8 slot = lbl_1_bss_6940[lbl_1_bss_5F73]._44;
@@ -3059,7 +3059,7 @@ void fn_1_15760(void) {
             case 1: {
                 s32 prev = lbl_1_bss_6940[lbl_1_bss_5F73]._45;
                 if (++lbl_1_bss_6940[lbl_1_bss_5F73]._45 ==
-                    lbl_8036E548._0C04[lbl_1_bss_5F73]._010[lbl_1_bss_6940[lbl_1_bss_5F73]._44]->_A) {
+                    gModelSystem._0C04[lbl_1_bss_5F73]._010[lbl_1_bss_6940[lbl_1_bss_5F73]._44]->_A) {
                     lbl_1_bss_6940[lbl_1_bss_5F73]._45 = 0;
                 }
                 if (prev != lbl_1_bss_6940[lbl_1_bss_5F73]._45) {
@@ -3071,28 +3071,28 @@ void fn_1_15760(void) {
                 lbl_1_data_ABA4 += 0.01f;
                 break;
             case 3:
-                fn_1_1644C();
+                MotionViewerToggleHeldProps();
                 break;
             case 4:
                 lbl_1_bss_3081 ^= 1;
                 break;
             case 6:
                 if (lbl_1_bss_5F68 ^= 1) {
-                    Unk0060Elem* elem = lbl_8036E548._0060->_34;
+                    Unk0060Elem* elem = gModelSystem._0060->_34;
                     elem->_5C = 0.0f;
                     elem->_59 = 1;
                     resumeAnimTimers();
                 }
                 break;
             case 5:
-                fn_1_D688();
+                MotionViewerNextEventMode();
                 break;
             }
-        } else if (lbl_803C77B8[0].repeat & 0x1000) {
+        } else if (gPadStates[0].repeat & 0x1000) {
             if (lbl_1_bss_30BC == 0) {
                 UnkTask0610* task;
                 lbl_1_bss_30BC = 1;
-                task = fn_800B0A5C_insertQueue(fn_1_CCC8, lbl_803CC1B8->_12 + 1);
+                task = fn_800B0A5C_insertQueue(MotionViewerRodAttachTask, gCurrentTask->_12 + 1);
                 if (lbl_1_bss_5F69 != 0) {
                     task->_14 = lbl_1_bss_67B8[1];
                     task->_18 = lbl_1_data_F56C;
@@ -3101,46 +3101,46 @@ void fn_1_15760(void) {
                     task->_18 = lbl_1_data_F56E;
                 }
             }
-        } else if (lbl_803C77B8[0].repeat & 0x400) {
+        } else if (gPadStates[0].repeat & 0x400) {
             switch (lbl_1_bss_307C) {
             case 6:
-                if ((lbl_803C77B8[0].repeat & 0x400) && lbl_1_bss_5F68 != 0) {
+                if ((gPadStates[0].repeat & 0x400) && lbl_1_bss_5F68 != 0) {
                     lbl_1_bss_5F64 = lbl_1_data_ABA4;
                 }
                 break;
             }
-        } else if (lbl_803C77B8[0].repeat & 0x800) {
+        } else if (gPadStates[0].repeat & 0x800) {
             switch (lbl_1_bss_307C) {
             case 6:
-                if ((lbl_803C77B8[0].repeat & 0x800) && lbl_1_bss_5F68 != 0) {
+                if ((gPadStates[0].repeat & 0x800) && lbl_1_bss_5F68 != 0) {
                     lbl_1_bss_5F64 = -lbl_1_data_ABA4;
                 }
                 break;
             }
-        } else if (lbl_803C77B8[0].repeat & 0x100) {
+        } else if (gPadStates[0].repeat & 0x100) {
             switch (lbl_1_bss_307C) {
             case 6:
-                if ((lbl_803C77B8[0].repeat & 0x100) && lbl_1_bss_5F68 != 0) {
+                if ((gPadStates[0].repeat & 0x100) && lbl_1_bss_5F68 != 0) {
                     lbl_1_bss_5F64 = 1.0f;
                 }
                 break;
             case 5:
-                if (lbl_803C77B8[0].repeat & 0x100) {
+                if (gPadStates[0].repeat & 0x100) {
                     fn_1_D650();
                 }
                 break;
             }
-        } else if (lbl_803C77B8[0].repeat & 0x200) {
+        } else if (gPadStates[0].repeat & 0x200) {
             lbl_1_bss_307C = 0;
             lbl_1_bss_5F71 = 1;
         }
     }
 
-    // Same node search as fn_1_D71C. This menu discards the frame.
+    // Same node search as MotionViewerCurrentFrame. This menu discards the frame.
     {
         s32 i;
-        UnkList0610* list = lbl_8036E548._0060->_34[lbl_1_bss_5F73]._00;
-        s32 count = lbl_8036E548._0060->_34[lbl_1_bss_5F73]._00->_06;
+        UnkList0610* list = gModelSystem._0060->_34[lbl_1_bss_5F73]._00;
+        s32 count = gModelSystem._0060->_34[lbl_1_bss_5F73]._00->_06;
         for (i = 0; i < count; i++) {
             if (list->_18[i]->_E8 != NULL && list->_18[i]->_E8->_C != NULL) {
                 break;
@@ -3150,7 +3150,7 @@ void fn_1_15760(void) {
 }
 
 // .text:0x0001540C size:0x354
-void fn_1_1540C(void) {
+void MotionViewerBonePage(void) {
     char text[0x18];
     s32 top;
     s32 lines;
@@ -3164,16 +3164,16 @@ void fn_1_1540C(void) {
         lbl_1_bss_3088 = selected - 19;
     }
     top = lbl_1_bss_3088;
-    fn_1_C2DC(lbl_8036E548._0060->_34[lbl_1_bss_5F73]._00->_18[0], text, 0, 19, 4, &selected, &top, &lines);
-    if (lbl_803C77B8[0].repeat & 8) {
+    TreeBuildRowPrefix(gModelSystem._0060->_34[lbl_1_bss_5F73]._00->_18[0], text, 0, 19, 4, &selected, &top, &lines);
+    if (gPadStates[0].repeat & 8) {
         if (--lbl_1_bss_307C < 0) {
             lbl_1_bss_307C = 5;
         }
-    } else if (lbl_803C77B8[0].repeat & 4) {
+    } else if (gPadStates[0].repeat & 4) {
         if (++lbl_1_bss_307C >= 6) {
             lbl_1_bss_307C = 0;
         }
-    } else if (lbl_803C77B8[0].repeat & 1) {
+    } else if (gPadStates[0].repeat & 1) {
         switch (lbl_1_bss_307C) {
         case 0:
             lbl_1_bss_3080 ^= 1;
@@ -3182,7 +3182,7 @@ void fn_1_1540C(void) {
             lbl_1_data_ABA8 ^= 1;
             break;
         case 2:
-            fn_1_16400(-1);
+            MotionViewerStepBone(-1);
             break;
         case 4:
             if (lbl_1_data_AC90 >= 0) {
@@ -3190,10 +3190,10 @@ void fn_1_1540C(void) {
             }
             break;
         case 5:
-            fn_1_1644C();
+            MotionViewerToggleHeldProps();
             break;
         }
-    } else if (lbl_803C77B8[0].repeat & 2) {
+    } else if (gPadStates[0].repeat & 2) {
         switch (lbl_1_bss_307C) {
         case 0:
             lbl_1_bss_3080 ^= 1;
@@ -3202,7 +3202,7 @@ void fn_1_1540C(void) {
             lbl_1_data_ABA8 ^= 1;
             break;
         case 2:
-            fn_1_16400(1);
+            MotionViewerStepBone(1);
             break;
         case 4:
             if (lbl_1_data_AC90 < 4) {
@@ -3210,76 +3210,76 @@ void fn_1_1540C(void) {
             }
             break;
         case 5:
-            fn_1_1644C();
+            MotionViewerToggleHeldProps();
             break;
         }
-    } else if (lbl_803C77B8[0].repeat & 0x200) {
+    } else if (gPadStates[0].repeat & 0x200) {
         lbl_1_bss_307C = 0;
         lbl_1_bss_5F71 = 1;
     }
-    id = lbl_8036E548._0C04[0]._162[0x24];
+    id = gModelSystem._0C04[0]._162[0x24];
     if (id != 0xFFFF) {
         if (lbl_1_data_AC90 >= 0) {
             UnkList0610* src = lbl_1_bss_60E0->_34[lbl_1_data_AC90]._00;
             s32 i;
             for (i = 0; i < src->_06; i++) {
                 if (src->_18[i]->_14 != NULL) {
-                    fn_800B2BA8(lbl_8036E548._0060->_34[0]._00, id, src, i);
+                    ACTSetBoneGeo(gModelSystem._0060->_34[0]._00, id, src, i);
                 }
             }
         } else {
-            fn_800B2BA8(lbl_8036E548._0060->_34[0]._00, id, NULL, 0);
+            ACTSetBoneGeo(gModelSystem._0060->_34[0]._00, id, NULL, 0);
         }
     }
 }
 
 // .text:0x000151F8 size:0x214
-void fn_1_151F8(void) {
-    if (lbl_803C77B8[0].repeat & 8) {
+void MotionViewerBrightnessPage(void) {
+    if (gPadStates[0].repeat & 8) {
         if (--lbl_1_bss_307C < 0) {
             lbl_1_bss_307C = 1;
         }
-    } else if (lbl_803C77B8[0].repeat & 4) {
+    } else if (gPadStates[0].repeat & 4) {
         if (++lbl_1_bss_307C >= 2) {
             lbl_1_bss_307C = 0;
         }
-    } else if (lbl_803C77B8[0].repeat & 1) {
+    } else if (gPadStates[0].repeat & 1) {
         switch (lbl_1_bss_307C) {
         case 0:
-            fn_1_161D0();
+            MotionViewerToggleBrightness();
             break;
         case 1:
-            fn_1_160F8(-1);
+            MotionViewerStepBrightness(-1);
             break;
         }
-    } else if (lbl_803C77B8[0].repeat & 2) {
+    } else if (gPadStates[0].repeat & 2) {
         switch (lbl_1_bss_307C) {
         case 0:
-            fn_1_161D0();
+            MotionViewerToggleBrightness();
             break;
         case 1:
-            fn_1_160F8(1);
+            MotionViewerStepBrightness(1);
             break;
         }
-    } else if (lbl_803C77B8[0].repeat & 0x200) {
+    } else if (gPadStates[0].repeat & 0x200) {
         lbl_1_bss_307C = 0;
         lbl_1_bss_5F71 = 1;
     }
 }
 
 // .text:0x00015170 size:0x88
-void fn_1_15170(void) {
-    if (lbl_803C77B8[0].repeat & 0x200) {
-        fn_1_148CC();
-    } else if (lbl_803C77B8[0].repeat & 0x100) {
+void MotionViewerIdlePage(void) {
+    if (gPadStates[0].repeat & 0x200) {
+        MotionViewerBackToSelect();
+    } else if (gPadStates[0].repeat & 0x100) {
         lbl_1_bss_5F71 = 1;
     }
 }
 
 // .text:0x00014FB8 size:0x1B8
-void fn_1_14FB8(void) {
-    u16 buttons = lbl_803C77B8[0].repeat;
-    UnkTaskMenu0610* task = (UnkTaskMenu0610*)lbl_803CC1B8;
+void MotionViewerMainMenu(void) {
+    u16 buttons = gPadStates[0].repeat;
+    UnkTaskMenu0610* task = (UnkTaskMenu0610*)gCurrentTask;
     if (buttons & 8) {
         if (task->_20 != 0) {
             task->_20--;
@@ -3291,7 +3291,7 @@ void fn_1_14FB8(void) {
         if (task->_20 == 9) {
             task->_20 = 0;
         }
-    } else if (lbl_803C77B8[0].held & 0x100) {
+    } else if (gPadStates[0].held & 0x100) {
         switch (task->_20) {
         case 0:
             if (buttons & 0x100) {
@@ -3314,17 +3314,17 @@ void fn_1_14FB8(void) {
             }
             break;
         case 4:
-            if (lbl_803C77B8[0].pressed & 0x100) {
+            if (gPadStates[0].pressed & 0x100) {
                 lbl_1_bss_5F71 = 2;
             }
             break;
         case 5:
-            if (lbl_803C77B8[0].pressed & 0x100) {
+            if (gPadStates[0].pressed & 0x100) {
                 lbl_1_bss_5F71 = 8;
             }
             break;
         case 6:
-            if (lbl_803C77B8[0].pressed & 0x100) {
+            if (gPadStates[0].pressed & 0x100) {
                 lbl_1_bss_5F71 = 7;
             }
             break;
@@ -3339,15 +3339,15 @@ void fn_1_14FB8(void) {
             }
             break;
         }
-    } else if (lbl_803C77B8[0].pressed & 0x200) {
+    } else if (gPadStates[0].pressed & 0x200) {
         lbl_1_bss_5F71 = 0;
         minigamesSetSomePointers();
     }
 }
 
 // .text:0x0001496C size:0x64C
-void fn_1_1496C(void) {
-    UnkTaskMenu0610* task = (UnkTaskMenu0610*)lbl_803CC1B8;
+void MotionViewerCharaSelect(void) {
+    UnkTaskMenu0610* task = (UnkTaskMenu0610*)gCurrentTask;
     s32 i;
     const volatile u8* previous;
     s32 left;
@@ -3359,7 +3359,7 @@ void fn_1_1496C(void) {
 #else
     previous = lbl_1_bss_5F73 == 0 ? &lbl_1_bss_6940[0]._46 : &lbl_1_bss_6988[0x46];
 #endif
-    left = lbl_803C77B8[0].repeat & 1;
+    left = gPadStates[0].repeat & 1;
     lbl_1_bss_5F73 = 0;
     (void)*previous;
     if (left) {
@@ -3372,72 +3372,72 @@ void fn_1_1496C(void) {
                 lbl_1_bss_68FC._40[lbl_1_bss_5F73] = 0x35;
             } while (++lbl_1_bss_5F73 < 1);
         }
-    } else if (lbl_803C77B8[0].repeat & 2) {
+    } else if (gPadStates[0].repeat & 2) {
         do {
             lbl_1_bss_68FC._40[lbl_1_bss_5F73]++;
             if (lbl_1_bss_68FC._40[lbl_1_bss_5F73] == 0x36) {
                 lbl_1_bss_68FC._40[lbl_1_bss_5F73] = 0;
             }
         } while (++lbl_1_bss_5F73 < 1);
-    } else if (lbl_803C77B8[0].pressed & 0x400) {
+    } else if (gPadStates[0].pressed & 0x400) {
         do {
             lbl_1_bss_6940[lbl_1_bss_5F73]._46 ^= 1;
         } while (++lbl_1_bss_5F73 < 1);
-    } else if (lbl_803C77B8[0].pressed & 0x800) {
+    } else if (gPadStates[0].pressed & 0x800) {
         lbl_1_bss_3074 = 0x402 - lbl_1_bss_3074;
-    } else if (lbl_803C77B8[0].pressed & 0x40) {
+    } else if (gPadStates[0].pressed & 0x40) {
         lbl_1_bss_3070 = 1;
-    } else if (lbl_803C77B8[0].pressed & 0x20) {
+    } else if (gPadStates[0].pressed & 0x20) {
         lbl_1_bss_3070 = 0;
     }
-    if (lbl_803C77B8[0].pressed & 0x100) {
-        memset(lbl_8036E548._0C04, 0, sizeof(lbl_8036E548._0C04));
+    if (gPadStates[0].pressed & 0x100) {
+        memset(gModelSystem._0C04, 0, sizeof(gModelSystem._0C04));
         for (i = 0; i < 13; i++) {
-            lbl_8036E548._2C50[i] = &lbl_8036E548._0C04[0];
+            gModelSystem._2C50[i] = &gModelSystem._0C04[0];
         }
-        lbl_8036E548._2C50[0]->_255[0] = 0;
-        lbl_8036E548._2C50[0]->_254 = 0;
-        fn_1_1347C();
-        fn_1_131E4();
+        gModelSystem._2C50[0]->_255[0] = 0;
+        gModelSystem._2C50[0]->_254 = 0;
+        MotionViewerInitCamera();
+        SetupFieldLights();
         task->_20 = 0;
-        lbl_803CC1B8->_10 = 0;
-        lbl_803CC1B8->_00 = fn_1_16978;
-        lbl_803CC1B8->_10 = 0;
+        gCurrentTask->_10 = 0;
+        gCurrentTask->_00 = StreamCharacterFiles;
+        gCurrentTask->_10 = 0;
         lbl_1_bss_5F68 = 0;
         lbl_1_bss_5F64 = 0.0f;
-    } else if (lbl_803C77B8[0].pressed & 0x200) {
-        memset(&lbl_8036E548, 0, 0x3154);
+    } else if (gPadStates[0].pressed & 0x200) {
+        memset(&gModelSystem, 0, 0x3154);
         lbl_1_bss_3070 = 0;
-        fn_800AD038(lbl_80366158.moduleHeapLo);
-        lbl_803CC1B8->_0C->_10 = 1;
+        HeapSetLow(gSystem.moduleHeapLo);
+        gCurrentTask->_0C->_10 = 1;
     }
 }
 
 // .text:0x00014928 size:0x44
-void fn_1_14928(void) {
-    fn_800AD038(lbl_80366158.moduleHeapLo);
-    lbl_803CC1B8->_0C->_10 = 1;
+void MotionViewerExit(void) {
+    HeapSetLow(gSystem.moduleHeapLo);
+    gCurrentTask->_0C->_10 = 1;
 }
 
 // .text:0x000148CC size:0x5C
-void fn_1_148CC(void) {
-    fn_800AD038(lbl_80366158.moduleHeapLo);
-    lbl_803CC1B8->_10 = 0;
-    lbl_803CC1B8->_00 = fn_1_176EC;
+void MotionViewerBackToSelect(void) {
+    HeapSetLow(gSystem.moduleHeapLo);
+    gCurrentTask->_10 = 0;
+    gCurrentTask->_00 = MotionViewerCharaSelectTask;
     lbl_1_bss_30B8 = 1;
 }
 
 // .text:0x00014888 size:0x44
-void fn_1_14888(UnkLight0610* arg0) {
+void MotionViewerApplyLight(UnkLight0610* arg0) {
     if (lbl_1_bss_67E0._118) {
-        fn_800B9AA8(&lbl_1_bss_67E0._030);
+        DOSetLight(&lbl_1_bss_67E0._030);
     } else {
-        fn_800B9AA8(arg0->_70);
+        DOSetLight(arg0->_70);
     }
 }
 
 // .text:0x00014710 size:0x178
-void fn_1_14710(Unk8036E548Actor* arg0) {
+void MotionViewerBuildBoneMirror(Unk8036E548Actor* arg0) {
     s32 i;
     UnkPair0610* pair;
     UnkPair0610* list;
@@ -3485,7 +3485,7 @@ void fn_1_14710(Unk8036E548Actor* arg0) {
 // Registers differ throughout (the target keeps the bss base in r29 and actor in
 // r31); the 16-entry relocation loop reuses i's 0 as its offset in the target,
 // and the four-entry pose loop is scheduled differently
-void fn_1_135C0(void) {
+void MotionViewerBuildActor(void) {
     Unk8036E548* work;
     const u8* slots;
     s32 j;
@@ -3502,32 +3502,32 @@ void fn_1_135C0(void) {
     void* geo;
     Unk0060Elem* elem;
 
-    fn_80023B04(13);
-    lbl_8036E548._0060 = ActorObjectInitTable(1);
+    AllocActorBuffers(13);
+    gModelSystem._0060 = ActorObjectInitTable(1);
     lbl_1_bss_5F80[0] = ActorObjectInitTable(1);
     lbl_1_bss_5F7C[0] = ActorObjectInitTable(5);
     j = 0;
     memset(lbl_1_bss_5F88, 0, sizeof(lbl_1_bss_5F88));
-    work = &lbl_8036E548;
-    lbl_8036E548._0C04[0]._252 = lbl_1_bss_68FC._40[j];
+    work = &gModelSystem;
+    gModelSystem._0C04[0]._252 = lbl_1_bss_68FC._40[j];
     slots = lbl_1_bss_68FC._40;
-    actor = lbl_8036E548._0C04;
+    actor = gModelSystem._0C04;
     if (j < 1) {
-        file = lbl_8036E548._0C04[0]._008;
+        file = gModelSystem._0C04[0]._008;
         if (file->_00 != NULL) {
-            lbl_8036E548._0C04[0]._008->_00 = (u8*)file + (u32)file->_00;
+            gModelSystem._0C04[0]._008->_00 = (u8*)file + (u32)file->_00;
         }
         if (file->_04 != NULL) {
-            lbl_8036E548._0C04[0]._008->_04 = (u8*)file + (u32)file->_04;
+            gModelSystem._0C04[0]._008->_04 = (u8*)file + (u32)file->_04;
         }
         if (file->_08 != NULL) {
-            lbl_8036E548._0C04[0]._008->_08 = (u8*)file + (u32)file->_08;
+            gModelSystem._0C04[0]._008->_08 = (u8*)file + (u32)file->_08;
         }
         if (file->_0C != NULL) {
-            lbl_8036E548._0C04[0]._008->_0C = (u8*)file + (u32)file->_0C;
+            gModelSystem._0C04[0]._008->_0C = (u8*)file + (u32)file->_0C;
         }
         if (file->_10 != NULL) {
-            lbl_8036E548._0C04[0]._008->_10 = (u8*)file + (u32)file->_10;
+            gModelSystem._0C04[0]._008->_10 = (u8*)file + (u32)file->_10;
         }
         if (lbl_1_data_A978[slots[j]] >= 0) {
             /* MWCC checks the initial zero before relocating two groups of eight entries. */
@@ -3542,15 +3542,15 @@ void fn_1_135C0(void) {
                 }
             }
         }
-        tex = lbl_8036E548._0C04[0]._008->_00;
-        layout = lbl_8036E548._0C04[0]._008->_04;
-        geo = lbl_8036E548._0C04[0]._008->_08;
-        skn = lbl_8036E548._0C04[0]._008->_0C;
+        tex = gModelSystem._0C04[0]._008->_00;
+        layout = gModelSystem._0C04[0]._008->_04;
+        geo = gModelSystem._0C04[0]._008->_08;
+        skn = gModelSystem._0C04[0]._008->_0C;
         convertTextureHeader(tex);
         LoadActorLayout(layout);
         convertGeometryAndSknHeader(geo, skn);
         haveActLayoutPointToGeoHeader(layout, geo);
-        fn_800BD190(geo, tex);
+        GEOSetTexPalette(geo, tex);
         if (lbl_1_data_A978[slots[j]] >= 0) {
             for (i = 0; i <= 7; i += 2) {
                 void* l = (void*)lbl_1_bss_60A0[j][i];
@@ -3558,8 +3558,8 @@ void fn_1_135C0(void) {
                 LoadActorLayout(l);
                 convertGeometryAndSknHeader(g, NULL);
                 haveActLayoutPointToGeoHeader(l, g);
-                fn_800BD190(g, tex);
-                fn_800BDC88(lbl_1_bss_5F7C[0], (u16)i / 2, (u16)i / 2, l, NULL, 0);
+                GEOSetTexPalette(g, tex);
+                ActorObjectCreate(lbl_1_bss_5F7C[0], (u16)i / 2, (u16)i / 2, l, NULL, 0);
             }
             for (i = 0; i < lbl_1_bss_5F7C[0]->_00; i++) {
                 lbl_1_bss_5F7C[0]->_34[i]._6C = 1;
@@ -3569,94 +3569,94 @@ void fn_1_135C0(void) {
         }
     }
     if (j < 1) {
-        if (lbl_8036E548._0C04[0]._010[lbl_1_bss_6940[lbl_1_bss_5F73]._44] == NULL) {
+        if (gModelSystem._0C04[0]._010[lbl_1_bss_6940[lbl_1_bss_5F73]._44] == NULL) {
             lbl_1_bss_6940[lbl_1_bss_5F73]._44 = 0;
             for (; lbl_1_bss_6940[lbl_1_bss_5F73]._44 < 7; lbl_1_bss_6940[lbl_1_bss_5F73]._44++) {
-                if (lbl_8036E548._0C04[0]._010[lbl_1_bss_6940[lbl_1_bss_5F73]._44] != NULL) {
+                if (gModelSystem._0C04[0]._010[lbl_1_bss_6940[lbl_1_bss_5F73]._44] != NULL) {
                     break;
                 }
             }
         }
-        anim = lbl_8036E548._0C04[0]._010[lbl_1_bss_6940[lbl_1_bss_5F73]._44];
+        anim = gModelSystem._0C04[0]._010[lbl_1_bss_6940[lbl_1_bss_5F73]._44];
         if (lbl_1_bss_6940[lbl_1_bss_5F73]._45 >= anim->_A) {
             lbl_1_bss_6940[lbl_1_bss_5F73]._45 = 0;
         }
     }
-    fn_8002399C(lbl_8036E548._0060->_34, 0, 0, layout, anim, skn);
-    setElemAnim(&lbl_8036E548._0060->_34[lbl_1_bss_5F73], lbl_8036E548._0C04[lbl_1_bss_5F73]._010[lbl_1_bss_6940[lbl_1_bss_5F73]._44], lbl_1_bss_6940[lbl_1_bss_5F73]._45);
-    lbl_1_bss_67CC[0] = lbl_8036E548._0C04[0]._008->_10;
+    ActorSlotInit(gModelSystem._0060->_34, 0, 0, layout, anim, skn);
+    setElemAnim(&gModelSystem._0060->_34[lbl_1_bss_5F73], gModelSystem._0C04[lbl_1_bss_5F73]._010[lbl_1_bss_6940[lbl_1_bss_5F73]._44], lbl_1_bss_6940[lbl_1_bss_5F73]._45);
+    lbl_1_bss_67CC[0] = gModelSystem._0C04[0]._008->_10;
     if (lbl_1_bss_67CC[0] != NULL && lbl_1_bss_6940[lbl_1_bss_5F73]._46 == 0) {
-        fn_80025DDC(lbl_1_bss_67CC[0]);
-        fn_80025C58(lbl_1_bss_67CC[0], (struct Model*)lbl_8036E548._0060->_34);
+        AnimHdr_Relocate(lbl_1_bss_67CC[0]);
+        AnimHdr_Bind(lbl_1_bss_67CC[0], (struct Model*)gModelSystem._0060->_34);
         if (lbl_1_data_A978[slots[j]] >= 0) {
             for (i = 0; i < 4; i++) {
                 lbl_1_bss_67CC[i + 1] = (void*)lbl_1_bss_60A0[0][i + 8];
-                fn_80025DDC(lbl_1_bss_67CC[i + 1]);
-                fn_80025C58(lbl_1_bss_67CC[i + 1], (struct Model*)&lbl_1_bss_5F7C[0]->_34[i]);
+                AnimHdr_Relocate(lbl_1_bss_67CC[i + 1]);
+                AnimHdr_Bind(lbl_1_bss_67CC[i + 1], (struct Model*)&lbl_1_bss_5F7C[0]->_34[i]);
                 if (i + 1 == 4) {
                     lbl_1_bss_60EC[i + 1].hdr = (AnimHdr*)lbl_1_bss_60A0[0][15];
                 } else {
                     lbl_1_bss_60EC[i + 1].hdr = (AnimHdr*)lbl_1_bss_60A0[0][i + 13];
-                    fn_80025FFC(lbl_1_bss_67CC[i + 1], &lbl_1_bss_60EC[i + 1]);
-                    fn_80025EEC(&lbl_1_bss_60EC[i + 1], 0, 0);
+                    AnimInst_Init(lbl_1_bss_67CC[i + 1], &lbl_1_bss_60EC[i + 1]);
+                    AnimInst_SetClip(&lbl_1_bss_60EC[i + 1], 0, 0);
                 }
                 lbl_1_bss_67B8[i + 1] = &lbl_1_bss_60EC[i + 1].sub;
             }
-            fn_1_D300(actor);
+            MotionViewerCopyPropPoses(actor);
         }
         if (lbl_1_bss_3070 != 0) {
             lbl_1_bss_60EC[0].hdr = (AnimHdr*)lbl_1_bss_60A0[0][12];
-            fn_80025FFC(lbl_1_bss_67CC[0], &lbl_1_bss_60EC[0]);
-            fn_80025EEC(&lbl_1_bss_60EC[0], 0, 0);
+            AnimInst_Init(lbl_1_bss_67CC[0], &lbl_1_bss_60EC[0]);
+            AnimInst_SetClip(&lbl_1_bss_60EC[0], 0, 0);
             lbl_1_bss_67B8[0] = &lbl_1_bss_60EC[0].sub;
         }
     } else {
         lbl_1_bss_67B8[0] = NULL;
     }
-    count = lbl_8036E548._0060->_34[0]._00->_06;
+    count = gModelSystem._0060->_34[0]._00->_06;
     memset(work->_0C04[0]._162, 0xFF, sizeof(actor->_162));
     for (i = 0; i < count; i++) {
-        if (lbl_8036E548._0060->_34[0]._00->_18[i]->_00 != 0xFFFF) {
-            lbl_8036E548._0C04[0]._162[lbl_8036E548._0060->_34[0]._00->_18[i]->_00] = i;
+        if (gModelSystem._0060->_34[0]._00->_18[i]->_00 != 0xFFFF) {
+            gModelSystem._0C04[0]._162[gModelSystem._0060->_34[0]._00->_18[i]->_00] = i;
         }
     }
-    fn_800BD548(lbl_8036E548._0060->_34, 3, lbl_8036E548._00AC[0], lbl_8036E548._00AC[1], lbl_8036E548._00AC[2],
-                lbl_8036E548._00AC[3]);
-    lbl_8036E548._0C04[0]._034 = lbl_8036E548._0C04[0]._038 = lbl_8036E548._0C04[0]._03C = 0.0f;
-    lbl_8036E548._0C04[0]._040 = lbl_8036E548._0C04[0]._044 = lbl_8036E548._0C04[0]._048 = 0.0f;
-    CTRLSetTranslation(&lbl_8036E548._0060->_34[0]._10, 0.0f, 0.0f, 0.0f);
-    CTRLSetRotation(&lbl_8036E548._0060->_34[0]._10, 0.0f, 0.0f, 0.0f);
-    model = lbl_8036E548._0060;
+    ActorObjectSetDrawArgs(gModelSystem._0060->_34, 3, gModelSystem._00AC[0], gModelSystem._00AC[1], gModelSystem._00AC[2],
+                gModelSystem._00AC[3]);
+    gModelSystem._0C04[0]._034 = gModelSystem._0C04[0]._038 = gModelSystem._0C04[0]._03C = 0.0f;
+    gModelSystem._0C04[0]._040 = gModelSystem._0C04[0]._044 = gModelSystem._0C04[0]._048 = 0.0f;
+    CTRLSetTranslation(&gModelSystem._0060->_34[0]._10, 0.0f, 0.0f, 0.0f);
+    CTRLSetRotation(&gModelSystem._0060->_34[0]._10, 0.0f, 0.0f, 0.0f);
+    model = gModelSystem._0060;
     model->_34[0]._54 = 0.5f;
     model->_34[0]._5A = 1;
-    elem = lbl_8036E548._0060->_34;
+    elem = gModelSystem._0060->_34;
     id = actor->_162[3];
     if (id != 0xFFFF) {
-        fn_800B2BA8(elem->_00, id, NULL, 0);
+        ACTSetBoneGeo(elem->_00, id, NULL, 0);
         elem->_00->_18[(u16)id]->_136 = 1;
     }
     id = actor->_162[2];
     if (id != 0xFFFF) {
-        fn_800B2BA8(elem->_00, id, NULL, 0);
+        ACTSetBoneGeo(elem->_00, id, NULL, 0);
         elem->_00->_18[(u16)id]->_136 = 1;
     }
     id = actor->_162[1];
     if (id != 0xFFFF) {
-        fn_800B2BA8(elem->_00, id, NULL, 0);
+        ACTSetBoneGeo(elem->_00, id, NULL, 0);
         elem->_00->_18[(u16)id]->_136 = 1;
     }
     id = actor->_162[36];
     if (id != 0xFFFF) {
-        fn_800B2BA8(elem->_00, id, NULL, 0);
+        ACTSetBoneGeo(elem->_00, id, NULL, 0);
     }
     id = actor->_162[46];
     if (id != 0xFFFF) {
-        fn_800B2BA8(elem->_00, id, NULL, 0);
+        ACTSetBoneGeo(elem->_00, id, NULL, 0);
         elem->_00->_18[(u16)id]->_136 = 1;
     }
-    fn_800B2C08(lbl_8036E548._0060->_34[0]._00, 4);
-    fn_8001FC4C(((volatile Unk8036E548*)&lbl_8036E548)->_2C50[0]);
-    actor->_004 = lbl_8036E548._0060->_34[0]._00;
+    ACTSetCullBone(gModelSystem._0060->_34[0]._00, 4);
+    ModelBuildBoneMirror(((volatile Unk8036E548*)&gModelSystem)->_2C50[0]);
+    actor->_004 = gModelSystem._0060->_34[0]._00;
     actor->_034 = 0.0f;
     actor->_038 = 0.0f;
     actor->_03C = 10.0f;
@@ -3665,57 +3665,57 @@ void fn_1_135C0(void) {
     actor->_252 = slots[j];
     actor->_25C[0] = 1;
     actor->_277 = 0xFF;
-    lbl_8036E548._0060->_34[0]._08 = fn_1_14888;
+    gModelSystem._0060->_34[0]._08 = MotionViewerApplyLight;
     if (lbl_1_bss_60A4[slots[j]] != 0) {
-        fn_800B2B74(lbl_8036E548._0060->_34[0]._00, actor->_162[19]);
-        fn_800B2B74(lbl_8036E548._0060->_34[0]._00, actor->_162[25]);
-        fn_1_ECF8(lbl_1_bss_5F73, 0, 0);
-        fn_800B2B74(lbl_8036E548._0060->_34[0]._00, actor->_162[36]);
+        ACTAppendBoneToDrawList(gModelSystem._0060->_34[0]._00, actor->_162[19]);
+        ACTAppendBoneToDrawList(gModelSystem._0060->_34[0]._00, actor->_162[25]);
+        AttachHeldProps(lbl_1_bss_5F73, 0, 0);
+        ACTAppendBoneToDrawList(gModelSystem._0060->_34[0]._00, actor->_162[36]);
     }
     switch (actor->_252) {
     case 33:
     case 34:
     case 35:
     case 36:
-        fn_80063010(actor, elem);
+        InstallObjectUpdateCallback(actor, elem);
         break;
     case 2:
-        lbl_1_bss_60E8 = fn_800638B4(actor, &lbl_8036E548._0060->_34[(s8)actor->_255[0]],
-                                     lbl_8036E548._0060);
+        lbl_1_bss_60E8 = InstallBoneCallback(actor, &gModelSystem._0060->_34[(s8)actor->_255[0]],
+                                     gModelSystem._0060);
         break;
     case 19:
-        lbl_1_bss_60E8 = (UnkTask0610*)fn_8004B7B4(actor, &lbl_8036E548._0060->_34[(s8)actor->_255[0]]);
+        lbl_1_bss_60E8 = (UnkTask0610*)fn_8004B7B4(actor, &gModelSystem._0060->_34[(s8)actor->_255[0]]);
         break;
     case 20:
     case 43:
-        lbl_1_bss_60E8 = fn_800637BC(actor, &lbl_8036E548._0060->_34[(s8)actor->_255[0]],
-                                     lbl_8036E548._0060);
+        lbl_1_bss_60E8 = BoneInstallFlipCallback(actor, &gModelSystem._0060->_34[(s8)actor->_255[0]],
+                                     gModelSystem._0060);
         break;
     case 38:
-        lbl_8036E548._0060->_34[(s8)actor->_255[0]]._00->_99 = 1;
-        fn_1_D13C();
-        fn_1_D300(actor);
+        gModelSystem._0060->_34[(s8)actor->_255[0]]._00->_99 = 1;
+        MotionViewerStartHeldProps();
+        MotionViewerCopyPropPoses(actor);
         break;
     case 41:
-        lbl_1_bss_60E8 = fn_800637D4(actor, &lbl_8036E548._0060->_34[(s8)actor->_255[0]],
-                                     lbl_8036E548._0060);
+        lbl_1_bss_60E8 = BoneCallbackNone(actor, &gModelSystem._0060->_34[(s8)actor->_255[0]],
+                                     gModelSystem._0060);
     case 18:
     case 40:
-        fn_1_D13C();
-        fn_1_D300(actor);
+        MotionViewerStartHeldProps();
+        MotionViewerCopyPropPoses(actor);
         break;
     case 14:
     case 37:
-        lbl_1_bss_60E8 = fn_80052634(actor, &lbl_8036E548._0060->_34[(s8)actor->_255[0]],
-                                     lbl_8036E548._0060);
+        lbl_1_bss_60E8 = StartFadeTask(actor, &gModelSystem._0060->_34[(s8)actor->_255[0]],
+                                     gModelSystem._0060);
         break;
     case 16:
     case 44:
     case 45:
     case 46:
     case 47:
-        lbl_1_bss_60E8 = fn_80062ED4(actor, &lbl_8036E548._0060->_34[(s8)actor->_255[0]],
-                                     lbl_8036E548._0060);
+        lbl_1_bss_60E8 = MarkOddLetterItems(actor, &gModelSystem._0060->_34[(s8)actor->_255[0]],
+                                     gModelSystem._0060);
         break;
     default:
         lbl_1_bss_60E8 = NULL;
@@ -3724,15 +3724,15 @@ void fn_1_135C0(void) {
 }
 
 // .text:0x0001347C size:0x144
-void fn_1_1347C(void) {
+void MotionViewerInitCamera(void) {
     lbl_1_bss_67E0._108.x = 0.0f;
     lbl_1_bss_67E0._108.y = -0.8f;
     lbl_1_bss_67E0._108.z = 0.0f;
     lbl_1_bss_67E0._0FC.x = 0.0f;
     lbl_1_bss_67E0._0FC.y = 0.0f;
     lbl_1_bss_67E0._0FC.z = 10.0f;
-    fn_1_17954();
-    fn_800B806C(0, -240.0f, 240.0f, -320.0f, 320.0f, -512.0f, -0.001f, 1280.0f);
+    MotionViewerSetProjection();
+    CullViewSetFrustum(0, -240.0f, 240.0f, -320.0f, 320.0f, -512.0f, -0.001f, 1280.0f);
     lbl_1_bss_67E0._114 = 0;
     lbl_1_bss_67E0._0F8 = 0.0f;
     lbl_1_bss_67E0._0F0 = 0;
@@ -3740,35 +3740,35 @@ void fn_1_1347C(void) {
 }
 
 // .text:0x000131E4 size:0x298
-void fn_1_131E4(void) {
+void SetupFieldLights(void) {
     GXColor white = { 0xFF, 0xFF, 0xFF, 0xFF };
     GXColor blue = { 0x00, 0x00, 0xFF, 0xFF };
     GXColor red = { 0xFF, 0x00, 0x00, 0xFF };
-    LITAlloc(&lbl_8036E548._00AC[0]);
-    LITAlloc(&lbl_8036E548._00AC[1]);
-    LITAlloc(&lbl_8036E548._00AC[2]);
-    LITAlloc(&lbl_8036E548._00AC[3]);
-    LITInitAttn(lbl_8036E548._00AC[0], 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f);
-    LITInitPos(lbl_8036E548._00AC[0], 5.0f, -10.0f, 5.0f);
-    LITInitDir(lbl_8036E548._00AC[0], 0.0f, 0.0f, 0.0f);
-    LITInitColor(lbl_8036E548._00AC[0], white);
-    LITInitDir(lbl_8036E548._00AC[0], -5.0f, 0.0f, -5.0f);
-    LITInitAttn(lbl_8036E548._00AC[1], 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f);
-    LITInitPos(lbl_8036E548._00AC[1], -5.0f, -10.0f, 0.0f);
-    LITInitDir(lbl_8036E548._00AC[1], 0.0f, 0.0f, 0.0f);
-    LITInitColor(lbl_8036E548._00AC[1], white);
-    LITInitAttn(lbl_8036E548._00AC[2], 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f);
-    LITInitPos(lbl_8036E548._00AC[2], 0.0f, -10.0f, 5.0f);
-    LITInitDir(lbl_8036E548._00AC[2], 0.0f, 0.0f, 0.0f);
-    LITInitColor(lbl_8036E548._00AC[2], white);
-    LITInitAttn(lbl_8036E548._00AC[3], 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f);
-    LITInitPos(lbl_8036E548._00AC[3], 0.0f, -10.0f, -5.0f);
-    LITInitDir(lbl_8036E548._00AC[3], 0.0f, 0.0f, 0.0f);
-    LITInitColor(lbl_8036E548._00AC[3], white);
+    LITAlloc(&gModelSystem._00AC[0]);
+    LITAlloc(&gModelSystem._00AC[1]);
+    LITAlloc(&gModelSystem._00AC[2]);
+    LITAlloc(&gModelSystem._00AC[3]);
+    LITInitAttn(gModelSystem._00AC[0], 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f);
+    LITInitPos(gModelSystem._00AC[0], 5.0f, -10.0f, 5.0f);
+    LITInitDir(gModelSystem._00AC[0], 0.0f, 0.0f, 0.0f);
+    LITInitColor(gModelSystem._00AC[0], white);
+    LITInitDir(gModelSystem._00AC[0], -5.0f, 0.0f, -5.0f);
+    LITInitAttn(gModelSystem._00AC[1], 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f);
+    LITInitPos(gModelSystem._00AC[1], -5.0f, -10.0f, 0.0f);
+    LITInitDir(gModelSystem._00AC[1], 0.0f, 0.0f, 0.0f);
+    LITInitColor(gModelSystem._00AC[1], white);
+    LITInitAttn(gModelSystem._00AC[2], 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f);
+    LITInitPos(gModelSystem._00AC[2], 0.0f, -10.0f, 5.0f);
+    LITInitDir(gModelSystem._00AC[2], 0.0f, 0.0f, 0.0f);
+    LITInitColor(gModelSystem._00AC[2], white);
+    LITInitAttn(gModelSystem._00AC[3], 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f);
+    LITInitPos(gModelSystem._00AC[3], 0.0f, -10.0f, -5.0f);
+    LITInitDir(gModelSystem._00AC[3], 0.0f, 0.0f, 0.0f);
+    LITInitColor(gModelSystem._00AC[3], white);
 }
 
 // .text:0x00012F8C size:0x258
-void fn_1_12F8C(Unk0060* arg0, Mtx arg1) {
+void MotionViewerUpdateSlots(Unk0060* arg0, Mtx arg1) {
     Mtx m;
     Vec v;
     u16 i;
@@ -3782,22 +3782,22 @@ void fn_1_12F8C(Unk0060* arg0, Mtx arg1) {
             ACTSetAnimation(elem->_00, elem->_04, NULL, elem->_0E, 0.0f, elem->_60);
         }
         if (elem->_59 != 0) {
-            fn_800B4CA0(elem->_00, elem->_5C);
+            ACTSetAnimTime(elem->_00, elem->_5C);
         }
         if (elem->_5A != 0) {
-            fn_800B4C04(elem->_00, elem->_54);
+            ACTSetAnimSpeed(elem->_00, elem->_54);
         }
         if (elem->_5B & 2) {
-            fn_800B4AFC(elem->_00, (elem->_5B & 1) != 0);
+            ACTSetAnimFlag(elem->_00, (elem->_5B & 1) != 0);
         }
         Set_FUN_800b2b6c(elem->_00, elem->_68);
         if (arg0->_34[i]._6C != 0) {
-            fn_800BDA24(elem);
+            ActorObjectUpdateBones(elem);
             if (lbl_1_bss_3081 != 0) {
-                v.x = lbl_1_bss_67E0._108.x - lbl_8036E548._0C04[i]._034;
-                v.y = lbl_1_bss_67E0._108.y - lbl_8036E548._0C04[i]._038;
-                v.z = lbl_1_bss_67E0._108.z - lbl_8036E548._0C04[i]._03C;
-                fn_80026134(0, &v);
+                v.x = lbl_1_bss_67E0._108.x - gModelSystem._0C04[i]._034;
+                v.y = lbl_1_bss_67E0._108.y - gModelSystem._0C04[i]._038;
+                v.z = lbl_1_bss_67E0._108.z - gModelSystem._0C04[i]._03C;
+                TurnBoneToPoint(0, &v);
                 fn_80026130(0, lbl_1_data_ADC4, lbl_1_data_ADC0);
             }
             if (lbl_1_bss_308C != 0) {
@@ -3808,10 +3808,10 @@ void fn_1_12F8C(Unk0060* arg0, Mtx arg1) {
                 }
             }
         }
-        PSMTXTrans(m, lbl_8036E548._0C04[i]._034, lbl_8036E548._0C04[i]._038, lbl_8036E548._0C04[i]._03C);
+        PSMTXTrans(m, gModelSystem._0C04[i]._034, gModelSystem._0C04[i]._038, gModelSystem._0C04[i]._03C);
         PSMTXConcat(arg1, m, m);
         model = elem->_00;
-        model->_98 = (model->_98 & 0xFC) | fn_800B3C04(0, model, m);
+        model->_98 = (model->_98 & 0xFC) | ACTCullTest(0, model, m);
         arg0->_34[i]._58 = 0;
         arg0->_34[i]._59 = 0;
         arg0->_34[i]._5A = 0;
@@ -3820,10 +3820,10 @@ void fn_1_12F8C(Unk0060* arg0, Mtx arg1) {
 }
 
 // .text:0x00012F18 size:0x74
-void fn_1_12F18(UnkCamera0610* arg0) {
-    fn_1_12820(lbl_8036E548._0060, arg0->_08);
+void MotionViewerDrawModels(UnkCamera0610* arg0) {
+    DrawTeamModelsFaded(gModelSystem._0060, arg0->_08);
     if (lbl_1_data_A978[lbl_1_bss_68FC._40[0]] >= 0) {
-        fn_800BD670(lbl_1_bss_5F7C[0], arg0->_08);
+        ActorObjectDrawAll(lbl_1_bss_5F7C[0], arg0->_08);
     }
 }
 
@@ -3834,7 +3834,7 @@ void fn_1_12F18(UnkCamera0610* arg0) {
 #pragma push
 #pragma opt_dead_assignments off
 #endif
-void fn_1_129D0(void) {
+void MotionViewerUpdateModels(void) {
     struct {
         int light;
         Unk0060* model;
@@ -3847,8 +3847,8 @@ void fn_1_129D0(void) {
     f32 speed;
     s32 i;
 
-    work.scene = &lbl_8036E548;
-    fn_1_D4BC();
+    work.scene = &gModelSystem;
+    MotionViewerFootContact();
     for (anim.light = 0; anim.light < 3; anim.light++) {
         LITXForm(work.scene->_00AC[anim.light], lbl_1_bss_68FC._10);
     }
@@ -3861,7 +3861,7 @@ void fn_1_129D0(void) {
 
     for (i = 0; i < ARRAY_SIZE(lbl_1_bss_6940); i++) {
         actor = &work.scene->_0C04[i];
-        anim.model = lbl_8036E548._0060;
+        anim.model = gModelSystem._0060;
         CTRLSetTranslation(&anim.model->_34[0]._10, 0.0f, 0.0f, 0.0f);
         CTRLSetRotation(&anim.model->_34[0]._10, 57.295776f * actor->_040, 57.295776f * actor->_044, 57.295776f * actor->_048);
         if (lbl_1_bss_5F68 == 0) {
@@ -3878,14 +3878,14 @@ void fn_1_129D0(void) {
             }
         }
         if (speed) {
-            BOOL on = fn_1_D660();
+            BOOL on = MotionViewerIsPlaying();
             if (on) {
-                f32 phase = fn_1_D71C(0);
+                f32 phase = MotionViewerCurrentFrame(0);
 #ifdef __MWERKS__
                 BOOL negativePhase = 0.0f > phase;
                 (void)negativePhase;
 #endif
-                fn_1_D590((s32)actor,
+                MotionViewerMotionEvent((s32)actor,
                           lbl_1_data_A938[lbl_1_bss_6940[lbl_1_bss_5F73]._44] + lbl_1_bss_6940[lbl_1_bss_5F73]._45, phase);
             }
         }
@@ -3896,61 +3896,61 @@ void fn_1_129D0(void) {
         for (i = 0; i < 4; i++) {
             if (lbl_1_bss_67CC[i] != NULL && lbl_1_bss_67B8[i] != NULL) {
                 lbl_1_bss_67B8[i]->speed = speed;
-                if (fn_80024DB0(lbl_1_bss_67B8[i]) != 0 && lbl_1_bss_67B8[i] != NULL) {
+                if (AnimCursor_Advance(lbl_1_bss_67B8[i]) != 0 && lbl_1_bss_67B8[i] != NULL) {
                     lbl_1_bss_67B8[i]->_11_3 = 3;
                 }
                 if (i == 0) {
-                    elem = &lbl_8036E548._0060->_34[0];
+                    elem = &gModelSystem._0060->_34[0];
                 } else if (i == 3) {
                     elem = &lbl_1_bss_5F7C[0]->_34[i];
                 } else {
                     elem = &lbl_1_bss_5F7C[0]->_34[i - 1];
                 }
                 if (i == 0 || lbl_1_bss_5F69 == 0) {
-                    fn_80024FA4((struct Model*)elem, lbl_1_bss_67CC[i], lbl_1_bss_67B8[i], -1);
+                    AnimApplyKeys((struct Model*)elem, lbl_1_bss_67CC[i], lbl_1_bss_67B8[i], -1);
                 } else if (i == 2) {
-                    fn_80024FA4((struct Model*)elem, lbl_1_bss_67CC[i - 1], lbl_1_bss_67B8[i], -1);
+                    AnimApplyKeys((struct Model*)elem, lbl_1_bss_67CC[i - 1], lbl_1_bss_67B8[i], -1);
                 } else {
-                    fn_80024FA4((struct Model*)elem, lbl_1_bss_67CC[i + 1], lbl_1_bss_67B8[i], -1);
+                    AnimApplyKeys((struct Model*)elem, lbl_1_bss_67CC[i + 1], lbl_1_bss_67B8[i], -1);
                 }
             }
         }
         if (lbl_1_bss_67B8[0] != NULL) {
-            memcpy(&lbl_8036E548._0C04[lbl_1_bss_5F73]._02C->_10, lbl_1_bss_67B8[0], sizeof(AnimSub));
+            memcpy(&gModelSystem._0C04[lbl_1_bss_5F73]._02C->_10, lbl_1_bss_67B8[0], sizeof(AnimSub));
         }
     }
-    PSMTXCopy(lbl_1_bss_68FC._10, lbl_1_data_AC9C[lbl_803CBBC0]._08);
-    fn_800A7D4C(7, &lbl_1_data_AC9C[lbl_803CBBC0]);
+    PSMTXCopy(lbl_1_bss_68FC._10, lbl_1_data_AC9C[gFrameBufferIndex]._08);
+    GraphicAddToDrawList(7, &lbl_1_data_AC9C[gFrameBufferIndex]);
     if (lbl_1_data_A978[lbl_1_bss_68FC._40[0]] >= 0) {
-        fn_800BD8C4(lbl_1_bss_5F7C[0], lbl_1_bss_68FC._10);
+        ActorObjectUpdateAll(lbl_1_bss_5F7C[0], lbl_1_bss_68FC._10);
     }
-    lbl_8036E548._0060->_34[0]._6C = 1;
-    fn_1_12F8C(lbl_8036E548._0060, lbl_1_bss_68FC._10);
-    lbl_8036E548._0060->_34[0]._6C = (lbl_1_bss_3080 == 0) & (lbl_1_bss_5F73 == 0);
-    if (lbl_8036E548._3083 != 0) {
-        fn_80038EC4(&lbl_8036E548._0C04[lbl_8036E548._3084], &lbl_8036E548._0060->_34[lbl_8036E548._3084], 0);
+    gModelSystem._0060->_34[0]._6C = 1;
+    MotionViewerUpdateSlots(gModelSystem._0060, lbl_1_bss_68FC._10);
+    gModelSystem._0060->_34[0]._6C = (lbl_1_bss_3080 == 0) & (lbl_1_bss_5F73 == 0);
+    if (gModelSystem._3083 != 0) {
+        fn_80038EC4(&gModelSystem._0C04[gModelSystem._3084], &gModelSystem._0060->_34[gModelSystem._3084], 0);
     }
-    fn_8003414C(lbl_1_bss_67E0._000);
+    ParticleSetView(lbl_1_bss_67E0._000);
 }
 #ifdef __MWERKS__
 #pragma pop
 #endif
 
 // .text:0x00012820 size:0x1B0
-void fn_1_12820(Unk0060* arg0, Mtx arg1) {
+void DrawTeamModelsFaded(Unk0060* arg0, Mtx arg1) {
     u16 i;
     Unk0060Elem* model;
     GXColor color = { 0x64, 0x72, 0x6C, 0xFF };
     Mtx m;
     u8 alpha = 0xFF;
 
-    fn_1_17954();
+    MotionViewerSetProjection();
     GXSetZMode(GX_TRUE, GX_LEQUAL, GX_TRUE);
     GXSetCullMode(GX_CULL_BACK);
     GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_OR);
     GXSetAlphaCompare(GX_GREATER, 0, GX_AOP_AND, GX_ALWAYS, 0);
     for (i = 0; i < arg0->_00; i++) {
-        Unk8036E548Actor* actor = &lbl_8036E548._0C04[i];
+        Unk8036E548Actor* actor = &gModelSystem._0C04[i];
         model = &arg0->_34[i];
         if (model->_00 == NULL) {
             continue;
@@ -3966,33 +3966,33 @@ void fn_1_12820(Unk0060* arg0, Mtx arg1) {
                 if (alpha == 0) {
                     continue;
                 }
-                fn_800BD2CC(1, color);
+                LITSetAmbientOverride(1, color);
             } else {
                 color.a = 0xFF;
-                fn_800BD2CC(0, color);
+                LITSetAmbientOverride(0, color);
             }
         }
-        PSMTXTrans(m, lbl_8036E548._0C04[i]._034, lbl_8036E548._0C04[i]._038, lbl_8036E548._0C04[i]._03C);
+        PSMTXTrans(m, gModelSystem._0C04[i]._034, gModelSystem._0C04[i]._038, gModelSystem._0C04[i]._03C);
         PSMTXConcat(arg1, m, m);
-        fn_800BDA94(model, m);
+        ActorObjectDraw(model, m);
     }
 }
 
 // .text:0x000126CC size:0x154
-void fn_1_126CC(void) {
-    Unk8036E548Actor* actor = &lbl_8036E548._0C04[lbl_1_bss_5F73];
+void MotionViewerPadMoveModel(void) {
+    Unk8036E548Actor* actor = &gModelSystem._0C04[lbl_1_bss_5F73];
     Vec position;
 
     position.x = actor->_034;
     position.y = actor->_038;
     position.z = actor->_03C;
 
-    position.x += lbl_803C77B8[0].sticks.stickX / 768.0f;
-    position.z += lbl_803C77B8[0].sticks.stickY / 768.0f;
-    position.y += lbl_803C77B8[0].analog.triggerRight / 768.0f;
-    position.y -= lbl_803C77B8[0].analog.triggerLeft / 768.0f;
-    lbl_1_data_AD0C.y -= lbl_803C77B8[0].sticks.substickX / 512.0f;
-    lbl_1_data_AD0C.x -= lbl_803C77B8[0].sticks.substickY / 512.0f;
+    position.x += gPadStates[0].sticks.stickX / 768.0f;
+    position.z += gPadStates[0].sticks.stickY / 768.0f;
+    position.y += gPadStates[0].analog.triggerRight / 768.0f;
+    position.y -= gPadStates[0].analog.triggerLeft / 768.0f;
+    lbl_1_data_AD0C.y -= gPadStates[0].sticks.substickX / 512.0f;
+    lbl_1_data_AD0C.x -= gPadStates[0].sticks.substickY / 512.0f;
 
     actor->_034 = position.x;
     actor->_038 = position.y;
@@ -4003,23 +4003,23 @@ void fn_1_126CC(void) {
 }
 
 // .text:0x000121D4 size:0x4F8
-void fn_1_121D4(struct Unk67E0* arg0) {
+void ViewerCamUpdate(struct Unk67E0* arg0) {
     switch (arg0->_114) {
     case 0:
-        fn_1_11F08(arg0);
+        ViewerCamFly(arg0);
         break;
     case 1:
-        fn_1_11D00(arg0);
+        ViewerCamOrbit(arg0);
         break;
     }
-    fn_80011640(arg0->_000, arg0->_000);
+    ViewMtxApplyAspect(arg0->_000, arg0->_000);
     PSVECSubtract(&arg0->_108, &arg0->_0FC, (Vec*)&arg0->_030._58);
     PSVECNormalize((Vec*)&arg0->_030._58, (Vec*)&arg0->_030._58);
-    fn_80052968();
+    SetupCameras();
 }
 
 // .text:0x00011F08 size:0x2CC
-void fn_1_11F08(struct Unk67E0* arg0) {
+void ViewerCamFly(struct Unk67E0* arg0) {
     Mtx rotX;
     Mtx rotY;
     Mtx m;
@@ -4028,13 +4028,13 @@ void fn_1_11F08(struct Unk67E0* arg0) {
     f32 cosY;
     f32 sinY;
     camera_803c639c_s* camera;
-    if (!(lbl_803C77B8[0].held & 0x10)) {
-        arg0->_0F0 -= lbl_803C77B8[0].sticks.substickY * 4;
-        arg0->_0F2 += lbl_803C77B8[0].sticks.substickX * 4;
-        arg0->_0F4 = lbl_803C77B8[0].sticks.stickX / -256.0f;
-        arg0->_0F8 = lbl_803C77B8[0].sticks.stickY / 256.0f;
-        arg0->_108.y += lbl_803C77B8[0].analog.triggerRight / 1024.0f;
-        arg0->_108.y -= lbl_803C77B8[0].analog.triggerLeft / 1024.0f;
+    if (!(gPadStates[0].held & 0x10)) {
+        arg0->_0F0 -= gPadStates[0].sticks.substickY * 4;
+        arg0->_0F2 += gPadStates[0].sticks.substickX * 4;
+        arg0->_0F4 = gPadStates[0].sticks.stickX / -256.0f;
+        arg0->_0F8 = gPadStates[0].sticks.stickY / 256.0f;
+        arg0->_108.y += gPadStates[0].analog.triggerRight / 1024.0f;
+        arg0->_108.y -= gPadStates[0].analog.triggerLeft / 1024.0f;
     }
     rot.x = arg0->_0F0;
     rot.y = arg0->_0F2;
@@ -4058,19 +4058,19 @@ void fn_1_11F08(struct Unk67E0* arg0) {
 }
 
 // .text:0x00011D00 size:0x208
-void fn_1_11D00(struct Unk67E0* arg0) {
+void ViewerCamOrbit(struct Unk67E0* arg0) {
     Mtx rotX;
     Mtx rotY;
     Mtx m;
     Vec rot;
     Vec v = { 0.0f, 0.0f, 100.0f };
     GXColor color = { 0xFF, 0xFF, 0xFF, 0xFF };
-    if (!(lbl_803C77B8[0].held & 0x10)) {
-        arg0->_0F0 -= lbl_803C77B8[0].sticks.substickY * 4;
-        arg0->_0F2 += lbl_803C77B8[0].sticks.substickX * 4;
-        arg0->_0F8 += lbl_803C77B8[0].sticks.stickY / 256.0f;
-        arg0->_0FC.y += lbl_803C77B8[0].analog.triggerRight / 1024.0f;
-        arg0->_0FC.y -= lbl_803C77B8[0].analog.triggerLeft / 1024.0f;
+    if (!(gPadStates[0].held & 0x10)) {
+        arg0->_0F0 -= gPadStates[0].sticks.substickY * 4;
+        arg0->_0F2 += gPadStates[0].sticks.substickX * 4;
+        arg0->_0F8 += gPadStates[0].sticks.stickY / 256.0f;
+        arg0->_0FC.y += gPadStates[0].analog.triggerRight / 1024.0f;
+        arg0->_0FC.y -= gPadStates[0].analog.triggerLeft / 1024.0f;
     }
     rot.x = arg0->_0F0;
     rot.y = arg0->_0F2;
@@ -4087,26 +4087,26 @@ void fn_1_11D00(struct Unk67E0* arg0) {
 }
 
 // .text:0x00011C98 size:0x68
-void fn_1_11C98(void) {
+void MotionViewerTransformLights(void) {
     s32 i;
     for (i = 0; i < 3; i++) {
-        LITXForm(lbl_8036E548._00AC[i], lbl_1_bss_68FC._10);
+        LITXForm(gModelSystem._00AC[i], lbl_1_bss_68FC._10);
     }
 }
 
 // .text:0x00011714 size:0x584
-void fn_1_11714(UnkCamera0610* arg0) {
+void DrawScreenCopyBox(UnkCamera0610* arg0) {
     Mtx44 proj;
     f32 uv[8][2];
     s32 i;
     u8* face;
-    fn_1_17954();
+    MotionViewerSetProjection();
     GXLoadPosMtxImm(arg0->_08, GX_PNMTX0);
     GXSetCurrentMtx(GX_PNMTX0);
     GXSetColorUpdate(GX_TRUE);
     C_MTXFrustum(proj, -0.000175f, 0.000175f, 0.00025f, -0.00025f, 0.001f, 512.0f);
-    fn_800245EC(proj, lbl_1_bss_68FC._10, lbl_1_data_AD30, uv, 8, 1);
-    SetDisplayStateTexture(fn_80039AB4(), 0, 0);
+    ProjectToTexCoords(proj, lbl_1_bss_68FC._10, lbl_1_data_AD30, uv, 8, 1);
+    SetDisplayStateTexture(GetScreenCopyDesc(), 0, 0);
     GXClearVtxDesc();
     GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
     GXSetVtxDesc(GX_VA_CLR0, GX_DIRECT);
@@ -4172,14 +4172,14 @@ void fn_1_11714(UnkCamera0610* arg0) {
 }
 
 // .text:0x000116EC size:0x28
-void fn_1_116EC(void* arg0) {
+void MotionViewerSetTexture(void* arg0) {
     SetDisplayStateTexture(arg0, 0, 0);
 }
 
 // .text:0x0001125C size:0x490
-void fn_1_1125C(UnkCamera0610* arg0) {
+void MotionViewerDrawBackground(UnkCamera0610* arg0) {
     s32 i;
-    fn_1_17954();
+    MotionViewerSetProjection();
     GXLoadPosMtxImm(arg0->_08, GX_PNMTX0);
     GXSetCurrentMtx(GX_PNMTX0);
     GXSetColorUpdate(GX_TRUE);
@@ -4246,7 +4246,7 @@ void fn_1_1125C(UnkCamera0610* arg0) {
 }
 
 // .text:0x00010E2C size:0x430
-void fn_1_10E2C(Mtx arg0, Mtx arg1, unsigned int color0, unsigned int color1, unsigned int color2) {
+void DrawColouredAxes(Mtx arg0, Mtx arg1, unsigned int color0, unsigned int color1, unsigned int color2) {
     GXCullMode cullMode;
     Mtx m;
     GXGetCullMode(&cullMode);
@@ -4321,7 +4321,7 @@ void fn_1_10E2C(Mtx arg0, Mtx arg1, unsigned int color0, unsigned int color1, un
 }
 
 // .text:0x00010CEC size:0x140
-void fn_1_10CEC(UnkCamera0610* arg0) {
+void MotionViewerDrawBoneAxes(UnkCamera0610* arg0) {
     Mtx part;
     Mtx m;
     s32 i;
@@ -4329,10 +4329,10 @@ void fn_1_10CEC(UnkCamera0610* arg0) {
     unsigned int color1;
     unsigned int color2;
     if (lbl_1_data_ABA8 == 0) {
-        PSMTXTrans(m, lbl_8036E548._0C04[lbl_1_bss_5F73]._034, lbl_8036E548._0C04[lbl_1_bss_5F73]._038,
-                   lbl_8036E548._0C04[lbl_1_bss_5F73]._03C);
+        PSMTXTrans(m, gModelSystem._0C04[lbl_1_bss_5F73]._034, gModelSystem._0C04[lbl_1_bss_5F73]._038,
+                   gModelSystem._0C04[lbl_1_bss_5F73]._03C);
         PSMTXConcat(arg0->_08, m, m);
-        for (i = 0; i < lbl_8036E548._0060->_34[lbl_1_bss_5F73]._00->_06; i++) {
+        for (i = 0; i < gModelSystem._0060->_34[lbl_1_bss_5F73]._00->_06; i++) {
             if (i != lbl_1_bss_5F6C) {
                 color0 = 0x80008080;
                 color1 = 0x80800080;
@@ -4346,8 +4346,8 @@ void fn_1_10CEC(UnkCamera0610* arg0) {
                 color1 = 0xFFFFFFFF;
                 color2 = 0xFFFFFFFF;
             }
-            fn_800B2C88(lbl_8036E548._0060->_34[lbl_1_bss_5F73]._00, i, part);
-            fn_1_10E2C(part, m, color0, color1, color2);
+            ACTGetBoneMtx(gModelSystem._0060->_34[lbl_1_bss_5F73]._00, i, part);
+            DrawColouredAxes(part, m, color0, color1, color2);
         }
     }
 }
@@ -4395,36 +4395,36 @@ void fn_1_10AA4(Unk10AA4* arg0, f32 arg1) {
 }
 
 // .text:0x000107B8 size:0x2EC
-void fn_1_107B8(void) {
+void ApplyViewerPlayerPose(void) {
     u8 slot = lbl_1_bss_6940[lbl_1_bss_5F73]._44;
     u8 anim;
     UnkAnimRef0610* ref;
     Unk0060Elem* elem;
-    lbl_8036E548._0C04[lbl_1_bss_5F73]._278 = slot == 0;
+    gModelSystem._0C04[lbl_1_bss_5F73]._278 = slot == 0;
     switch (lbl_1_bss_6940[lbl_1_bss_5F73]._44) {
     case 0:
-        lbl_8036E548._0C04[lbl_1_bss_5F73]._254 = 9;
+        gModelSystem._0C04[lbl_1_bss_5F73]._254 = 9;
         break;
     case 1:
-        lbl_8036E548._0C04[lbl_1_bss_5F73]._254 = 10;
+        gModelSystem._0C04[lbl_1_bss_5F73]._254 = 10;
         break;
     case 2:
-        lbl_8036E548._0C04[lbl_1_bss_5F73]._254 = 2;
+        gModelSystem._0C04[lbl_1_bss_5F73]._254 = 2;
         break;
     case 3:
-        lbl_8036E548._0C04[lbl_1_bss_5F73]._254 = 0;
+        gModelSystem._0C04[lbl_1_bss_5F73]._254 = 0;
         break;
     case 4:
-        lbl_8036E548._0C04[lbl_1_bss_5F73]._254 = 1;
+        gModelSystem._0C04[lbl_1_bss_5F73]._254 = 1;
         break;
     default:
-        lbl_8036E548._0C04[lbl_1_bss_5F73]._254 = 9;
+        gModelSystem._0C04[lbl_1_bss_5F73]._254 = 9;
         break;
     }
-    lbl_8036E548._0C04[lbl_1_bss_5F73]._062 = lbl_1_data_A938[slot] + lbl_1_bss_6940[lbl_1_bss_5F73]._45;
+    gModelSystem._0C04[lbl_1_bss_5F73]._062 = lbl_1_data_A938[slot] + lbl_1_bss_6940[lbl_1_bss_5F73]._45;
     anim = lbl_1_bss_6940[lbl_1_bss_5F73]._45;
-    ref = lbl_8036E548._0C04[lbl_1_bss_5F73]._010[slot];
-    elem = &lbl_8036E548._0060->_34[lbl_1_bss_5F73];
+    ref = gModelSystem._0C04[lbl_1_bss_5F73]._010[slot];
+    elem = &gModelSystem._0060->_34[lbl_1_bss_5F73];
     elem->_04 = ref;
     elem->_0E = anim;
     elem->_5C = 0.0f;
@@ -4432,25 +4432,25 @@ void fn_1_107B8(void) {
     elem->_59 = ref != NULL;
     elem->_5A = ref != NULL;
     elem->_60 = 0.0f;
-    fn_1_ECF8(lbl_1_bss_5F73, lbl_1_bss_6940[lbl_1_bss_5F73]._44, lbl_1_bss_5F69);
+    AttachHeldProps(lbl_1_bss_5F73, lbl_1_bss_6940[lbl_1_bss_5F73]._44, lbl_1_bss_5F69);
     lbl_1_bss_5F5C = 0;
-    fn_1_D300(&lbl_8036E548._0C04[lbl_1_bss_5F73]);
+    MotionViewerCopyPropPoses(&gModelSystem._0C04[lbl_1_bss_5F73]);
     fn_800B0A14_removeQueue();
 }
 
 // .text:0x0001073C size:0x7C
-void fn_1_1073C(UnkLight0610* arg0) {
+void MotionViewerLookAtCamera(UnkLight0610* arg0) {
     Vec v;
     v.x = lbl_1_bss_67E0._108.x - arg0->_34.x;
     v.y = lbl_1_bss_67E0._108.y - arg0->_34.y;
     v.z = lbl_1_bss_67E0._108.z - arg0->_34.z;
-    fn_80026134(0, &v);
+    TurnBoneToPoint(0, &v);
     fn_80026130(0, lbl_1_data_ADC4, lbl_1_data_ADC0);
 }
 
 // .text:0x000106C4 size:0x78
-void fn_1_106C4(void) {
-    u16 buttons = lbl_803C77B8[0].repeat;
+void MotionViewerLookAtPage(void) {
+    u16 buttons = gPadStates[0].repeat;
     if (buttons & 8) {
     } else if (buttons & 4) {
     } else if (buttons & 1) {
@@ -4465,38 +4465,38 @@ void fn_1_106C4(void) {
 }
 
 // .text:0x000106B4 size:0x10
-void fn_1_106B4(void) {
+void MotionViewerClearEffectTex(void) {
     lbl_1_bss_3098[0] = 0;
 }
 
 // .text:0x000106A4 size:0x10
-void* fn_1_106A4(void) {
+void* MotionViewerGetEffectTex(void) {
     return lbl_1_bss_3098[0];
 }
 
 // .text:0x00010670 size:0x34
-void fn_1_10670(void) {
-    UnkTask0610* task = fn_800B0A5C_insertQueue(fn_1_10560, 11);
+void MotionViewerStartEffectTexLoad(void) {
+    UnkTask0610* task = fn_800B0A5C_insertQueue(MotionViewerEffectTexLoadTask, 11);
     task->_10 = 0;
 }
 
 // .text:0x00010560 size:0x110
-void fn_1_10560(void) {
-    switch (lbl_803CC1B8->_10) {
+void MotionViewerEffectTexLoadTask(void) {
+    switch (gCurrentTask->_10) {
     case 0:
         lbl_1_bss_3094 = ARAMTransfer(lbl_1_data_ADE0, 0, 0, 0);
-        lbl_803CC1B8->_10 = 1;
+        gCurrentTask->_10 = 1;
         break;
     case 1:
-        if (lbl_803C6CF8.transfer.idle == 1) {
+        if (gDvdSys.transfer.idle == 1) {
             lbl_1_bss_3098[0] = (u8*)lbl_1_bss_3094 + *(u32*)lbl_1_bss_3094;
             convertTextureHeader(lbl_1_bss_3098[0]);
             lbl_1_bss_60E4 = ARAMTransfer(lbl_1_data_A940, 0, 1, 0);
-            lbl_803CC1B8->_10 = 2;
+            gCurrentTask->_10 = 2;
         }
         break;
     case 2:
-        if (lbl_803C6CF8.transfer.idle == 1) {
+        if (gDvdSys.transfer.idle == 1) {
             convertTextureHeader(lbl_1_bss_60E4);
             fn_800B0A14_removeQueue();
         }
@@ -4505,13 +4505,13 @@ void fn_1_10560(void) {
 }
 
 // .text:0x00010458 size:0x108
-void fn_1_10458(void) {
+void MotionViewerEffectMenu(void) {
     if (lbl_1_bss_3098[0] == 0) {
         if (lbl_1_bss_3094 == 0) {
-            fn_1_10670();
+            MotionViewerStartEffectTexLoad();
         }
     } else {
-        u16 buttons = lbl_803C77B8[0].repeat;
+        u16 buttons = gPadStates[0].repeat;
         if (buttons & 8) {
             if (lbl_1_bss_307C != 0) {
                 lbl_1_bss_307C--;
@@ -4535,24 +4535,24 @@ void fn_1_10458(void) {
 }
 
 // .text:0x00010044 size:0x414
-void fn_1_10044(void) {
+void MotionViewerSprayPage(void) {
     Mtx rotX;
     Mtx rotY;
     s32 step;
-    if (lbl_803C77B8[0].repeat & 8) {
+    if (gPadStates[0].repeat & 8) {
         if (lbl_1_bss_307C != 0) {
             lbl_1_bss_307C--;
         } else {
             lbl_1_bss_307C = 4;
         }
-    } else if (lbl_803C77B8[0].repeat & 4) {
+    } else if (gPadStates[0].repeat & 4) {
         if (++lbl_1_bss_307C == 5) {
             lbl_1_bss_307C = 0;
         }
-    } else if (lbl_803C77B8[0].repeat & 1) {
-        if (lbl_803C77B8[0].held & 0x400) {
+    } else if (gPadStates[0].repeat & 1) {
+        if (gPadStates[0].held & 0x400) {
             step = 10;
-        } else if (lbl_803C77B8[0].held & 0x800) {
+        } else if (gPadStates[0].held & 0x800) {
             step = 100;
         } else {
             step = 1;
@@ -4577,10 +4577,10 @@ void fn_1_10044(void) {
             lbl_1_data_AE12 = (lbl_1_data_AE12 - step) & 0xFFF;
             break;
         }
-    } else if (lbl_803C77B8[0].repeat & 2) {
-        if (lbl_803C77B8[0].held & 0x400) {
+    } else if (gPadStates[0].repeat & 2) {
+        if (gPadStates[0].held & 0x400) {
             step = 10;
-        } else if (lbl_803C77B8[0].held & 0x800) {
+        } else if (gPadStates[0].held & 0x800) {
             step = 100;
         } else {
             step = 1;
@@ -4605,8 +4605,8 @@ void fn_1_10044(void) {
             lbl_1_data_AE12 = (lbl_1_data_AE12 + step) & 0xFFF;
             break;
         }
-    } else if (lbl_803C77B8[0].held & 0x100) {
-        if (lbl_803C77B8[0].pressed & 0x100) {
+    } else if (gPadStates[0].held & 0x100) {
+        if (gPadStates[0].pressed & 0x100) {
             lbl_1_data_AE14.x = 0.0f;
             lbl_1_data_AE14.y = -1.0f;
             lbl_1_data_AE14.z = 0.0f;
@@ -4614,32 +4614,32 @@ void fn_1_10044(void) {
             PSMTXRotRad(rotY, 'y', MTXDegToRad(360.0 * lbl_1_data_AE12 / 4096.0));
             PSMTXConcat(rotY, rotX, rotX);
             PSMTXMultVec(rotX, &lbl_1_data_AE14, &lbl_1_data_AE14);
-            fn_800330CC(lbl_1_data_ADF4, lbl_1_data_ADF0, &lbl_1_data_AE04, &lbl_1_data_AE14, lbl_1_data_ADF8,
+            ParticleSpawnSpray(lbl_1_data_ADF4, lbl_1_data_ADF0, &lbl_1_data_AE04, &lbl_1_data_AE14, lbl_1_data_ADF8,
                         lbl_1_data_ADFC, 0, lbl_1_data_AE00);
         }
-    } else if (lbl_803C77B8[0].repeat & 0x200) {
+    } else if (gPadStates[0].repeat & 0x200) {
         lbl_1_bss_307C = 0;
         lbl_1_bss_5F71 = 10;
     }
 }
 
 // .text:0x0000FB98 size:0x4AC
-void fn_1_FB98(void) {
+void MotionViewerEffectParamPage(void) {
     s32 step;
-    if (lbl_803C77B8[0].repeat & 8) {
+    if (gPadStates[0].repeat & 8) {
         if (lbl_1_bss_307C != 0) {
             lbl_1_bss_307C--;
         } else {
             lbl_1_bss_307C = 7;
         }
-    } else if (lbl_803C77B8[0].repeat & 4) {
+    } else if (gPadStates[0].repeat & 4) {
         if (++lbl_1_bss_307C == 8) {
             lbl_1_bss_307C = 0;
         }
-    } else if (lbl_803C77B8[0].repeat & 1) {
-        if (lbl_803C77B8[0].held & 0x400) {
+    } else if (gPadStates[0].repeat & 1) {
+        if (gPadStates[0].held & 0x400) {
             step = 10;
-        } else if (lbl_803C77B8[0].held & 0x800) {
+        } else if (gPadStates[0].held & 0x800) {
             step = 100;
         } else {
             step = 1;
@@ -4676,10 +4676,10 @@ void fn_1_FB98(void) {
             }
             break;
         }
-    } else if (lbl_803C77B8[0].repeat & 2) {
-        if (lbl_803C77B8[0].held & 0x400) {
+    } else if (gPadStates[0].repeat & 2) {
+        if (gPadStates[0].held & 0x400) {
             step = 10;
-        } else if (lbl_803C77B8[0].held & 0x800) {
+        } else if (gPadStates[0].held & 0x800) {
             step = 100;
         } else {
             step = 1;
@@ -4714,28 +4714,28 @@ void fn_1_FB98(void) {
             }
             break;
         }
-    } else if (lbl_803C77B8[0].held & 0x100) {
-        if (lbl_803C77B8[0].pressed & 0x100) {
+    } else if (gPadStates[0].held & 0x100) {
+        if (gPadStates[0].pressed & 0x100) {
             lbl_1_bss_30A0 = (lbl_1_bss_30A0 + 1) % 16;
         }
-    } else if (lbl_803C77B8[0].repeat & 0x200) {
+    } else if (gPadStates[0].repeat & 0x200) {
         lbl_1_bss_307C = 0;
         lbl_1_bss_5F71 = 10;
     }
 }
 
 // .text:0x0000F798 size:0x400
-void fn_1_F798(UnkBurst0610* arg0, u8* ids, s32 count) {
+void MotionViewerEditParamList(UnkBurst0610* arg0, u8* ids, s32 count) {
     s32* params = (s32*)arg0;
     s32 step;
     s32 big;
     s32 huge;
     s32 v;
-    if (lbl_803C77B8[0].held & 0x400) {
+    if (gPadStates[0].held & 0x400) {
         step = 10;
         big = 100;
         huge = 10000;
-    } else if (lbl_803C77B8[0].held & 0x800) {
+    } else if (gPadStates[0].held & 0x800) {
         step = 20;
         huge = 1000000;
         big = 10000;
@@ -4744,17 +4744,17 @@ void fn_1_F798(UnkBurst0610* arg0, u8* ids, s32 count) {
         huge = 100000;
         big = 1000;
     }
-    if (lbl_803C77B8[0].repeat & 8) {
+    if (gPadStates[0].repeat & 8) {
         if (lbl_1_bss_307C != 0) {
             lbl_1_bss_307C--;
         } else {
             lbl_1_bss_307C = count - 1;
         }
-    } else if (lbl_803C77B8[0].repeat & 4) {
+    } else if (gPadStates[0].repeat & 4) {
         if (++lbl_1_bss_307C == count) {
             lbl_1_bss_307C = 0;
         }
-    } else if (lbl_803C77B8[0].repeat & 1) {
+    } else if (gPadStates[0].repeat & 1) {
         switch (ids[lbl_1_bss_307C]) {
         case 1:
             params[ids[lbl_1_bss_307C]] = (params[ids[lbl_1_bss_307C]] + 41) % 42;
@@ -4819,7 +4819,7 @@ void fn_1_F798(UnkBurst0610* arg0, u8* ids, s32 count) {
             params[16] = v * 0x01010100;
             break;
         }
-    } else if (lbl_803C77B8[0].repeat & 2) {
+    } else if (gPadStates[0].repeat & 2) {
         switch (ids[lbl_1_bss_307C]) {
         case 1:
             params[ids[lbl_1_bss_307C]] = (params[ids[lbl_1_bss_307C]] + 1) % 42;
@@ -4882,14 +4882,14 @@ void fn_1_F798(UnkBurst0610* arg0, u8* ids, s32 count) {
 }
 
 // .text:0x0000F6E4 size:0xB4
-void fn_1_F6E4(void) {
+void MotionViewerParticleKind5Page(void) {
     UnkBurst0610* burst = &lbl_1_data_F0BC;
     Vec pos = { 0.0f, 0.0f, 10.0f };
-    fn_1_F798(burst, lbl_1_data_F0A8, 12);
-    if (lbl_803C77B8[0].repeat & 0x100) {
+    MotionViewerEditParamList(burst, lbl_1_data_F0A8, 12);
+    if (gPadStates[0].repeat & 0x100) {
         burst->_00 = lbl_1_bss_3098[0];
-        fn_80031CA4(&pos, burst);
-    } else if (lbl_803C77B8[0].repeat & 0x200) {
+        ParticleSpawnKind5(&pos, burst);
+    } else if (gPadStates[0].repeat & 0x200) {
         lbl_1_bss_307C = 0;
         lbl_1_bss_5F71 = 10;
     }
@@ -4930,37 +4930,37 @@ static struct {
 };
 
 // .text:0x0000F50C size:0x1D8
-void fn_1_F50C(void) {
-    UnkTaskF50C* task = (UnkTaskF50C*)lbl_803CC1B8;
-    Unk8036E548Actor* actor = &lbl_8036E548._0C04[lbl_1_bss_5F73];
+void MotionViewerTrailTask(void) {
+    UnkTaskF50C* task = (UnkTaskF50C*)gCurrentTask;
+    Unk8036E548Actor* actor = &gModelSystem._0C04[lbl_1_bss_5F73];
     VecXYZ pos;
     if (actor != NULL) {
         actor->_034 = task->_14.x;
         actor->_038 = task->_14.y;
         actor->_03C = task->_14.z;
     }
-    fn_80030D88(&task->_14, &task->_20, &lbl_1_data_F10C, 5);
+    ParticleSpawnIntoKind(&task->_14, &task->_20, &lbl_1_data_F10C, 5);
     if (task->_3E != 0) {
         task->_3E = 0;
         if (task->_3F != 0) {
             getAnimRelatedCoordinates(0, 0x1E, &pos);
             pos.y = 0.0f;
-            fn_8002F258((Vec*)&pos, task->_38, lbl_1_data_F174[0]);
+            SpawnTrail((Vec*)&pos, task->_38, lbl_1_data_F174[0]);
             getAnimRelatedCoordinates(0, 0x22, &pos);
             pos.y = 0.0f;
-            fn_8002F258((Vec*)&pos, task->_38 + 1, lbl_1_data_F174[0]);
+            SpawnTrail((Vec*)&pos, task->_38 + 1, lbl_1_data_F174[0]);
         } else {
-            fn_8002F258(&task->_14, task->_38, lbl_1_data_F174[0]);
+            SpawnTrail(&task->_14, task->_38, lbl_1_data_F174[0]);
         }
     } else if (task->_3F != 0) {
         getAnimRelatedCoordinates(0, 0x1E, &pos);
         pos.y = 0.0f;
-        fn_8002F1AC((Vec*)&pos, task->_38);
+        SpawnTrailPoint((Vec*)&pos, task->_38);
         getAnimRelatedCoordinates(0, 0x22, &pos);
         pos.y = 0.0f;
-        fn_8002F1AC((Vec*)&pos, task->_38 + 1);
+        SpawnTrailPoint((Vec*)&pos, task->_38 + 1);
     } else {
-        fn_8002F1AC(&task->_14, task->_38);
+        SpawnTrailPoint(&task->_14, task->_38);
     }
     PSVECAdd(&task->_20, &task->_2C, &task->_20);
     PSVECAdd(&task->_20, &task->_14, &task->_14);
@@ -4971,14 +4971,14 @@ void fn_1_F50C(void) {
 }
 
 // .text:0x0000F37C size:0x190
-void fn_1_F37C(void) {
-    fn_1_F798((UnkBurst0610*)&lbl_1_data_F10C, lbl_1_data_F0A8, 18);
-    if (lbl_803C77B8[0].repeat & (PAD_BUTTON_A | PAD_BUTTON_START)) {
+void MotionViewerTrailPage(void) {
+    MotionViewerEditParamList((UnkBurst0610*)&lbl_1_data_F10C, lbl_1_data_F0A8, 18);
+    if (gPadStates[0].repeat & (PAD_BUTTON_A | PAD_BUTTON_START)) {
         UnkTaskF50C* task;
         lbl_1_data_F10C._00 = lbl_1_bss_3098[0];
         lbl_1_data_F174[0]->_0 = lbl_1_bss_3098[0];
         lbl_1_data_F174[0]->_4 = 5;
-        task = (UnkTaskF50C*)fn_800B0A5C_insertQueue(fn_1_F50C, lbl_803CC1B8->_12 + 1);
+        task = (UnkTaskF50C*)fn_800B0A5C_insertQueue(MotionViewerTrailTask, gCurrentTask->_12 + 1);
         task->_14.y = 0.0f;
         task->_14.x = 0.0f;
         task->_14.z = 10.0f;
@@ -4992,19 +4992,19 @@ void fn_1_F37C(void) {
         task->_3E = 1;
         task->_38 = lbl_1_bss_30A4;
         lbl_1_bss_30A4 += 2;
-        task->_3F = (lbl_803C77B8[0].repeat & PAD_BUTTON_START) != 0;
-    } else if (lbl_803C77B8[0].repeat & PAD_BUTTON_B) {
+        task->_3F = (gPadStates[0].repeat & PAD_BUTTON_START) != 0;
+    } else if (gPadStates[0].repeat & PAD_BUTTON_B) {
         lbl_1_bss_307C = 0;
         lbl_1_bss_5F71 = 10;
     }
 }
 
 // .text:0x0000F2F8 size:0x84
-void fn_1_F2F8(void) {
-    if (lbl_803C77B8[0].repeat & 0x100) {
+void MotionViewerBeamPage(void) {
+    if (gPadStates[0].repeat & 0x100) {
         lbl_80108B90._00 = lbl_1_bss_3098[0];
-        fn_800324EC(lbl_1_data_F17C[0], 0, -1, &lbl_80108B90);
-    } else if (lbl_803C77B8[0].repeat & 0x200) {
+        ParticleSpawnJointBeam(lbl_1_data_F17C[0], 0, -1, &lbl_80108B90);
+    } else if (gPadStates[0].repeat & 0x200) {
         lbl_80108B90._00 = NULL;
         lbl_1_bss_307C = 0;
         lbl_1_bss_5F71 = 10;
@@ -5012,9 +5012,9 @@ void fn_1_F2F8(void) {
 }
 
 // .text:0x0000F1D8 size:0x120
-void fn_1_F1D8(void) {
-    UnkTask0610* task = lbl_803CC1B8;
-    Unk8036E548Actor* actor = lbl_8036E548._2C50[lbl_1_bss_5F73];
+void MotionViewerFireTask(void) {
+    UnkTask0610* task = gCurrentTask;
+    Unk8036E548Actor* actor = gModelSystem._2C50[lbl_1_bss_5F73];
     VecXYZ pos;
     Mtx m;
     Control ctrl;
@@ -5027,40 +5027,40 @@ void fn_1_F1D8(void) {
     dir.y = 0.0f;
     dir.z = 1.0f;
     PSMTXMultVec(m, &dir, &dir);
-    fn_80030D88((Vec*)&pos, &dir, lbl_1_data_F278[0], 5);
-    fn_80030D88((Vec*)&pos, &dir, lbl_1_data_F278[1], 5);
-    fn_80030D88((Vec*)&pos, &dir, lbl_1_data_F278[2], 5);
+    ParticleSpawnIntoKind((Vec*)&pos, &dir, lbl_1_data_F278[0], 5);
+    ParticleSpawnIntoKind((Vec*)&pos, &dir, lbl_1_data_F278[1], 5);
+    ParticleSpawnIntoKind((Vec*)&pos, &dir, lbl_1_data_F278[2], 5);
     if (--task->_20 == 0) {
         fn_800B0A14_removeQueue();
     }
 }
 
 // .text:0x0000F0D0 size:0x108
-void fn_1_F0D0(void) {
-    fn_1_F798(lbl_1_data_F278[lbl_1_bss_30A8], lbl_1_data_F284, 16);
-    if (lbl_803C77B8[0].repeat & 0x1000) {
+void MotionViewerFirePage(void) {
+    MotionViewerEditParamList(lbl_1_data_F278[lbl_1_bss_30A8], lbl_1_data_F284, 16);
+    if (gPadStates[0].repeat & 0x1000) {
         lbl_1_bss_30A8 = (lbl_1_bss_30A8 + 1) % 3;
-    } else if (lbl_803C77B8[0].held & 0x100) {
-        if (lbl_803C77B8[0].pressed & 0x100) {
+    } else if (gPadStates[0].held & 0x100) {
+        if (gPadStates[0].pressed & 0x100) {
             UnkTask0610* task;
             lbl_1_data_F278[0]->_00 = lbl_1_data_F278[1]->_00 = lbl_1_data_F278[2]->_00 = lbl_1_bss_3098[0];
-            task = fn_800B0A5C_insertQueue(fn_1_F1D8, 0);
+            task = fn_800B0A5C_insertQueue(MotionViewerFireTask, 0);
             task->_20 = 0xF0;
             task->_24 = 4;
         }
-    } else if (lbl_803C77B8[0].repeat & 0x200) {
+    } else if (gPadStates[0].repeat & 0x200) {
         lbl_1_bss_307C = 0;
         lbl_1_bss_5F71 = 10;
     }
 }
 
 // .text:0x0000F040 size:0x90
-void fn_1_F040(void) {
+void MotionViewerSpinPage(void) {
     Vec pos = { 0.0f, -5.0f, 0.0f };
-    if (lbl_803C77B8[0].repeat & 0x100) {
+    if (gPadStates[0].repeat & 0x100) {
         lbl_1_data_F2A0._00 = lbl_1_bss_3098[0];
-        fn_8002955C(&pos, 0, &lbl_1_data_F2A0);
-    } else if (lbl_803C77B8[0].repeat & 0x200) {
+        ParticleSpawnSpin(&pos, 0, &lbl_1_data_F2A0);
+    } else if (gPadStates[0].repeat & 0x200) {
         lbl_1_bss_307C = 0;
         lbl_1_bss_5F71 = 10;
     }
@@ -5073,8 +5073,8 @@ static UnkPair0610 lbl_1_data_F4E8[4] = {
     0x14, 0x1A, 0x3C, 0x3D, 0x3C, 0x3D, 0x4A, 0x4B,
 };
 static UnkCamera0610 lbl_1_data_F4F8[2] = {
-    0, 0, 0, 0, fn_1_C9E0, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
-    0, 0, 0, 0, fn_1_C9E0, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+    0, 0, 0, 0, MotionViewerDrawRod, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+    0, 0, 0, 0, MotionViewerDrawRod, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
 };
 static f32 lbl_1_data_F568 = 0.5f;
 static u16 lbl_1_data_F56C = 0x14;
@@ -5088,7 +5088,7 @@ static u32 lbl_1_data_F580[2] = {
 };
 
 // .text:0x0000ECF8 size:0x348
-void fn_1_ECF8(s32 idx, s32 slot, s32 flag) {
+void AttachHeldProps(s32 idx, s32 slot, s32 flag) {
     Unk0060Elem* model;
     s32 first;
     s32 second;
@@ -5099,8 +5099,8 @@ void fn_1_ECF8(s32 idx, s32 slot, s32 flag) {
     if (lbl_1_bss_60A4[lbl_1_bss_68FC._40[idx]] == 0) {
         return;
     }
-    idA = lbl_8036E548._0C04[idx]._162[0x13];
-    idB = lbl_8036E548._0C04[idx]._162[0x19];
+    idA = gModelSystem._0C04[idx]._162[0x13];
+    idB = gModelSystem._0C04[idx]._162[0x19];
     switch (slot) {
     case 0:
     case 1:
@@ -5121,19 +5121,19 @@ void fn_1_ECF8(s32 idx, s32 slot, s32 flag) {
     }
     for (i = 0; i < lbl_1_bss_5F7C[0]->_34[first - 1]._00->_06; i++) {
         if (lbl_1_bss_5F7C[0]->_34[first - 1]._00->_18[i]->_14 != NULL) {
-            model = &lbl_8036E548._0060->_34[idx];
-            fn_800B2BA8(model->_00, idA, lbl_1_bss_5F7C[0]->_34[first - 1]._00, i);
+            model = &gModelSystem._0060->_34[idx];
+            ACTSetBoneGeo(model->_00, idA, lbl_1_bss_5F7C[0]->_34[first - 1]._00, i);
             break;
         }
     }
     for (i = 0; i < lbl_1_bss_5F7C[0]->_34[second - 1]._00->_06; i++) {
         if (lbl_1_bss_5F7C[0]->_34[second - 1]._00->_18[i]->_14 != NULL) {
-            model = &lbl_8036E548._0060->_34[idx];
-            fn_800B2BA8(model->_00, idB, lbl_1_bss_5F7C[0]->_34[second - 1]._00, i);
+            model = &gModelSystem._0060->_34[idx];
+            ACTSetBoneGeo(model->_00, idB, lbl_1_bss_5F7C[0]->_34[second - 1]._00, i);
             break;
         }
     }
-    fn_1_D300(&lbl_8036E548._0C04[lbl_1_bss_5F73]);
+    MotionViewerCopyPropPoses(&gModelSystem._0C04[lbl_1_bss_5F73]);
 }
 
 static inline UnkAnimRef0610* readAnimSlot(UnkAnimRef0610** slot) {
@@ -5141,7 +5141,7 @@ static inline UnkAnimRef0610* readAnimSlot(UnkAnimRef0610** slot) {
 }
 
 // .text:0x0000EA20 size:0x2D8
-void fn_1_EA20(void) {
+void AnimationViewer(void) {
     switch (lbl_1_bss_30B0) {
     case 0: {
         Unk0060Elem* elem;
@@ -5151,13 +5151,13 @@ void fn_1_EA20(void) {
         s32 anim;
         lbl_1_bss_5F68 = 1;
         lbl_1_bss_5F64 = 0.0f;
-        elem = &lbl_8036E548._0060->_34[lbl_1_bss_5F73];
+        elem = &gModelSystem._0060->_34[lbl_1_bss_5F73];
         elem->_5C = 0.0f;
         elem->_59 = 1;
         lbl_1_bss_30B0 = 1;
         lbl_1_bss_5F58 = 0;
         anim = lbl_1_bss_6940[lbl_1_bss_5F73]._45;
-        slot = &lbl_8036E548._0C04[lbl_1_bss_5F73]._010[lbl_1_bss_6940[lbl_1_bss_5F73]._44];
+        slot = &gModelSystem._0C04[lbl_1_bss_5F73]._010[lbl_1_bss_6940[lbl_1_bss_5F73]._44];
         ref = readAnimSlot(slot);
         for (i = 0; i < ref->_4[anim]._8; i++) {
             if (lbl_1_bss_5F58 < (*slot)->_4[anim]._4[i]._0) {
@@ -5167,40 +5167,40 @@ void fn_1_EA20(void) {
         break;
     }
     case 1:
-        if (lbl_803C77B8[0].pressed & 0x200) {
+        if (gPadStates[0].pressed & 0x200) {
             lbl_1_bss_30B0 = 0;
             lbl_1_bss_5F71 = 1;
-        } else if (lbl_803C77B8[0].repeat & 1) {
+        } else if (gPadStates[0].repeat & 1) {
             if (--lbl_1_bss_30B4 < 0) {
                 lbl_1_bss_30B4 = lbl_1_bss_5F58 - 2;
             }
-        } else if (lbl_803C77B8[0].repeat & 2) {
+        } else if (gPadStates[0].repeat & 2) {
             if (++lbl_1_bss_30B4 > lbl_1_bss_5F58 - 2) {
                 lbl_1_bss_30B4 = 0;
             }
-        } else if (lbl_803C77B8[0].repeat & 0x100) {
+        } else if (gPadStates[0].repeat & 0x100) {
             lbl_1_bss_5F68 = 0;
             fn_80039A4C();
-            lbl_8036E548._3084 = lbl_1_bss_5F73;
-            lbl_8036E548._2C50[lbl_1_bss_5F73] = &lbl_8036E548._0C04[lbl_1_bss_5F73];
+            gModelSystem._3084 = lbl_1_bss_5F73;
+            gModelSystem._2C50[lbl_1_bss_5F73] = &gModelSystem._0C04[lbl_1_bss_5F73];
             lbl_1_bss_30B0 = 2;
         }
         break;
     default:
         if (lbl_1_bss_30B0 - 2U == lbl_1_bss_30B4 * 2) {
-            lbl_8036E548._3083 = 1;
+            gModelSystem._3083 = 1;
         }
         lbl_1_bss_30B0++;
-        if (lbl_803C77B8[0].pressed & 0x200) {
+        if (gPadStates[0].pressed & 0x200) {
             lbl_1_bss_30B0 = 0;
-            lbl_8036E548._3083 = 0;
-        } else if (lbl_803C77B8[0].pressed & 0x100) {
-            Unk0060Elem* elem = &lbl_8036E548._0060->_34[lbl_1_bss_5F73];
+            gModelSystem._3083 = 0;
+        } else if (gPadStates[0].pressed & 0x100) {
+            Unk0060Elem* elem = &gModelSystem._0060->_34[lbl_1_bss_5F73];
             elem->_5C = 0.0f;
             elem->_59 = 1;
             fn_80039A4C();
-            lbl_8036E548._3084 = lbl_1_bss_5F73;
-            lbl_8036E548._2C50[lbl_1_bss_5F73] = &lbl_8036E548._0C04[lbl_1_bss_5F73];
+            gModelSystem._3084 = lbl_1_bss_5F73;
+            gModelSystem._2C50[lbl_1_bss_5F73] = &gModelSystem._0C04[lbl_1_bss_5F73];
             lbl_1_bss_30B0 = 2;
         }
         break;
@@ -5219,8 +5219,8 @@ void fn_1_E9F8(UnkList0610* arg0, s32 arg1, s32 arg2) {
 }
 
 // .text:0x0000E8D4 size:0x124
-void fn_1_E8D4(void) {
-    fn_1_D7A4(0);
+void MotionViewerInitSequences(void) {
+    MotionViewerLoadSequence(0);
     while (lbl_1_data_F4D4._4[lbl_1_data_F4D4._0]._00 != 0) {
         lbl_1_data_F4D4._0++;
     }
@@ -5232,48 +5232,48 @@ void fn_1_E8D4(void) {
 #pragma push
 #pragma opt_dead_assignments off
 #endif
-void fn_1_E098(void) {
+void MotionViewerSequencePage(void) {
     s32 i;
     for (i = 0; i < 11; i++) {
         switch (i) {
         case 8:
             if (i == lbl_1_bss_30B6) {
                 s16 prev = lbl_1_data_F4D4._2;
-                if (lbl_803C77B8[0].repeat & 1) {
+                if (gPadStates[0].repeat & 1) {
                     if (lbl_1_data_F4D4._2 == 0) {
                         lbl_1_data_F4D4._2 = lbl_1_data_F4D4._0;
                     }
                     lbl_1_data_F4D4._2--;
-                } else if (lbl_803C77B8[0].repeat & 2) {
+                } else if (gPadStates[0].repeat & 2) {
                     if (++lbl_1_data_F4D4._2 == lbl_1_data_F4D4._0) {
                         lbl_1_data_F4D4._2 = 0;
                     }
                 }
                 if (prev != lbl_1_data_F4D4._2) {
-                    fn_1_D7A4(lbl_1_data_F4D4._2);
+                    MotionViewerLoadSequence(lbl_1_data_F4D4._2);
                 }
             }
             break;
         case 9:
-            if (i == lbl_1_bss_30B6 && (lbl_803C77B8[0].pressed & 0x100)) {
-                UnkTaskState0610* task = (UnkTaskState0610*)lbl_803CC1B8;
-                task->_00 = fn_1_DE1C;
+            if (i == lbl_1_bss_30B6 && (gPadStates[0].pressed & 0x100)) {
+                UnkTaskState0610* task = (UnkTaskState0610*)gCurrentTask;
+                task->_00 = MotionViewerSequencePreload;
                 task->_14 = 0;
                 task->_15 = 8;
             }
             break;
         case 10:
-            if (i == lbl_1_bss_30B6 && (lbl_803C77B8[0].pressed & 0x100)) {
-                UnkTask0610* current = lbl_803CC1B8;
+            if (i == lbl_1_bss_30B6 && (gPadStates[0].pressed & 0x100)) {
+                UnkTask0610* current = gCurrentTask;
                 UnkTaskState0610* task = (UnkTaskState0610*)current;
                 s32 k;
 
-                task->_00 = fn_1_DE1C;
+                task->_00 = MotionViewerSequencePreload;
                 task->_15 = 0;
                 lbl_1_bss_6940[lbl_1_bss_5F73]._44 = lbl_1_bss_3218[task->_15]._0;
                 lbl_1_bss_6940[lbl_1_bss_5F73]._45 = lbl_1_bss_3218[task->_15]._2;
-                setElemAnim(&lbl_8036E548._0060->_34[lbl_1_bss_5F73],
-                            lbl_8036E548._0C04[lbl_1_bss_5F73]._010[lbl_1_bss_6940[lbl_1_bss_5F73]._44],
+                setElemAnim(&gModelSystem._0060->_34[lbl_1_bss_5F73],
+                            gModelSystem._0C04[lbl_1_bss_5F73]._010[lbl_1_bss_6940[lbl_1_bss_5F73]._44],
                             lbl_1_bss_6940[lbl_1_bss_5F73]._45);
                 k = ARRAY_SIZE(lbl_1_bss_67B8);
                 while (k--) {
@@ -5287,7 +5287,7 @@ void fn_1_E098(void) {
                         lbl_1_bss_67B8[k] = NULL;
                     }
                 }
-                fn_1_D300(&lbl_8036E548._0C04[lbl_1_bss_5F73]);
+                MotionViewerCopyPropPoses(&gModelSystem._0C04[lbl_1_bss_5F73]);
             }
             break;
         default: {
@@ -5311,15 +5311,15 @@ void fn_1_E098(void) {
             } ctl;
 
             if (st->_0 >= 0) {
-                ref = lbl_8036E548._0C04[lbl_1_bss_5F73]._010[st->_0];
+                ref = gModelSystem._0C04[lbl_1_bss_5F73]._010[st->_0];
                 key = &ref->_4[st->_2];
             } else {
                 ref = NULL;
                 key = NULL;
             }
 
-            pressed = lbl_803C77B8[0].repeat;
-            held = lbl_803C77B8[0].held;
+            pressed = gPadStates[0].repeat;
+            held = gPadStates[0].held;
             ctl.selRow = lbl_1_bss_30B6;
             ctl.active = held & 0x100;
             ctl.left = pressed & 1;
@@ -5393,26 +5393,26 @@ void fn_1_E098(void) {
         }
         }
     }
-    if (!(lbl_803C77B8[0].held & 0x100)) {
-        if (lbl_803C77B8[0].repeat & 8) {
+    if (!(gPadStates[0].held & 0x100)) {
+        if (gPadStates[0].repeat & 8) {
             if (lbl_1_bss_30B6 == 0) {
                 lbl_1_bss_30B6 = 11;
             }
             lbl_1_bss_30B6--;
-        } else if (lbl_803C77B8[0].repeat & 4) {
+        } else if (gPadStates[0].repeat & 4) {
             if (++lbl_1_bss_30B6 == 11) {
                 lbl_1_bss_30B6 = 0;
             }
-        } else if (lbl_803C77B8[0].repeat & 1) {
+        } else if (gPadStates[0].repeat & 1) {
             if (lbl_1_bss_30B7 == 0) {
                 lbl_1_bss_30B7 = 4;
             }
             lbl_1_bss_30B7--;
-        } else if (lbl_803C77B8[0].repeat & 2) {
+        } else if (gPadStates[0].repeat & 2) {
             if (++lbl_1_bss_30B7 == 4) {
                 lbl_1_bss_30B7 = 0;
             }
-        } else if (lbl_803C77B8[0].repeat & 0x200) {
+        } else if (gPadStates[0].repeat & 0x200) {
             lbl_1_bss_5F71 = 1;
         }
     }
@@ -5422,17 +5422,17 @@ void fn_1_E098(void) {
 #endif
 
 // .text:0x0000DF14 size:0x184
-void fn_1_DF14(void) {
-    UnkTaskState0610* task = (UnkTaskState0610*)lbl_803CC1B8;
+void MotionViewerSequenceLoadStep(void) {
+    UnkTaskState0610* task = (UnkTaskState0610*)gCurrentTask;
     s32 slot = task->_14;
     s32 i;
     switch (task->_10) {
     case 0:
         lbl_1_bss_6940[lbl_1_bss_5F73]._44 = lbl_1_bss_3218[slot]._0;
         lbl_1_bss_6940[lbl_1_bss_5F73]._45 = lbl_1_bss_3218[slot]._2;
-        fn_800B0A5C_insertQueue(fn_1_107B8, 0xFF);
+        fn_800B0A5C_insertQueue(ApplyViewerPlayerPose, 0xFF);
         lbl_1_bss_5F5C = 2;
-        lbl_803CC1B8->_10++;
+        gCurrentTask->_10++;
         break;
     case 1:
         if (lbl_1_bss_5F5C == 0) {
@@ -5447,7 +5447,7 @@ void fn_1_DF14(void) {
                     memset(&lbl_1_bss_3258[slot][i], 0, sizeof(AnimSub));
                 }
             }
-            lbl_803CC1B8->_0C->_10 = 1;
+            gCurrentTask->_0C->_10 = 1;
             fn_800B0A14_removeQueue();
         }
         break;
@@ -5455,16 +5455,16 @@ void fn_1_DF14(void) {
 }
 
 // .text:0x0000DE1C size:0xF8
-void fn_1_DE1C(void) {
-    UnkTaskState0610* task = (UnkTaskState0610*)lbl_803CC1B8;
+void MotionViewerSequencePreload(void) {
+    UnkTaskState0610* task = (UnkTaskState0610*)gCurrentTask;
     switch (task->_14) {
     case 0:
         if (task->_15 == 0) {
-            task->_00 = fn_1_D9B8;
+            task->_00 = MotionViewerSequencePlay;
         } else {
             while (task->_15-- != 0) {
                 if (lbl_1_bss_3218[task->_15]._0 >= 0) {
-                    UnkTaskState0610* sub = (UnkTaskState0610*)fn_800B0A5C_insertQueue(fn_1_DF14, lbl_803CC1B8->_12 + 1);
+                    UnkTaskState0610* sub = (UnkTaskState0610*)fn_800B0A5C_insertQueue(MotionViewerSequenceLoadStep, gCurrentTask->_12 + 1);
                     sub->_10 = 0;
                     sub->_14 = task->_15;
                     task->_10 = 0;
@@ -5480,11 +5480,11 @@ void fn_1_DE1C(void) {
         }
         break;
     }
-    fn_1_D8A0();
+    MotionViewerSequenceDraw();
 }
 
 // .text:0x0000D9B8 size:0x464
-void fn_1_D9B8(void) {
+void MotionViewerSequencePlay(void) {
     UnkTaskState0610* task;
     UnkList0610* list;
     f32 start;
@@ -5492,8 +5492,8 @@ void fn_1_D9B8(void) {
     s32 id;
     s32 frame;
     s32 i;
-    list = lbl_8036E548._0060->_34[lbl_1_bss_5F73]._00;
-    task = (UnkTaskState0610*)lbl_803CC1B8;
+    list = gModelSystem._0060->_34[lbl_1_bss_5F73]._00;
+    task = (UnkTaskState0610*)gCurrentTask;
     for (i = 0; i < list->_06; i++) {
         if (list->_18[i]->_E8 != NULL && list->_18[i]->_E8->_C != NULL) {
             break;
@@ -5503,7 +5503,7 @@ void fn_1_D9B8(void) {
         frame = list->_18[i]->_E8->_0;
     }
     limit = lbl_1_bss_3218[task->_15]._4;
-    if ((limit < 0 && (lbl_803C77B8[0].pressed & 0x100)) || (limit >= 0 && frame >= limit)) {
+    if ((limit < 0 && (gPadStates[0].pressed & 0x100)) || (limit >= 0 && frame >= limit)) {
         do {
             task->_15++;
             if (task->_15 == 8) {
@@ -5512,7 +5512,7 @@ void fn_1_D9B8(void) {
         } while ((id = lbl_1_bss_3218[task->_15]._0) < 0);
         lbl_1_bss_6940[lbl_1_bss_5F73]._44 = id;
         lbl_1_bss_6940[lbl_1_bss_5F73]._45 = lbl_1_bss_3218[task->_15]._2;
-        setElemAnim(&lbl_8036E548._0060->_34[lbl_1_bss_5F73], lbl_8036E548._0C04[lbl_1_bss_5F73]._010[lbl_1_bss_6940[lbl_1_bss_5F73]._44], lbl_1_bss_6940[lbl_1_bss_5F73]._45);
+        setElemAnim(&gModelSystem._0060->_34[lbl_1_bss_5F73], gModelSystem._0C04[lbl_1_bss_5F73]._010[lbl_1_bss_6940[lbl_1_bss_5F73]._44], lbl_1_bss_6940[lbl_1_bss_5F73]._45);
         start = lbl_1_bss_67B8[0]->frame;
         i = 5;
         while (i--) {
@@ -5531,29 +5531,29 @@ void fn_1_D9B8(void) {
                 lbl_1_bss_67B8[i] = NULL;
             }
         }
-        fn_1_D300(&lbl_8036E548._0C04[lbl_1_bss_5F73]);
+        MotionViewerCopyPropPoses(&gModelSystem._0C04[lbl_1_bss_5F73]);
     }
-    if (lbl_803C77B8[0].repeat & 0x200) {
-        lbl_803CC1B8->_00 = fn_1_1770C;
+    if (gPadStates[0].repeat & 0x200) {
+        gCurrentTask->_00 = MotionViewerFrame;
     }
-    fn_1_D8A0();
+    MotionViewerSequenceDraw();
 }
 
 // .text:0x0000D8A0 size:0x118
-void fn_1_D8A0(void) {
-    fn_1_17954();
-    fn_1_179CC();
+void MotionViewerSequenceDraw(void) {
+    MotionViewerSetProjection();
+    MotionViewerUpdateCamera();
     PSMTXCopy(lbl_1_bss_67E0._000, lbl_1_bss_68FC._10);
-    fn_800A7D4C(7, &lbl_1_data_AA54[lbl_803CBBC0]);
+    GraphicAddToDrawList(7, &lbl_1_data_AA54[gFrameBufferIndex]);
     if (lbl_1_bss_3078 != 0) {
-        fn_800A7D4C(7, &lbl_1_data_AB34[lbl_803CBBC0]);
+        GraphicAddToDrawList(7, &lbl_1_data_AB34[gFrameBufferIndex]);
     }
-    fn_800A7D4C(7, &lbl_1_data_AAC4[lbl_803CBBC0]);
-    fn_1_129D0();
+    GraphicAddToDrawList(7, &lbl_1_data_AAC4[gFrameBufferIndex]);
+    MotionViewerUpdateModels();
 }
 
 // .text:0x0000D7A4 size:0xFC
-void fn_1_D7A4(s32 arg0) {
+void MotionViewerLoadSequence(s32 arg0) {
     UnkAnimRef0610* ref;
     s32 i = 8;
     while (i--) {
@@ -5562,7 +5562,7 @@ void fn_1_D7A4(s32 arg0) {
             s16 id;
             s16 frame;
             lbl_1_bss_3218[i]._0 = id = slot->_2;
-            ref = lbl_8036E548._0C04[lbl_1_bss_5F73]._010[id];
+            ref = gModelSystem._0C04[lbl_1_bss_5F73]._010[id];
             lbl_1_bss_3218[i]._2 = frame = slot->_4;
             lbl_1_bss_3218[i]._6 = slot->_1;
             if (slot->_6 == -2) {
@@ -5583,9 +5583,9 @@ void fn_1_D7A4(s32 arg0) {
 }
 
 // .text:0x0000D71C size:0x88
-f32 fn_1_D71C(s32 arg0) {
+f32 MotionViewerCurrentFrame(s32 arg0) {
     s32 i;
-    UnkList0610* list = lbl_8036E548._0060->_34[arg0]._00;
+    UnkList0610* list = gModelSystem._0060->_34[arg0]._00;
     for (i = 0; i < list->_06; i++) {
         if (list->_18[i]->_E8 != NULL && list->_18[i]->_E8->_C != NULL) {
             break;
@@ -5598,7 +5598,7 @@ f32 fn_1_D71C(s32 arg0) {
 }
 
 // .text:0x0000D6E4 size:0x38
-void* fn_1_D6E4(void) {
+void* MotionViewerEventModeName(void) {
     switch (lbl_1_bss_3216) {
     case 0:
     case 1:
@@ -5609,7 +5609,7 @@ void* fn_1_D6E4(void) {
 }
 
 // .text:0x0000D6B4 size:0x30
-void fn_1_D6B4(void) {
+void MotionViewerPrevEventMode(void) {
     if (lbl_1_bss_3216 == 0) {
         lbl_1_bss_3216 = 3;
     }
@@ -5617,7 +5617,7 @@ void fn_1_D6B4(void) {
 }
 
 // .text:0x0000D688 size:0x2C
-void fn_1_D688(void) {
+void MotionViewerNextEventMode(void) {
     lbl_1_bss_3216++;
     if (lbl_1_bss_3216 == 3) {
         lbl_1_bss_3216 = 0;
@@ -5625,12 +5625,12 @@ void fn_1_D688(void) {
 }
 
 // .text:0x0000D67C size:0xC
-void fn_1_D67C(u8 arg0) {
+void MotionViewerSetPlaying(u8 arg0) {
     lbl_1_bss_3215 = arg0;
 }
 
 // .text:0x0000D660 size:0x1C
-BOOL fn_1_D660(void) {
+BOOL MotionViewerIsPlaying(void) {
     return (BOOL)(lbl_1_bss_3215 != 0);
 }
 
@@ -5647,8 +5647,8 @@ u8 fn_1_D638(void) {
 }
 
 // .text:0x0000D590 size:0xA8
-void fn_1_D590(s32 arg0, s32 arg1, f32 arg2) {
-    if (!fn_1_D660() || lbl_1_bss_3216 == 0) {
+void MotionViewerMotionEvent(s32 arg0, s32 arg1, f32 arg2) {
+    if (!MotionViewerIsPlaying() || lbl_1_bss_3216 == 0) {
         return;
     }
     if (lbl_1_bss_3216 == 2) {
@@ -5662,13 +5662,13 @@ void fn_1_D590(s32 arg0, s32 arg1, f32 arg2) {
             return;
         }
     }
-    fn_8004B208(arg0, arg1, lbl_1_bss_5F62 < 0 ? 0 : lbl_1_bss_5F62);
+    ModelDispatchEvent(arg0, arg1, lbl_1_bss_5F62 < 0 ? 0 : lbl_1_bss_5F62);
 }
 
 // .text:0x0000D4BC size:0xD4
-void fn_1_D4BC(void) {
+void MotionViewerFootContact(void) {
     VecXYZ pos;
-    Unk8036E548* g = &lbl_8036E548;
+    Unk8036E548* g = &gModelSystem;
     Unk8036E548Actor* actor = &g->_0C04[0];
     if (actor != NULL) {
         actor->_276 >>= 1;
@@ -5686,7 +5686,7 @@ void fn_1_D4BC(void) {
 }
 
 // .text:0x0000D300 size:0x1BC
-void fn_1_D300(Unk8036E548Actor* arg0) {
+void MotionViewerCopyPropPoses(Unk8036E548Actor* arg0) {
     s32 first;
     s32 second;
     switch (lbl_1_bss_6940[lbl_1_bss_5F73]._44) {
@@ -5708,30 +5708,30 @@ void fn_1_D300(Unk8036E548Actor* arg0) {
         }
         break;
     }
-    lbl_8036E548._2C50[lbl_1_bss_5F73]->_030 = &lbl_8036E548._0140[lbl_1_bss_5F73];
-    memcpy(&lbl_8036E548._2C50[lbl_1_bss_5F73]->_030->parts[0].state, &lbl_1_bss_60EC[first], sizeof(AnimState));
-    memcpy(&lbl_8036E548._2C50[lbl_1_bss_5F73]->_030->parts[1].state, &lbl_1_bss_60EC[second], sizeof(AnimState));
-    lbl_8036E548._2C50[lbl_1_bss_5F73]->_030->parts[0].modelSlot = lbl_1_bss_5F73;
-    lbl_8036E548._2C50[lbl_1_bss_5F73]->_030->parts[1].modelSlot = lbl_1_bss_5F73;
-    lbl_8036E548._2C50[lbl_1_bss_5F73]->_030->_CD = arg0->_25A;
-    lbl_8036E548._2C50[lbl_1_bss_5F73]->_030->_CE = arg0->_25B;
-    lbl_8036E548._2C50[lbl_1_bss_5F73]->_030->_CF = lbl_1_bss_5F73;
-    lbl_8036E548._2C50[lbl_1_bss_5F73]->_030->_D0 = lbl_1_bss_5F73;
-    lbl_8036E548._2C50[lbl_1_bss_5F73]->_000 = lbl_8036E548._0060->_34[lbl_1_bss_5F73]._00;
+    gModelSystem._2C50[lbl_1_bss_5F73]->_030 = &gModelSystem._0140[lbl_1_bss_5F73];
+    memcpy(&gModelSystem._2C50[lbl_1_bss_5F73]->_030->parts[0].state, &lbl_1_bss_60EC[first], sizeof(AnimState));
+    memcpy(&gModelSystem._2C50[lbl_1_bss_5F73]->_030->parts[1].state, &lbl_1_bss_60EC[second], sizeof(AnimState));
+    gModelSystem._2C50[lbl_1_bss_5F73]->_030->parts[0].modelSlot = lbl_1_bss_5F73;
+    gModelSystem._2C50[lbl_1_bss_5F73]->_030->parts[1].modelSlot = lbl_1_bss_5F73;
+    gModelSystem._2C50[lbl_1_bss_5F73]->_030->_CD = arg0->_25A;
+    gModelSystem._2C50[lbl_1_bss_5F73]->_030->_CE = arg0->_25B;
+    gModelSystem._2C50[lbl_1_bss_5F73]->_030->_CF = lbl_1_bss_5F73;
+    gModelSystem._2C50[lbl_1_bss_5F73]->_030->_D0 = lbl_1_bss_5F73;
+    gModelSystem._2C50[lbl_1_bss_5F73]->_000 = gModelSystem._0060->_34[lbl_1_bss_5F73]._00;
 }
 
 // .text:0x0000D2F0 size:0x10
-void fn_1_D2F0(void) {
+void MotionViewerStopHeldProps(void) {
     lbl_1_bss_30B8 = 1;
 }
 
 // .text:0x0000D13C size:0x1B4
-void fn_1_D13C(void) {
+void MotionViewerStartHeldProps(void) {
     u16 ids[2];
     s32 kind;
     s32 i;
-    Unk8036E548Actor* actor = &lbl_8036E548._0C04[lbl_1_bss_5F73];
-    lbl_1_bss_60E8 = fn_800B0A5C_insertQueue(fn_1_CDC8, lbl_803CC1B8->_12 + 1);
+    Unk8036E548Actor* actor = &gModelSystem._0C04[lbl_1_bss_5F73];
+    lbl_1_bss_60E8 = fn_800B0A5C_insertQueue(HeldPropsHitTask, gCurrentTask->_12 + 1);
     lbl_1_bss_60E8->_10 = lbl_1_bss_6940[lbl_1_bss_5F73]._44;
     switch (lbl_1_bss_68FC._40[lbl_1_bss_5F73]) {
     case 0x27:
@@ -5750,10 +5750,10 @@ void fn_1_D13C(void) {
         break;
     }
     actor->_25A = (lbl_1_bss_6940[lbl_1_bss_5F73]._44 < 2) == (lbl_1_bss_5F69 == 0);
-    ids[actor->_25A] = lbl_8036E548._0C04[lbl_1_bss_5F73]._162[lbl_1_data_F4E8[kind]._0];
-    ids[!actor->_25A] = lbl_8036E548._0C04[lbl_1_bss_5F73]._162[lbl_1_data_F4E8[kind]._2];
+    ids[actor->_25A] = gModelSystem._0C04[lbl_1_bss_5F73]._162[lbl_1_data_F4E8[kind]._0];
+    ids[!actor->_25A] = gModelSystem._0C04[lbl_1_bss_5F73]._162[lbl_1_data_F4E8[kind]._2];
     for (i = 0; i < 2; i++) {
-        fn_800B2B74(lbl_8036E548._0060->_34[lbl_1_bss_5F73]._00, ids[i]);
+        ACTAppendBoneToDrawList(gModelSystem._0060->_34[lbl_1_bss_5F73]._00, ids[i]);
     }
 }
 
@@ -5790,7 +5790,7 @@ static inline void getPairIndices0610(AnimPairIndices0610* out, s32 offset, s32 
 #pragma push
 #pragma opt_dead_assignments off
 #endif
-void fn_1_CDC8(void) {
+void HeldPropsHitTask(void) {
     UnkList0610** lists[2];
     AnimSub* timers[2];
     u16 ids[2];
@@ -5819,10 +5819,10 @@ void fn_1_CDC8(void) {
         fn_800B0A14_removeQueue();
         return;
     }
-    actor = &lbl_8036E548._0C04[lbl_1_bss_5F73];
-    id = lbl_8036E548._0C04[lbl_1_bss_5F73]._162[25];
-    fn_800B2BA8(*(UnkList0610**)&lbl_8036E548._0060->_34[lbl_1_bss_5F73], lbl_8036E548._0C04[lbl_1_bss_5F73]._162[19], NULL, 0);
-    fn_800B2BA8(*(UnkList0610**)&lbl_8036E548._0060->_34[lbl_1_bss_5F73], id, NULL, 0);
+    actor = &gModelSystem._0C04[lbl_1_bss_5F73];
+    id = gModelSystem._0C04[lbl_1_bss_5F73]._162[25];
+    ACTSetBoneGeo(*(UnkList0610**)&gModelSystem._0060->_34[lbl_1_bss_5F73], gModelSystem._0C04[lbl_1_bss_5F73]._162[19], NULL, 0);
+    ACTSetBoneGeo(*(UnkList0610**)&gModelSystem._0060->_34[lbl_1_bss_5F73], id, NULL, 0);
     switch (lbl_1_bss_68FC._40[lbl_1_bss_5F73]) {
     case 0x27:
         break;
@@ -5840,7 +5840,7 @@ void fn_1_CDC8(void) {
         break;
     }
     modes = (u8*)&lbl_1_bss_6940 + OFFSET_OF(Unk6940, _44);
-    world = &lbl_8036E548;
+    world = &gModelSystem;
     hand = lbl_1_bss_5F69;
     side = (u8)(modes[lbl_1_bss_5F73 * sizeof(Unk6940)] < 2) == (lbl_1_bss_5F69 == 0);
     sideFlag = (u8*)actor + OFFSET_OF(Unk8036E548Actor, _25A);
@@ -5882,16 +5882,16 @@ void fn_1_CDC8(void) {
     }
     do {
         if (timers[i] != NULL) {
-            if (fn_80024D2C(timers[i]) & 0x20000000) {
+            if (AnimCursor_KeyFlags(timers[i]) & 0x20000000) {
                 list = *lists[i];
                 for (j = 0; j < list->_06; j++) {
                     if (list->_18[j]->_14 != NULL) {
-                        fn_800B2BA8(*(UnkList0610**)&lbl_8036E548._0060->_34[lbl_1_bss_5F73], ids[i], list, j);
+                        ACTSetBoneGeo(*(UnkList0610**)&gModelSystem._0060->_34[lbl_1_bss_5F73], ids[i], list, j);
                         break;
                     }
                 }
             } else {
-                fn_800B2BA8(*(UnkList0610**)&lbl_8036E548._0060->_34[lbl_1_bss_5F73], ids[i], NULL, 0);
+                ACTSetBoneGeo(*(UnkList0610**)&gModelSystem._0060->_34[lbl_1_bss_5F73], ids[i], NULL, 0);
             }
         }
         i++;
@@ -5905,7 +5905,7 @@ void fn_1_CDC8(void) {
         list = *lists[0];
         for (j = 0; j < list->_06; j++) {
             if ((*lists[0])->_18[j]->_14 != NULL) {
-                fn_800B2BA8(*(UnkList0610**)&lbl_8036E548._0060->_34[lbl_1_bss_5F73], ids[i], list, j);
+                ACTSetBoneGeo(*(UnkList0610**)&gModelSystem._0060->_34[lbl_1_bss_5F73], ids[i], list, j);
                 break;
             }
         }
@@ -5917,26 +5917,26 @@ void fn_1_CDC8(void) {
 #undef KEEP_SLOT_VALUE
 
 // .text:0x0000CCC8 size:0x100
-void fn_1_CCC8(void) {
-    UnkTask0610* task = lbl_803CC1B8;
+void MotionViewerRodAttachTask(void) {
+    UnkTask0610* task = gCurrentTask;
     if (task->_14 != NULL && task->_14->frame < task->_14->speed) {
         if (lbl_1_bss_5F69 != 0) {
-            fn_800385F0(&lbl_1_bss_30C0, 1.0f, 0.5f, 0.1f, 1.0f);
+            RodBodyInit(&lbl_1_bss_30C0, 1.0f, 0.5f, 0.1f, 1.0f);
         } else {
-            fn_800385F0(&lbl_1_bss_30C0, -1.0f, 0.5f, 0.1f, 1.0f);
+            RodBodyInit(&lbl_1_bss_30C0, -1.0f, 0.5f, 0.1f, 1.0f);
         }
         lbl_1_bss_30C0._050 = lbl_1_data_F568;
-        fn_80037AA0(&lbl_1_bss_30C0, 0, fn_1_CB9C, task->_18, task->_14);
+        RodAttachToJoint(&lbl_1_bss_30C0, 0, MotionViewerRodDrawHook, task->_18, task->_14);
         fn_800B0A14_removeQueue();
     }
 }
 
 // .text:0x0000CC24 size:0xA4
-void fn_1_CC24(void) {
+void MotionViewerAttachRod(void) {
     UnkTask0610* task;
     if (lbl_1_bss_30BC == 0) {
         lbl_1_bss_30BC = 1;
-        task = fn_800B0A5C_insertQueue(fn_1_CCC8, lbl_803CC1B8->_12 + 1);
+        task = fn_800B0A5C_insertQueue(MotionViewerRodAttachTask, gCurrentTask->_12 + 1);
         if (lbl_1_bss_5F69 != 0) {
             task->_14 = lbl_1_bss_67B8[1];
             task->_18 = lbl_1_data_F56C;
@@ -5948,20 +5948,20 @@ void fn_1_CC24(void) {
 }
 
 // .text:0x0000CB9C size:0x88
-void fn_1_CB9C(s32 arg0) {
+void MotionViewerRodDrawHook(s32 arg0) {
     if (arg0 != 0) {
         lbl_1_bss_30BC = 0;
     } else {
-        PSMTXCopy(lbl_1_bss_30C0._058, lbl_1_data_F4F8[lbl_803CBBC0]._08);
-        fn_800A7D4C(8, &lbl_1_data_F4F8[lbl_803CBBC0]);
+        PSMTXCopy(lbl_1_bss_30C0._058, lbl_1_data_F4F8[gFrameBufferIndex]._08);
+        GraphicAddToDrawList(8, &lbl_1_data_F4F8[gFrameBufferIndex]);
     }
 }
 
 // .text:0x0000C9E0 size:0x1BC
-void fn_1_C9E0(UnkCamera0610* arg0) {
+void MotionViewerDrawRod(UnkCamera0610* arg0) {
     Mtx m;
     Vec v;
-    fn_1_F2C(4, 0, 0);
+    SetDirectDrawMode(4, 0, 0);
     PSMTXConcat(lbl_1_bss_68FC._10, arg0->_08, m);
     GXLoadPosMtxImm(m, GX_PNMTX0);
     GXSetCurrentMtx(GX_PNMTX0);
@@ -5986,7 +5986,7 @@ void fn_1_C9E0(UnkCamera0610* arg0) {
 }
 
 // .text:0x0000C5AC size:0x434
-void fn_1_C5AC(UnkCamera0610* arg0) {
+void DrawDepthOnlyQuad(UnkCamera0610* arg0) {
     Mtx44 proj;
     Mtx mv = {
         { 1.0f, 0.0f, 0.0f, 0.0f },
@@ -5997,7 +5997,7 @@ void fn_1_C5AC(UnkCamera0610* arg0) {
     GXSetProjection(proj, GX_ORTHOGRAPHIC);
     GXLoadPosMtxImm(mv, GX_PNMTX0);
     GXSetCurrentMtx(GX_PNMTX0);
-    fn_1_F2C(4, 0, 0);
+    SetDirectDrawMode(4, 0, 0);
     GXSetColorUpdate(GX_FALSE);
     GXSetAlphaUpdate(GX_FALSE);
     GXSetZMode(GX_TRUE, GX_ALWAYS, GX_TRUE);
@@ -6057,7 +6057,7 @@ void fn_1_C5AC(UnkCamera0610* arg0) {
 void fn_1_C5A8(void) {}
 
 // .text:0x0000C2DC size:0x2CC
-s32 fn_1_C2DC(UnkNode0610* node, char* text, s32 depth, s32 maxDepth, s32 indent, s32* selected, s32* top,
+s32 TreeBuildRowPrefix(UnkNode0610* node, char* text, s32 depth, s32 maxDepth, s32 indent, s32* selected, s32* top,
               s32* lines) {
     if (*top == 0) {
         text[depth] = '+';
@@ -6076,13 +6076,13 @@ s32 fn_1_C2DC(UnkNode0610* node, char* text, s32 depth, s32 maxDepth, s32 indent
         } else {
             text[depth] = ' ';
         }
-        indent = fn_1_C2DC(node->_10, text, depth + 1, maxDepth, indent, selected, top, lines);
+        indent = TreeBuildRowPrefix(node->_10, text, depth + 1, maxDepth, indent, selected, top, lines);
         if (*lines == 0) {
             return indent;
         }
     }
     if (node->_08 != NULL) {
-        indent = fn_1_C2DC(node->_08, text, depth, maxDepth, indent, selected, top, lines);
+        indent = TreeBuildRowPrefix(node->_08, text, depth, maxDepth, indent, selected, top, lines);
         if (*lines == 0) {
             return indent;
         }

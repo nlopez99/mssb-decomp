@@ -33,25 +33,25 @@ extern struct {
     /* 0x004 */ u8* _004;
     /* 0x008 */ u8 _008[0x440 - 0x8];
     /* 0x440 */ Vec _440;
-} lbl_3_common_bss_35154;
+} gStadiumFx;
 
-extern u8 lbl_803CBBC0;
+extern u8 gFrameBufferIndex;
 
 extern void gOz_GXSetTexture(s32, s32, s32);
 extern void SetDisplayStateTexture(void*, s32, s32);
-extern UnkCamera3B70* fn_80052734(s32);
-extern void fn_80024390(UnkCamera3B70* camera, f32* proj, s32);
+extern UnkCamera3B70* GetCameraSnapshot(s32);
+extern void MtxToProjectionv(UnkCamera3B70* camera, f32* proj, s32);
 
 static u8 lbl_3_data_271A8[2] = { 0 };
 static UnkQuad3B70 lbl_3_data_271AC[2][2] = {
-    { { 0, fn_3_15C230 }, { 0, fn_3_15C230 } },
-    { { 0, fn_3_15C230 }, { 0, fn_3_15C230 } },
+    { { 0, FxAdditiveQuadDraw }, { 0, FxAdditiveQuadDraw } },
+    { { 0, FxAdditiveQuadDraw }, { 0, FxAdditiveQuadDraw } },
 };
 static UnkQuadParams3B70 lbl_3_data_273CC = { 100000, 0x80 };
 static UnkQuadParams3B70 lbl_3_data_273D4 = { 190000, 0x80 };
 
 // .text:0x0015C3F8 size:0x1FC mapped:0x8079B48C
-void fn_3_15C3F8(void) {
+void FxAdditiveQuadQueue(void) {
     Mtx m;
     UnkQuad3B70* quad;
     u8* count;
@@ -59,12 +59,12 @@ void fn_3_15C3F8(void) {
     s32 state;
     s32 i;
 
-    count = &lbl_3_data_271A8[lbl_803CBBC0];
-    quad = &lbl_3_data_271AC[(*count)++][lbl_803CBBC0];
+    count = &lbl_3_data_271A8[gFrameBufferIndex];
+    quad = &lbl_3_data_271AC[(*count)++][gFrameBufferIndex];
     quad->count = count;
-    fn_80024390(fn_80052734(0), quad->proj, 0);
-    PSMTXTrans(quad->mtx, lbl_3_common_bss_35154._440.x, lbl_3_common_bss_35154._440.y, lbl_3_common_bss_35154._440.z);
-    PSMTXConcat(fn_80052734(0)->_40, quad->mtx, quad->mtx);
+    MtxToProjectionv(GetCameraSnapshot(0), quad->proj, 0);
+    PSMTXTrans(quad->mtx, gStadiumFx._440.x, gStadiumFx._440.y, gStadiumFx._440.z);
+    PSMTXConcat(GetCameraSnapshot(0)->_40, quad->mtx, quad->mtx);
 
     if (g_GameLogic.bOD_framesInLiveBallScene >= 0) {
         state = 2;
@@ -77,25 +77,25 @@ void fn_3_15C3F8(void) {
         half = scaleValue(lbl_3_data_273CC.size / 100000.0f, 0.5f);
     }
 
-    fn_800340F4(m);
+    ParticleGetBillboard(m);
     quad->verts[0].x = quad->verts[0].y = quad->verts[1].y = quad->verts[3].x = -half;
     quad->verts[2].x = quad->verts[2].y = quad->verts[3].y = quad->verts[1].x = half;
     quad->verts[0].z = quad->verts[1].z = quad->verts[2].z = quad->verts[3].z = 0.0f;
     for (i = 0; i < 4; i++) {
         PSMTXMultVec(m, &quad->verts[i], &quad->verts[i]);
     }
-    fn_800A7D4C(11, quad);
+    GraphicAddToDrawList(11, quad);
 }
 
 // .text:0x0015C230 size:0x1C8 mapped:0x8079B2C4
-void fn_3_15C230(UnkQuad3B70* quad) {
+void FxAdditiveQuadDraw(UnkQuad3B70* quad) {
     u32 color;
     s32 state;
 
     gOz_GXSetTexture(0, 0, 0);
     GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_ONE, GX_LO_CLEAR);
     GXSetZMode(GX_TRUE, GX_LEQUAL, GX_FALSE);
-    SetDisplayStateTexture(lbl_3_common_bss_35154._004 + 0x2E4, 0, 0);
+    SetDisplayStateTexture(gStadiumFx._004 + 0x2E4, 0, 0);
     GXSetProjectionv(quad->proj);
     GXLoadPosMtxImm(quad->mtx, GX_PNMTX0);
     GXSetCurrentMtx(GX_PNMTX0);

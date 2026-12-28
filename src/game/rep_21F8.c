@@ -117,7 +117,7 @@ static f32 lbl_3_data_17B84[4] = { 4.0f, 2.0f, 1.0f, 0.9f };
 extern struct {
     /* 0x000 */ u8 _000[0x4];
     /* 0x004 */ void* _004[1];
-} lbl_3_common_bss_35154;
+} gStadiumFx;
 
 static u8 lbl_3_bss_9F34;
 static f32 lbl_3_bss_9F30;
@@ -130,21 +130,21 @@ void fn_3_C9734(void) {
 }
 
 // .text:0x000C9590 size:0x1A4 mapped:0x80708624
-f32 fn_3_C9590(UnkAnim21F8* anim, int frame, Mtx m, f32 t) {
+f32 ChannelSetBuildMatrix(UnkAnim21F8* anim, int frame, Mtx m, f32 t) {
     Mtx rot;
     f32 angle;
 
     PSMTXIdentity(m);
-    m[0][0] = fn_3_BFDA4(anim->keys[0], anim->counts[0], frame, anim->current[0], &anim->current[0], t);
-    m[1][1] = fn_3_BFDA4(anim->keys[1], anim->counts[1], frame, anim->current[1], &anim->current[1], t);
+    m[0][0] = EvalKeyframeChannel(anim->keys[0], anim->counts[0], frame, anim->current[0], &anim->current[0], t);
+    m[1][1] = EvalKeyframeChannel(anim->keys[1], anim->counts[1], frame, anim->current[1], &anim->current[1], t);
     if (anim->keys[2] != NULL) {
-        angle = fn_3_BFDA4(anim->keys[2], anim->counts[2], frame, anim->current[2], &anim->current[2], t);
+        angle = EvalKeyframeChannel(anim->keys[2], anim->counts[2], frame, anim->current[2], &anim->current[2], t);
     } else {
         angle = 0.0f;
     }
     m[0][3] = angle;
     if (anim->keys[5] != NULL) {
-        angle = fn_3_BFDA4(anim->keys[5], anim->counts[5], frame, anim->current[5], &anim->current[5], t);
+        angle = EvalKeyframeChannel(anim->keys[5], anim->counts[5], frame, anim->current[5], &anim->current[5], t);
     } else {
         angle = 0.0f;
     }
@@ -153,7 +153,7 @@ f32 fn_3_C9590(UnkAnim21F8* anim, int frame, Mtx m, f32 t) {
         PSMTXConcat(rot, m, m);
     }
     if (anim->keys[6] != NULL) {
-        angle = fn_3_BFDA4(anim->keys[6], anim->counts[6], frame, anim->current[6], &anim->current[6], t);
+        angle = EvalKeyframeChannel(anim->keys[6], anim->counts[6], frame, anim->current[6], &anim->current[6], t);
     } else {
         angle = 0.0f;
     }
@@ -161,7 +161,7 @@ f32 fn_3_C9590(UnkAnim21F8* anim, int frame, Mtx m, f32 t) {
         PSMTXRotRad(rot, 'Z', angle);
         PSMTXConcat(rot, m, m);
     }
-    return fn_3_BFDA4(anim->keys[7], anim->counts[7], frame, anim->current[7], &anim->current[7], t);
+    return EvalKeyframeChannel(anim->keys[7], anim->counts[7], frame, anim->current[7], &anim->current[7], t);
 }
 
 // .text:0x000C937C size:0x214 mapped:0x80708410
@@ -181,18 +181,18 @@ BOOL fn_3_C937C(void) {
         }
         break;
     }
-    fn_80034120(m);
+    ParticleGetView(m);
     PSMTXConcat(m, base, m);
     PSMTXScale(scale, lbl_3_data_17B84[lbl_3_bss_9F20], lbl_3_data_17B84[lbl_3_bss_9F20],
                lbl_3_data_17B84[lbl_3_bss_9F20]);
     PSMTXConcat(m, scale, m);
     lbl_3_data_17B04[lbl_3_bss_9F20].time = lbl_3_bss_9F30;
-    lbl_3_data_17B04[lbl_3_bss_9F20]._04 = lbl_3_common_bss_35154._004;
+    lbl_3_data_17B04[lbl_3_bss_9F20]._04 = gStadiumFx._004;
     if (lbl_3_data_17B80) {
         GXSetZMode(GX_TRUE, GX_ALWAYS, GX_TRUE);
     }
     GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_DSTALPHA, GX_LO_CLEAR);
-    fn_3_BF8F8(&lbl_3_data_17B04[lbl_3_bss_9F20], m, &lbl_3_bss_9F24, fn_3_C9590);
+    StadiumFxDrawSprite(&lbl_3_data_17B04[lbl_3_bss_9F20], m, &lbl_3_bss_9F24, ChannelSetBuildMatrix);
     if (lbl_3_data_17B80) {
         GXSetZMode(GX_TRUE, GX_LEQUAL, GX_TRUE);
     }

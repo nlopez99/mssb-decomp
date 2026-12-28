@@ -11,14 +11,14 @@ from harness import GameCube, compile_wasm
 
 
 SCRIPT = 0x81604000
-STEP = "fn_3_B1DD0"
+STEP = "PracticeRunInstructionScript"
 
 
 def trace(game, batting, attack, defense):
     write = game.cpu.mem_write
     read = game.cpu.mem_read
     practice = game.address["g_Practice"]
-    scene = game.address["lbl_80366158"] + 0x28
+    scene = game.address["gSystem"] + 0x28
     controls = game.address["g_Controls"]
     port = (attack ^ defense) & 3
 
@@ -57,7 +57,7 @@ def main():
     game.load_game()
     sources = ("../game/rep_1B20", "../game/mode_state", "../game/play_state",
                "../game/replay_state", "../game/controls", "display_state")
-    exports = [STEP, "g_Practice", "g_GameLogic", "g_Controls", "lbl_80366158", "__heap_base"]
+    exports = [STEP, "g_Practice", "g_GameLogic", "g_Controls", "gSystem", "__heap_base"]
     cases = [trace(game, *case) for case in product(range(2), range(16), range(16))]
     with TemporaryDirectory() as folder:
         module = compile_wasm(Path(folder), [sources], exports)

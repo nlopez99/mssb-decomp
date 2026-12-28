@@ -25,7 +25,7 @@ typedef struct FxActor {
 extern struct {
     /* 0x0000 */ u8 _0000[0x2C50];
     /* 0x2C50 */ FxBones* fielders[13];
-} lbl_8036E548;
+} gModelSystem;
 
 extern s32 lbl_803CBD0C;
 StreakParams lbl_80108B90 = {
@@ -61,7 +61,7 @@ s8 lbl_80108BF0[5][0x36] = {
 };
 
 // .text:0x80063010 size:0x18
-s32 fn_80063010(void* arg0, Actor** owner) {
+s32 InstallObjectUpdateCallback(void* arg0, Actor** owner) {
     (*owner)->_94 = fn_80062F38;
     return 0;
 }
@@ -70,15 +70,15 @@ s32 fn_80063010(void* arg0, Actor** owner) {
 BOOL fn_80062F38(sBone* bone, sBone* other, MtxPtr m, f32 weight) {
     switch (bone->boneID) {
     case 0x46:
-        fn_800B84AC(&other->animationCtrl, &other->_A4, &other->animationCtrl, weight);
+        CTRLInterpolate(&other->animationCtrl, &other->_A4, &other->animationCtrl, weight);
         CTRLBuildMatrix_Flip(&other->animationCtrl, m, 0);
         return 1;
     case 0x4A:
-        fn_800B84AC(&other->animationCtrl, &other->_A4, &other->animationCtrl, weight);
+        CTRLInterpolate(&other->animationCtrl, &other->_A4, &other->animationCtrl, weight);
         CTRLBuildMatrix_Flip(&other->animationCtrl, m, 0);
         return 1;
     case 0x4C:
-        fn_800B84AC(&other->animationCtrl, &other->_A4, &other->animationCtrl, weight);
+        CTRLInterpolate(&other->animationCtrl, &other->_A4, &other->animationCtrl, weight);
         CTRLBuildMatrix_Flip(&other->animationCtrl, m, 0);
         return 1;
     }
@@ -86,7 +86,7 @@ BOOL fn_80062F38(sBone* bone, sBone* other, MtxPtr m, f32 weight) {
 }
 
 // .text:0x80062ED4 size:0x64
-s32 fn_80062ED4(void* arg0, Actor** model) {
+s32 MarkOddLetterItems(void* arg0, Actor** model) {
     Actor* desc = *model;
     s32 i;
 
@@ -109,14 +109,14 @@ s32 fn_80062ED4(void* arg0, Actor** model) {
 void fn_80062E6C(void* actor, s32 a, s32 b, f32 t) {
     s32 row = a - 0x28;
 
-    if (lbl_80366158._28 != 1) {
-        fn_8004B1C0(lbl_80108BF0[row][((FxActor*)actor)->_252], actor, a, b, t);
+    if (gSystem._28 != 1) {
+        ModelRunEventHandler(lbl_80108BF0[row][((FxActor*)actor)->_252], actor, a, b, t);
     }
 }
 
 static inline int getFielderBone(s8 slot, u16 id) {
-    if (lbl_8036E548.fielders[slot] != NULL) {
-        return lbl_8036E548.fielders[slot]->bones[id];
+    if (gModelSystem.fielders[slot] != NULL) {
+        return gModelSystem.fielders[slot]->bones[id];
     }
     return 0xFFFF;
 }
@@ -125,7 +125,7 @@ static inline int getFielderBone(s8 slot, u16 id) {
 void fn_80062D94(void* actor, s32 a, s32 b, f32 t) {
     s32 i;
 
-    if (lbl_80366158._28 != 1) {
+    if (gSystem._28 != 1) {
         u16* id;
 
         i = 0;
@@ -134,14 +134,14 @@ void fn_80062D94(void* actor, s32 a, s32 b, f32 t) {
         }
         if (lbl_80108BE0[i] != 0xFFFF) {
             lbl_80108B90._00 = lbl_803CBD0C;
-            fn_800324EC(lbl_80108BE0[i], ((FxActor*)actor)->_254, -1, &lbl_80108B90);
+            ParticleSpawnJointBeam(lbl_80108BE0[i], ((FxActor*)actor)->_254, -1, &lbl_80108B90);
         }
     }
 }
 
 // .text:0x80062C60 size:0x134
 void fn_80062C60(void* actor, s32 a, s32 b, f32 t) {
-    if (lbl_80366158._28 != 1) {
+    if (gSystem._28 != 1) {
         if (0.5f == t) {
             fn_80062D94(actor, a, b, t);
         }
@@ -151,15 +151,15 @@ void fn_80062C60(void* actor, s32 a, s32 b, f32 t) {
 
 // .text:0x80062C24 size:0x3C
 void fn_80062C24(Vec* pos) {
-    if (lbl_80366158._28 != 1 && pos != NULL) {
+    if (gSystem._28 != 1 && pos != NULL) {
         fn_80032284(pos);
     }
 }
 
 // .text:0x80062BE4 size:0x40
 void fn_80062BE4(Vec* pos) {
-    if (lbl_80366158._28 != 1) {
+    if (gSystem._28 != 1) {
         lbl_80108B90._00 = lbl_803CBD0C;
-        fn_80032064(pos, &lbl_80108B90);
+        ParticleSpawnBeamAt(pos, &lbl_80108B90);
     }
 }

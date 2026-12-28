@@ -20,7 +20,7 @@ typedef struct LITObj {
     /* 0x00 */ u8 _00[0xC0];
 } LITObj; // size: 0xC0
 
-// One of the scene's objects in lbl_8036E548's array at 0x2D94
+// One of the scene's objects in gModelSystem's array at 0x2D94
 typedef struct Obj0DE0 {
     /* 0x00 */ void (*_00)(s32 index);
     /* 0x04 */ Vec _04;
@@ -94,7 +94,7 @@ typedef struct Scene0DE0 {
     /* 0x307A */ u8 _307A;
 } Scene0DE0;
 
-extern Scene0DE0 lbl_8036E548;
+extern Scene0DE0 gModelSystem;
 extern Scene0DE0* lbl_2_bss_340140;
 
 typedef struct CameraPose0DE0 {
@@ -107,24 +107,24 @@ typedef struct StateEntry0DE0 {
     /* 0x4 */ void (*_4)(void);
 } StateEntry0DE0; // size: 0x8
 
-extern u8 lbl_803CBBC0;
+extern u8 gFrameBufferIndex;
 
-extern void fn_2_190DC(ModelTable0DE0* table, Mtx view);
+extern void TeamSelectModelsAnimate(ModelTable0DE0* table, Mtx view);
 extern void LITXForm(LITObj* light, Mtx view);
 extern void LITAlloc(LITObj** light);
 extern void LITInitAttn(LITObj* light, f32 a0, f32 a1, f32 a2, f32 k0, f32 k1, f32 k2);
 extern void LITInitPos(LITObj* light, f32 x, f32 y, f32 z);
 extern void LITInitColor(LITObj* light, GXColor color);
 extern void LITInitDir(LITObj* light, f32 nx, f32 ny, f32 nz);
-extern void fn_800BDA94(Model0DE0* model, Mtx mtx);
+extern void ActorObjectDraw(Model0DE0* model, Mtx mtx);
 extern void LoadActorLayout(void* layout);
 extern void convertGeometryAndSknHeader(void* geo, void* skn);
 extern void haveActLayoutPointToGeoHeader(void* layout, void* geo);
 extern void convertTextureHeader(void* tex);
-extern void fn_800BD190(void* geo, void* tex);
+extern void GEOSetTexPalette(void* geo, void* tex);
 extern void makeLookAtMatrix(Mtx m, const Vec* camPos, const Vec* camUp, const Vec* target);
-extern void fn_800BDC88(ModelTable0DE0* table, u16 first, u16 last, void* model, void* anim, s32 arg5);
-extern void fn_800BD548(Model0DE0* model, s32 count, ...);
+extern void ActorObjectCreate(ModelTable0DE0* table, u16 first, u16 last, void* model, void* anim, s32 arg5);
+extern void ActorObjectSetDrawArgs(Model0DE0* model, s32 count, ...);
 extern ModelTable0DE0* ActorObjectInitTable(u16 count);
 
 // Each scene's objects: { file index, frame row, animated }
@@ -175,8 +175,8 @@ u8 lbl_2_data_2E9A4[0x10] = {
     0x00, 0x00, 0x04, 0x0B, 0x40, 0x02, 0x04, 0xC0, 0x19, 0x1C, 0x18, 0x00, 0x00, 0x01, 0x3F, 0xCC,
 };
 StateEntry0DE0 lbl_2_data_2E9B4[2] = {
-    { 2, fn_2_86F40 },
-    { 2, fn_2_86F40 },
+    { 2, MenuViewDrawModels },
+    { 2, MenuViewDrawModels },
 };
 Vec lbl_2_data_2E9C4 = { 0.0f, 0.0f, 0.0f };
 Vec lbl_2_data_2E9D0 = { 0.0f, 0.0f, 0.0f };
@@ -198,7 +198,7 @@ static inline void placeInGrid(s32 i, Vec* pos, s32 columns, f32 dx, f32 dz) {
 }
 
 // .text:0x0008782C size:0x16C
-void fn_2_8782C(void) {
+void MenuViewLoadActorLayouts(void) {
     u32* base;
     int i;
     int j;
@@ -221,14 +221,14 @@ void fn_2_8782C(void) {
         convertGeometryAndSknHeader(geo, NULL);
         haveActLayoutPointToGeoHeader(layout, geo);
         convertTextureHeader(tex);
-        fn_800BD190(geo, tex);
+        GEOSetTexPalette(geo, tex);
     }
     convertTextureHeader(lbl_2_bss_34009C._64);
     convertTextureHeader(lbl_2_bss_34009C._68);
 }
 
 // .text:0x00087654 size:0x1D8
-void fn_2_87654(void* arg0, s32 start, s32 count, void* anim, s32 arg5) {
+void MenuViewCreateModels(void* arg0, s32 start, s32 count, void* anim, s32 arg5) {
     s32 i;
     s32 j;
     s32 k;
@@ -242,8 +242,8 @@ void fn_2_87654(void* arg0, s32 start, s32 count, void* anim, s32 arg5) {
         file = lbl_2_data_2E608[lbl_2_bss_33FBF5][i][0];
         row = lbl_2_data_2E608[lbl_2_bss_33FBF5][i][1];
         animated = lbl_2_data_2E608[lbl_2_bss_33FBF5][i][2];
-        fn_800BDC88(lbl_2_bss_340140->_0068, i, i, lbl_2_bss_340140->files[file].layout, anim, arg5);
-        fn_800BD548(&lbl_2_bss_340140->_0068->models[i], 4, lbl_2_bss_340140->_00AC[0], lbl_2_bss_340140->_00AC[1],
+        ActorObjectCreate(lbl_2_bss_340140->_0068, i, i, lbl_2_bss_340140->files[file].layout, anim, arg5);
+        ActorObjectSetDrawArgs(&lbl_2_bss_340140->_0068->models[i], 4, lbl_2_bss_340140->_00AC[0], lbl_2_bss_340140->_00AC[1],
                     lbl_2_bss_340140->_00AC[2], lbl_2_bss_340140->_00AC[3]);
         CTRLSetTranslation(&lbl_2_bss_340140->_0068->models[i].control, 0.0f, 0.0f, 0.0f);
         CTRLSetRotation(&lbl_2_bss_340140->_0068->models[i].control, -90.0f, 0.0f, 0.0f);
@@ -260,10 +260,10 @@ void fn_2_87654(void* arg0, s32 start, s32 count, void* anim, s32 arg5) {
 }
 
 // .text:0x00087350 size:0x304
-void fn_2_87350(void) {
+void MenuViewInitModelTableClear(void) {
     s32 i;
 
-    fn_2_87118();
+    MenuViewInitModelTable();
     for (i = 0; i < lbl_2_bss_340140->_3078; i++) {
         lbl_2_bss_340140->_2D94[i]._04.x = 0.0f;
         lbl_2_bss_340140->_2D94[i]._04.y = 0.0f;
@@ -278,11 +278,11 @@ void fn_2_87350(void) {
 }
 
 // .text:0x00087118 size:0x238
-void fn_2_87118(void) {
+void MenuViewInitModelTable(void) {
     lbl_2_bss_340140->_3078 = lbl_2_data_2E940[lbl_2_bss_33FBF5];
     lbl_2_bss_340140->_2D94 = _OSAllocFromHeap(32, lbl_2_bss_340140->_3078 * sizeof(Obj0DE0));
     lbl_2_bss_340140->_0068 = ActorObjectInitTable(lbl_2_bss_340140->_3078);
-    fn_2_87654(NULL, 0, lbl_2_bss_340140->_3078, NULL, 0);
+    MenuViewCreateModels(NULL, 0, lbl_2_bss_340140->_3078, NULL, 0);
 }
 
 // .text:0x00087114 size:0x4
@@ -298,39 +298,39 @@ void fn_2_870D4(f32 x) {
 }
 
 // .text:0x00086FEC size:0xE8
-void fn_2_86FEC(void) {
+void MenuViewFrame(void) {
     Mtx44 proj;
 
     C_MTXFrustum(proj, -0.175f, 0.175f, 0.25f, -0.25f, 1.0f, 512.0f);
     GXSetProjection(proj, GX_PERSPECTIVE);
-    fn_2_48D54();
-    fn_2_86470();
-    fn_2_85D6C(&lbl_2_bss_1A81D4.compact);
+    MenuLightsTransform();
+    MenuViewUpdateModelFacing();
+    UpdateMenuCamera(&lbl_2_bss_1A81D4.compact);
     PSMTXCopy(lbl_2_bss_1A81D4.compact.mtx, fn_80052768_getCamera(0)->view);
-    fn_800A7D4C(0, &lbl_2_data_2E9B4[lbl_803CBBC0]);
-    fn_2_190DC(lbl_2_bss_340140->_0068, fn_80052768_getCamera(0)->view);
+    GraphicAddToDrawList(0, &lbl_2_data_2E9B4[gFrameBufferIndex]);
+    TeamSelectModelsAnimate(lbl_2_bss_340140->_0068, fn_80052768_getCamera(0)->view);
 }
 
 // .text:0x00086F40 size:0xAC
-void fn_2_86F40(void) {
+void MenuViewDrawModels(void) {
     Model0DE0* model;
     ModelTable0DE0* table;
     s32 i;
 
-    for (i = 0; i < lbl_8036E548._0068->count; i++) {
-        table = lbl_8036E548._0068;
+    for (i = 0; i < gModelSystem._0068->count; i++) {
+        table = gModelSystem._0068;
         model = &table->models[i];
         if (model->_00 != NULL && table->models[i]._6C != 0) {
-            if (lbl_8036E548._2D94[i]._00 != NULL) {
-                lbl_8036E548._2D94[i]._00(i);
+            if (gModelSystem._2D94[i]._00 != NULL) {
+                gModelSystem._2D94[i]._00(i);
             }
-            fn_800BDA94(model, fn_80052768_getCamera(0)->view);
+            ActorObjectDraw(model, fn_80052768_getCamera(0)->view);
         }
     }
 }
 
 // .text:0x00086DCC size:0x174
-void fn_2_86DCC(void) {
+void MenuViewLoadCameraPreset(void) {
     Mtx44 proj;
 
     lbl_2_bss_B2A5 = 0;
@@ -343,7 +343,7 @@ void fn_2_86DCC(void) {
     lbl_2_bss_1A81D4.compact.target.z = lbl_2_data_2E944[lbl_2_bss_33FBF5].target.z;
     C_MTXFrustum(proj, -0.175f, 0.175f, 0.25f, -0.25f, 1.0f, 512.0f);
     GXSetProjection(proj, GX_PERSPECTIVE);
-    fn_800B806C(0, -240.0f, 240.0f, -320.0f, 320.0f, -512.0f, -1.0f, 1280.0f);
+    CullViewSetFrustum(0, -240.0f, 240.0f, -320.0f, 320.0f, -512.0f, -1.0f, 1280.0f);
     lbl_2_bss_1A81D4.compact._54 = 0;
     lbl_2_bss_1A81D4.compact._38 = 0.0f;
     lbl_2_bss_1A81D4.compact._30 = 0xC19F;
@@ -351,7 +351,7 @@ void fn_2_86DCC(void) {
 }
 
 // .text:0x00086A80 size:0x34C
-void fn_2_86A80(void) {
+void MenuViewLightsInit(void) {
     GXColor white = { 255, 255, 255, 255 };
     GXColor blue = { 0, 0, 255, 255 };
     GXColor red = { 255, 0, 0, 255 };
@@ -385,7 +385,7 @@ void fn_2_86A80(void) {
 }
 
 // .text:0x00086A0C size:0x74
-void fn_2_86A0C(void) {
+void MenuViewLightsTransform(void) {
     s32 i;
 
     for (i = 0; i < 3; i++) {
@@ -394,7 +394,7 @@ void fn_2_86A0C(void) {
 }
 
 // .text:0x000869B4 size:0x58
-void fn_2_869B4(void) {
+void MenuViewClearModelStates(void) {
     s32 i;
 
     for (i = 0; i < lbl_2_bss_340140->_3078; i++) {
@@ -410,7 +410,7 @@ void fn_2_869B4(void) {
 }
 
 // .text:0x000868C8 size:0xEC
-void fn_2_868C8(void) {
+void MenuViewUpdateFirstModelFacing(void) {
     Vec pos;
     Vec delta;
     Obj0DE0* obj = lbl_2_bss_340140->_2D94;
@@ -420,7 +420,7 @@ void fn_2_868C8(void) {
     delta.x *= -1.0f;
     delta.z *= -1.0f;
     if (delta.x != 0.0f || delta.z != 0.0f) {
-        lbl_2_bss_B29C = fn_2_4A1E8(delta.z, delta.x);
+        lbl_2_bss_B29C = MenuAtan2Safe(delta.z, delta.x);
     }
     memcpy(&lbl_2_data_2E9D0, &obj->_04, sizeof(Vec));
     obj->_04.x = pos.x;
@@ -432,7 +432,7 @@ void fn_2_868C8(void) {
 }
 
 // .text:0x00086470 size:0x458
-void fn_2_86470(void) {
+void MenuViewUpdateModelFacing(void) {
     Vec pos;
     Vec delta;
     Obj0DE0* obj;
@@ -445,7 +445,7 @@ void fn_2_86470(void) {
         delta.x *= -1.0f;
         delta.z *= -1.0f;
         if (delta.x != 0.0f || delta.z != 0.0f) {
-            lbl_2_bss_B2A0 = fn_2_4A1E8(delta.z, delta.x);
+            lbl_2_bss_B2A0 = MenuAtan2Safe(delta.z, delta.x);
         }
         memcpy(&lbl_2_data_2E9E8, &obj->_04, sizeof(Vec));
         obj->_04.x = pos.x;
@@ -470,23 +470,23 @@ void fn_2_86470(void) {
 }
 
 // .text:0x00085D6C size:0x704
-void fn_2_85D6C(MenuView* camera) {
+void UpdateMenuCamera(MenuView* camera) {
     switch (lbl_2_bss_B2A5) {
     case 0:
-        fn_2_8563C(camera);
+        MenuCameraViewInitOrbit(camera);
         break;
     case 1:
-        fn_2_85AC0(camera);
+        MenuCamPadOrbit(camera);
         break;
     case 2:
-        fn_2_858A4(camera);
+        MenuCameraViewPadOrbit(camera);
         break;
     }
-    fn_80011640(camera->mtx, camera->mtx);
+    ViewMtxApplyAspect(camera->mtx, camera->mtx);
 }
 
 // .text:0x00085AC0 size:0x2AC
-void fn_2_85AC0(MenuView* camera) {
+void MenuCamPadOrbit(MenuView* camera) {
     Vec up = { 0.0f, 1.0f, 0.0f };
     Vec angles;
     Vec dir = { 0.0f, 0.0f, 1.0f };
@@ -496,13 +496,13 @@ void fn_2_85AC0(MenuView* camera) {
     f32 c;
     f32 s;
 
-    if (!(lbl_803C77B8[0].held & PAD_TRIGGER_Z)) {
-        camera->_30 -= lbl_803C77B8[0].sticks.substickY;
-        camera->_32 += lbl_803C77B8[0].sticks.substickX;
-        camera->_34 = lbl_803C77B8[0].sticks.stickX / -256.0f;
-        camera->_38 = lbl_803C77B8[0].sticks.stickY / 256.0f;
-        camera->pos.y += lbl_803C77B8[0].analog.triggerRight / 1024.0f;
-        camera->pos.y -= lbl_803C77B8[0].analog.triggerLeft / 1024.0f;
+    if (!(gPadStates[0].held & PAD_TRIGGER_Z)) {
+        camera->_30 -= gPadStates[0].sticks.substickY;
+        camera->_32 += gPadStates[0].sticks.substickX;
+        camera->_34 = gPadStates[0].sticks.stickX / -256.0f;
+        camera->_38 = gPadStates[0].sticks.stickY / 256.0f;
+        camera->pos.y += gPadStates[0].analog.triggerRight / 1024.0f;
+        camera->pos.y -= gPadStates[0].analog.triggerLeft / 1024.0f;
     }
     angles.x = camera->_30;
     angles.y = camera->_32;
@@ -523,7 +523,7 @@ void fn_2_85AC0(MenuView* camera) {
 }
 
 // .text:0x000858A4 size:0x21C
-void fn_2_858A4(MenuView* camera) {
+void MenuCameraViewPadOrbit(MenuView* camera) {
     Vec up = { 0.0f, 1.0f, 0.0f };
     Vec angles;
     Vec dir = { 0.0f, 0.0f, 1.0f };
@@ -531,12 +531,12 @@ void fn_2_858A4(MenuView* camera) {
     Mtx rotY;
     Mtx rot;
 
-    if (!(lbl_803C77B8[0].held & PAD_TRIGGER_Z)) {
-        camera->_30 -= lbl_803C77B8[0].sticks.substickY;
-        camera->_32 += lbl_803C77B8[0].sticks.substickX;
-        camera->_38 += lbl_803C77B8[0].sticks.stickY / 256.0f;
-        camera->target.y += lbl_803C77B8[0].analog.triggerRight / 1024.0f;
-        camera->target.y -= lbl_803C77B8[0].analog.triggerLeft / 1024.0f;
+    if (!(gPadStates[0].held & PAD_TRIGGER_Z)) {
+        camera->_30 -= gPadStates[0].sticks.substickY;
+        camera->_32 += gPadStates[0].sticks.substickX;
+        camera->_38 += gPadStates[0].sticks.stickY / 256.0f;
+        camera->target.y += gPadStates[0].analog.triggerRight / 1024.0f;
+        camera->target.y -= gPadStates[0].analog.triggerLeft / 1024.0f;
     }
     angles.x = camera->_30;
     angles.y = camera->_32;
@@ -553,7 +553,7 @@ void fn_2_858A4(MenuView* camera) {
 }
 
 // .text:0x0008563C size:0x268
-void fn_2_8563C(MenuView* camera) {
+void MenuCameraViewInitOrbit(MenuView* camera) {
     Vec up = { 0.0f, 1.0f, 0.0f };
     Vec angles;
     Vec dir = { 0.0f, 0.0f, 1.0f };
